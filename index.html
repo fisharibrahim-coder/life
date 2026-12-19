@@ -192,6 +192,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
         </form>
       </div>
       <div class="panel"><div class="sec"><h2>Prayers</h2><a href="#prayer">Times →</a></div><div class="prayrow" id="pray-mini"></div></div>
+      <div class="panel kh" id="kh-card"></div>
       <div class="panel hzt" id="hz-card"></div>
       <div class="panel" id="study-card"></div>
     </div>
@@ -528,6 +529,18 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 #q-study .ctl{display:flex;gap:8px;flex-wrap:wrap}
 #q-study .ctl button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#eef;flex:1;min-width:90px}
 </style>
+<style>
+.kh .khbar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:8px 0 10px}.kh .khbar i{display:block;height:100%;background:linear-gradient(90deg,var(--hifz),#c9a227)}
+.khbig{font-size:15px;margin-bottom:8px}.khbig b{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.khslots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.khs{font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}.khs b{color:var(--ink)}
+.khs.ok{background:var(--hifz);border-color:var(--hifz);color:#fff}.khs.ok b{color:#fff}
+.khbtn button{min-height:36px;padding:4px 12px}
+#kh-q{border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:rgba(255,255,255,.04);--soft:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--ink:#eef;--mute:#aab}
+#kh-q h2{font-size:15px;color:#eef}#kh-q button,#kh-q select{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#eef}#kh-q select option{color:#111}
+#kh-q:empty{display:none}
+@media(max-width:700px){#q-kh{grid-column:1/-1}}
+</style>
 <section class="view hide" id="v-quran">
   <div class="q-wrap">
     <div id="q-cover-wrap"><div class="q-scene"><div class="q-book" id="q-book">
@@ -536,12 +549,14 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
       <div class="q-cover"><div class="qc-front"><div class="qc-frame"><div class="qc-medal"></div><b>القرآن الكريم</b></div></div><div class="qc-in"></div></div>
     </div></div><div class="q-tap">Tap the mushaf to open it</div></div>
     <div id="q-reader" class="hide">
+      <div id="kh-q" class="kh dark"></div>
       <div class="q-bar">
         <select id="q-sur" aria-label="Surah"><option>Surah…</option></select>
         <select id="q-juz" aria-label="Juz"><option>Juz…</option></select>
         <input id="q-pnum" type="number" min="1" max="604" aria-label="Page" style="width:80px">
         <button id="q-mem" type="button">Page حفظ</button>
         <button id="q-msur" type="button">Surah حفظ</button>
+        <button id="q-kh" type="button">📍 Khatm: read up to here</button>
       </div>
       <div id="q-stage"><div id="q-b2"><div class="q-edge l"></div><div class="q-edge r"></div><div class="q-slot" id="q-sL"></div><div class="q-slot" id="q-sR"></div><div class="q-spine"></div></div></div>
       <div id="q-status"></div>
@@ -582,8 +597,8 @@ body.mp-on .view{padding-bottom:84px}
     <div class="seg" id="adk-mode"><button type="button" data-m="s">☀️ Sabah · الصباح</button><button type="button" data-m="m">🌙 Masaa · المساء</button></div>
     <div class="adk-pr"><i id="adk-bar"></i></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:space-between"><span class="mute" id="adk-prog"></span>
-      <span class="row" style="gap:8px"><button type="button" id="adk-all" class="pri">▶ Play all</button><button type="button" id="adk-done">Mark as done</button><button type="button" id="adk-reset" class="ghost">Reset counts</button></span></div>
-    <div class="mute" style="font-size:12px">Tap a card each time you say it. Plays one after another, also with the phone locked while the app is open. Text and audio: Hisn al-Muslim.</div>
+      <span class="row" style="gap:8px;flex-wrap:wrap"><select id="adk-rec" aria-label="Reciter" style="width:auto"></select><button type="button" id="adk-all" class="pri">▶ Play all</button><button type="button" id="adk-done">Mark as done</button><button type="button" id="adk-reset" class="ghost">Reset counts</button></span></div>
+    <div class="mute" style="font-size:12px">Tap a card each time you say it. “Play all” plays the full Sabah or Masaa recording by the reciter you choose, also with the phone locked while the app is open. ▶ on a card plays that one dhikr (Hisn al-Muslim). Text: Hisn al-Muslim · full recordings via MakkahLive / archive.org.</div>
   </div>
   <div id="adk-list"><p class="mute">Loading…</p></div>
 </section>
@@ -752,9 +767,9 @@ body.mp-on .view{padding-bottom:84px}
 
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
-<script src="player.js?v=15" defer></script>
-<script src="quran.js?v=14" defer></script>
-<script src="adhkar.js?v=14" defer></script>
-<script src="app.js?v=14"></script>
+<script src="player.js?v=16" defer></script>
+<script src="quran.js?v=16" defer></script>
+<script src="adhkar.js?v=16" defer></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

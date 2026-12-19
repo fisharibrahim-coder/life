@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'] };
 
 const $ = i => document.getElementById(i);
@@ -211,6 +211,55 @@ function renderTasks() {
 }
 const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, current: '', newTime: '', revTime: '' };
 function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
+/* ================= ختمة: monthly khatm ================= */
+const KH_SLOTS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const khKey = () => today().slice(0, 7);
+function khStats() {
+  const r = (S.khatm || {})[khKey()]; if (!r) return null;
+  const goal = Math.max(1, +r.goal || 1), req = goal * 604, log = r.log || {}, td = today();
+  const readToday = Math.max(0, +log[td] || 0), total = Object.values(log).reduce((a, b) => a + Math.max(0, +b || 0), 0), before = total - readToday;
+  const [y, m, d] = td.split('-').map(Number), daysLeft = new Date(y, m, 0).getDate() - d + 1;
+  const target = Math.max(0, Math.ceil((req - before) / daysLeft)), left = Math.max(0, target - readToday), per = Math.ceil(target / 5);
+  return { r, goal, req, total, readToday, target, left, per, daysLeft, pos: +r.pos || 0, done: Math.min(goal, Math.floor(total / 604)) };
+}
+function khRead(n) {
+  const st = khStats(); if (!st || !n) return;
+  const r = { ...st.r, log: { ...(st.r.log || {}) } }, td = today();
+  n = Math.max(-(+r.log[td] || 0), n); if (!n) return;
+  r.log[td] = (+r.log[td] || 0) + n;
+  let pos = (+r.pos || 0) + n; while (pos > 604) pos -= 604; while (pos < 0) pos += 604; r.pos = pos;
+  put('khatm', khKey(), r);
+}
+function khUpTo(p) {
+  const st = khStats(); if (!st) return; let d = p - st.pos;
+  if (d === 0) return;
+  if (d < 0) { if (!confirm(`Your khatm is at page ${st.pos}. Did you finish the Quran and continue to page ${p} of a new khatm?`)) return; d += 604; }
+  khRead(d);
+}
+function khStart(goal) {
+  const prev = Object.keys(S.khatm || {}).filter(k => k < khKey()).sort().pop();
+  put('khatm', khKey(), { goal: goal || 1, pos: prev ? (+S.khatm[prev].pos || 0) % 604 : 0, log: {}, started: today() });
+}
+function khHTML(dark) {
+  const st = khStats(), mon = new Date().toLocaleDateString('en-GB', { month: 'long' });
+  if (!st) return `<div class="sec"><h2>Monthly khatm · <span class="ar">ختمة</span></h2></div><p class="mute" style="margin:4px 0 10px">Read the whole Quran at least once in ${mon}. I'll split it into pages per day and per prayer and remind you.</p><div class="row" style="gap:8px"><select data-khgoal-new><option value="1">1 khatm</option><option value="2">2 khatms</option><option value="3">3 khatms</option><option value="4">4 khatms</option></select><button class="pri" data-khstart>Start ${mon}'s khatm</button></div>`;
+  const slots = KH_SLOTS.map((p, k) => { const need = Math.min(st.target, st.per * (k + 1)), ok = st.readToday >= need; return `<span class="khs${ok ? ' ok' : ''}">${ok ? '✓ ' : ''}${p} <b>${Math.max(0, Math.min(st.per, st.target - st.per * k))}</b></span>`; }).join('');
+  const pct = Math.min(100, st.total / st.req * 100);
+  return `<div class="sec"><h2>Khatm · <span class="ar">ختمة</span> ${mon}</h2><span class="mute">${st.total}/${st.req} pages${st.done ? ` · ${st.done} done ✓` : ''}</span></div>
+    <div class="khbar"><i style="width:${pct}%"></i></div>
+    <div class="khbig">${st.left ? `<b>${st.left}</b> pages left today` : `<b>✓</b> Today's ${st.target} pages done`}<span class="mute"> · read ${st.readToday} of ${st.target}</span></div>
+    <div class="khslots">${slots}</div>
+    <div class="row khbtn" style="gap:6px;flex-wrap:wrap"><button data-khr="-1">−1</button><button data-khr="1">+1</button><button data-khr="2">+2</button><button data-khr="5">+5</button><button data-khr="10">+10</button>${dark ? '' : `<button class="pri" data-khopen>📖 Continue at page ${st.pos % 604 + 1}</button>`}</div>
+    <div class="mute" style="font-size:12px;margin-top:8px">${st.per} pages after each prayer · ${st.daysLeft} day${st.daysLeft > 1 ? 's' : ''} left · goal <select data-khgoal style="width:auto;min-height:28px;padding:0 6px">${[1, 2, 3, 4].map(g => `<option ${g === st.goal ? 'selected' : ''}>${g}</option>`).join('')}</select> khatm${st.goal > 1 ? 's' : ''} this month</div>`;
+}
+function renderKhatm() { $('kh-card').innerHTML = khHTML(false); const q = $('kh-q'); if (q) q.innerHTML = khHTML(true); }
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-khstart]')) { const g = t.closest('.panel,#kh-q').querySelector('[data-khgoal-new]'); khStart(+(g && g.value) || 1); }
+  const r = t.closest('[data-khr]'); if (r) khRead(+r.dataset.khr);
+  if (t.closest('[data-khopen]')) { const st = khStats(); if (st && window.QURAN) window.QURAN.open(st.pos % 604 + 1); }
+});
+document.addEventListener('change', e => { const g = e.target.closest('[data-khgoal]'); if (g) { const st = khStats(); if (st) put('khatm', khKey(), { ...st.r, goal: +g.value }); } });
 function renderHifzCard() {
   const s = hz(), l = S.hifzlog[today()] || {};
   $('hz-card').innerHTML = `<div class="sec"><h2>Hifz today</h2><span class="mute">${streak()} day streak</span></div>
@@ -300,7 +349,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderKhatm(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -723,7 +772,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.dataset.fmv
 
 
 /* ================= bridge for quran.js, more menu ================= */
-window.LIFE = { get S() { return S; }, put, today, render, memInfo, memTogglePage, memToggleSurah, SUR_S, SUR_E, SUR_N, SUR_EN, JUZ_S };
+window.LIFE = { get S() { return S; }, put, today, render, memInfo, memTogglePage, memToggleSurah, khStats, khUpTo, SUR_S, SUR_E, SUR_N, SUR_EN, JUZ_S };
 $('more-btn').addEventListener('click', e => { e.preventDefault(); $('more').classList.toggle('hide'); });
 $('more').addEventListener('click', e => { if (e.target.id === 'more' || e.target.closest('a')) $('more').classList.add('hide'); });
 $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let p = s.currentPage || 1; if (!s.currentPage) { for (let i = 1; i <= 604; i++) if (!set.has(i)) { p = i; break; } } window.QURAN && window.QURAN.open(p); };

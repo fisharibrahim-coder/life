@@ -6,6 +6,9 @@ const $ = i => document.getElementById(i);
 const L = () => window.LIFE;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const AR = 'https://archive.org/download/makkah-live.-net-athkar-01/MakkahLive.Net_athkar_';
+const RECS = { afasy: ['Mishary Alafasy', '03', '04'], abbad: ['Fares Abbad', '05', '06'], jibril: ['Muhammad Jibril', '07', '08'], hisn: ['Hisn al-Muslim (one by one)'] };
+let rec = localStorage.getItem('adk-rec') || 'afasy';
 let items = [], mode = new Date().getHours() < 14 ? 's' : 'm';
 const key = () => `adk-${L().today()}-${mode}`;
 const counts = () => { try { return JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { return {}; } };
@@ -40,10 +43,15 @@ function render() {
   if (all && !d) setDone(true);
   hl();
 }
-function hl() { const p = window.PLAYER; document.querySelectorAll('.adk').forEach(e => e.classList.toggle('playing', p.owner === 'adhkar' && +e.dataset.i === p.index)); }
+function hl() { const p = window.PLAYER; document.querySelectorAll('.adk').forEach(e => e.classList.toggle('playing', p.owner === 'adhkar' && !(p.track && p.track.full) && +e.dataset.i === p.index)); }
 function play(from) {
   const name = mode === 's' ? 'أذكار الصباح' : 'أذكار المساء';
   window.PLAYER.play({ owner: 'adhkar', index: from, tracks: items.map((x, i) => ({ src: x.a, title: `${name} · ${i + 1}/${items.length}`, artist: 'حصن المسلم', album: name })), onTrack: () => { hl(); const e = document.querySelector('.adk.playing'); if (e && !document.hidden && location.hash.startsWith('#adhkar')) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, onStop: hl, go: () => { location.hash = '#adhkar'; } });
+}
+function playAll() {
+  if (rec === 'hisn') return play(0);
+  const r = RECS[rec], name = mode === 's' ? 'أذكار الصباح' : 'أذكار المساء';
+  window.PLAYER.play({ owner: 'adhkar', index: 0, tracks: [{ src: AR + (mode === 's' ? r[1] : r[2]) + '.mp3', title: name, artist: r[0], album: name, full: true }], onTrack: hl, onStop: hl, go: () => { location.hash = '#adhkar'; } });
 }
 function fromHash() { const h = location.hash; if (h === '#adhkar-s') mode = 's'; if (h === '#adhkar-m') mode = 'm'; if (h.startsWith('#adhkar')) load().then(render); }
 addEventListener('hashchange', fromHash);
@@ -55,7 +63,9 @@ addEventListener('DOMContentLoaded', () => {
     if (navigator.vibrate) navigator.vibrate(c[x.id] >= x.n ? 30 : 8); render();
   });
   $('adk-mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { mode = b.dataset.m; render(); } });
-  $('adk-all').onclick = () => play(0);
+  $('adk-all').onclick = () => playAll();
+  $('adk-rec').innerHTML = Object.entries(RECS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); $('adk-rec').value = rec;
+  $('adk-rec').onchange = () => { rec = $('adk-rec').value; localStorage.setItem('adk-rec', rec); if (window.PLAYER.owner === 'adhkar') playAll(); };
   $('adk-done').onclick = () => setDone(!isDone());
   $('adk-reset').onclick = () => { localStorage.removeItem(key()); render(); };
   fromHash();

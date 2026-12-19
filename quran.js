@@ -298,6 +298,7 @@ $('q-juz').addEventListener('change', e => show(L().JUZ_S[e.target.value - 1]));
 $('q-mem').onclick = () => { const M = mem(), ps = shown().filter(p => p <= 604), on = !ps.every(p => M.pages.has(p)); if (dbl && ps.length > 1) { for (const p of ps) L().memTogglePage(p, on); } else L().memTogglePage(right(), on); };
 $('q-msur').onclick = () => { const r = right(), ch = cache[r]?.[0] ? +cache[r][0].verse_key.split(':')[0] : 1; L().memToggleSurah(ch); };
 $('q-play').onclick = listen;
+$('q-kh').onclick = () => { const p = dbl ? Math.min(604, right() + 1) : right(); if (!L().khStats()) { alert('Start this month\'s khatm first (the card above the mushaf).'); return; } L().khUpTo(p); };
 $('q-repeat').onclick = () => { repeatSurah = !repeatSurah; btns(); };
 $('q-rec').onchange = () => { localStorage.setItem('q-rec', $('q-rec').value); if (window.PLAYER.owner === 'quran') { window.PLAYER.stop(); listen(); } };
 $('q-b2').addEventListener('click', e => { if (performance.now() - suppress < 400) return; const w = e.target.closest('.q-w,.q-end'); if (w && !e.target.closest('.q-leaf')) openStudy(w.dataset.vk, w.dataset.pos || 1); });
