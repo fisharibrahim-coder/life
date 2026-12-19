@@ -4,7 +4,7 @@ const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
 const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'] };
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -240,23 +240,73 @@ function renderCourses() {
     <div class="row" style="margin-top:10px"><button data-ch="${esc(id)}">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div>`;
   }).join('') || '<p class="mute">No courses yet.</p>';
 }
+/* ================= حفظ: what is memorised ================= */
+const SUR_S = [1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const SUR_E = [1,49,76,106,127,150,176,186,207,221,235,248,255,261,267,281,293,304,312,321,331,341,349,359,366,376,385,396,404,410,414,417,427,434,440,445,452,458,467,476,482,489,495,498,502,506,510,515,517,520,523,525,528,531,534,537,541,545,548,551,552,554,555,557,559,561,564,566,568,570,571,573,575,577,578,580,581,583,584,585,586,587,589,589,590,591,592,592,594,594,595,596,596,596,597,597,598,599,599,600,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const SUR_N = ['الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
+const SUR_EN = ['Al-Fatihah','Al-Baqarah',"Ali 'Imran",'An-Nisa',"Al-Ma'idah","Al-An'am","Al-A'raf",'Al-Anfal','At-Tawbah','Yunus','Hud','Yusuf',"Ar-Ra'd",'Ibrahim','Al-Hijr','An-Nahl','Al-Isra','Al-Kahf','Maryam','Taha','Al-Anbya','Al-Hajj',"Al-Mu'minun",'An-Nur','Al-Furqan',"Ash-Shu'ara",'An-Naml','Al-Qasas',"Al-'Ankabut",'Ar-Rum','Luqman','As-Sajdah','Al-Ahzab','Saba','Fatir','Ya-Sin','As-Saffat','Sad','Az-Zumar','Ghafir','Fussilat','Ash-Shuraa','Az-Zukhruf','Ad-Dukhan','Al-Jathiyah','Al-Ahqaf','Muhammad','Al-Fath','Al-Hujurat','Qaf','Adh-Dhariyat','At-Tur','An-Najm','Al-Qamar','Ar-Rahman',"Al-Waqi'ah",'Al-Hadid','Al-Mujadila','Al-Hashr','Al-Mumtahanah','As-Saf',"Al-Jumu'ah",'Al-Munafiqun','At-Taghabun','At-Talaq','At-Tahrim','Al-Mulk','Al-Qalam','Al-Haqqah',"Al-Ma'arij",'Nuh','Al-Jinn','Al-Muzzammil','Al-Muddaththir','Al-Qiyamah','Al-Insan','Al-Mursalat',"An-Naba","An-Nazi'at",'Abasa','At-Takwir','Al-Infitar','Al-Mutaffifin','Al-Inshiqaq','Al-Buruj','At-Tariq',"Al-A'la",'Al-Ghashiyah','Al-Fajr','Al-Balad','Ash-Shams','Al-Layl','Ad-Duhaa','Ash-Sharh','At-Tin',"Al-'Alaq",'Al-Qadr','Al-Bayyinah','Az-Zalzalah',"Al-'Adiyat","Al-Qari'ah",'At-Takathur',"Al-'Asr",'Al-Humazah','Al-Fil','Quraysh',"Al-Ma'un",'Al-Kawthar','Al-Kafirun','An-Nasr','Al-Masad','Al-Ikhlas','Al-Falaq','An-Nas'];
+const JUZ_S = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+const juzRange = j => [JUZ_S[j - 1], j === 30 ? 604 : JUZ_S[j] - 1];
+const surahsOnPage = p => { const r = []; for (let i = 0; i < 114; i++) if (SUR_S[i] <= p && SUR_E[i] >= p) r.push(i + 1); return r; };
+function memInfo() {
+  const s = hz(), pages = new Set(s.pages || []), sur = new Set(s.surahs || []);
+  for (let p = 1; p <= 604; p++) if (!pages.has(p)) { const on = surahsOnPage(p); if (on.length && on.every(x => sur.has(x))) pages.add(p); }
+  const surahs = new Set(); for (let i = 1; i <= 114; i++) { if (sur.has(i)) { surahs.add(i); continue; } let all = true; for (let p = SUR_S[i - 1]; p <= SUR_E[i - 1]; p++) if (!pages.has(p)) { all = false; break; } if (all) surahs.add(i); }
+  return { pages, surahs };
+}
+function memSave(pages, surahs, note) {
+  const s = { ...hz(), pages: [...pages].sort((a, b) => a - b), surahs: [...surahs].sort((a, b) => a - b) };
+  s.log = [...(s.log || []), { d: today(), t: note }].slice(-60);
+  S.hifz.settings = s; s.pagesDone = memInfo().pages.size; put('hifz', 'settings', s);
+}
+function memTogglePage(p, on) {
+  const s = hz(), pages = new Set(s.pages || []), sur = new Set(s.surahs || []), m = memInfo();
+  const want = on ?? !m.pages.has(p);
+  if (want) pages.add(p);
+  else { pages.delete(p); for (const x of surahsOnPage(p)) if (sur.has(x)) { sur.delete(x); for (let q = SUR_S[x - 1]; q <= SUR_E[x - 1]; q++) if (q !== p) pages.add(q); } }
+  memSave(pages, sur, `${want ? 'حفظ' : 'Removed'} page ${p}`);
+}
+function memToggleSurah(i, on) {
+  const s = hz(), pages = new Set(s.pages || []), sur = new Set(s.surahs || []), m = memInfo();
+  const want = on ?? !m.surahs.has(i);
+  if (want) sur.add(i); else { sur.delete(i); for (let q = SUR_S[i - 1]; q <= SUR_E[i - 1]; q++) pages.delete(q); }
+  memSave(pages, sur, `${want ? 'حفظ' : 'Removed'} ${SUR_EN[i - 1]}`);
+}
+function memRange(a, b, on) {
+  const s = hz(), pages = new Set(s.pages || []), sur = new Set(s.surahs || []);
+  for (let p = Math.max(1, a); p <= Math.min(604, b); p++) { if (on) pages.add(p); else { pages.delete(p); for (const x of surahsOnPage(p)) sur.delete(x); } }
+  memSave(pages, sur, `${on ? 'حفظ' : 'Removed'} pages ${a}–${b}`);
+}
+function renderMemLog() {
+  const m = memInfo(), q = ($('ml-q').value || '').trim().toLowerCase();
+  const full = [...m.surahs].sort((a, b) => a - b);
+  $('ml-sum').innerHTML = full.length ? full.map(i => `<span class="hfz">${SUR_N[i - 1]}</span>`).join('') : '<span class="mute">Nothing logged yet. Tick the surahs you already know, tap a juz, or add a page range.</span>';
+  $('ml-count').textContent = `${m.pages.size} pages · ${full.length} surahs`;
+  $('ml-list').innerHTML = SUR_N.map((n, k) => { const i = k + 1; if (q && !(String(i) === q || n.includes(q) || SUR_EN[k].toLowerCase().includes(q))) return ''; const on = m.surahs.has(i); let part = 0; for (let p = SUR_S[k]; p <= SUR_E[k]; p++) if (m.pages.has(p)) part++; const tot = SUR_E[k] - SUR_S[k] + 1;
+    return `<label class="ml-row${on ? ' on' : ''}"><input type="checkbox" data-ms="${i}" ${on ? 'checked' : ''}><span class="n">${i}</span><span><b>${esc(SUR_EN[k])}</b> <span class="ar">${n}</span><div class="mute">pages ${SUR_S[k]}${tot > 1 ? '–' + SUR_E[k] : ''}${!on && part ? ` · ${part}/${tot} pages حفظ` : ''}</div></span>${on ? '<span class="hfz">حفظ</span>' : ''}</label>`; }).join('');
+  const log = (hz().log || []).slice(-6).reverse();
+  $('ml-hist').innerHTML = log.map(l => `<div class="row" style="justify-content:space-between"><span>${esc(l.t)}</span><span class="mute">${esc(l.d)}</span></div>`).join('') || '';
+}
+function renderAdq() { const l = S.prayed[today()] || {}; $('adq-s').classList.toggle('on', !!l.AdhkarS); $('adq-m').classList.toggle('on', !!l.AdhkarM); $('adq-s').textContent = (l.AdhkarS ? '✓ ' : '☀️ ') + 'Sabah'; $('adq-m').textContent = (l.AdhkarM ? '✓ ' : '🌙 ') + 'Masaa'; }
 function renderHifz() {
-  const s = hz(), pset = new Set(s.pages || []), done = Math.max(0, Math.min(604, pset.size || +s.pagesDone || 0));
+  const s = hz(), M = memInfo(), pset = M.pages, done = Math.max(0, Math.min(604, pset.size || +s.pagesDone || 0));
   $('hz-pages').textContent = done; $('hz-pct').textContent = Math.round(done / 604 * 100) + '% of the Quran'; $('hz-streak').textContent = streak();
   const perDay = (+s.newLines || 0) / 15, rest = 604 - done;
   $('hz-eta').textContent = rest <= 0 ? 'Done' : perDay > 0 ? (() => { const d = new Date(); d.setDate(d.getDate() + Math.ceil(rest / perDay)); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); })() : '—';
-  let h = ''; for (let j = 1; j <= 30; j++) { const a = j === 1 ? 1 : 22 + (j - 2) * 20, b = j === 1 ? 21 : j === 30 ? 604 : a + 19, size = b - a + 1, f = pset.size ? [...pset].filter(x => x >= a && x <= b).length / size : Math.max(0, Math.min(size, done - (a - 1))) / size; h += `<div class="${f >= 1 ? 'full' : ''}"><i style="height:${f * 100}%"></i><span>${j}</span></div>`; }
+  let h = ''; for (let j = 1; j <= 30; j++) { const [a, b] = juzRange(j), size = b - a + 1, f = pset.size ? [...pset].filter(x => x >= a && x <= b).length / size : Math.max(0, Math.min(size, done - (a - 1))) / size; h += `<div data-juz="${j}" class="${f >= 1 ? 'full' : ''}"><i style="height:${f * 100}%"></i><span>${j}</span></div>`; }
   $('juz').innerHTML = h;
   let d = ''; for (let i = 29; i >= 0; i--) { const x = S.hifzlog[addDays(today(), -i)] || {}, n = (x.new ? 1 : 0) + (x.rev ? 1 : 0); d += `<i class="${n === 2 ? 'f' : n === 1 ? 'h' : ''}"></i>`; }
   $('hz-days').innerHTML = d;
-  if (!$('hz-form').contains(document.activeElement)) { $('hz-done').value = done; $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
+  renderMemLog();
+  if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
   let v = (location.hash || '#today').slice(1);
   if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.getAttribute('src')) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
+  if (v.startsWith('adhkar')) v = 'adhkar';
   if (!VIEWS[v]) v = 'today';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   document.querySelectorAll('#tabs a, aside a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
@@ -272,7 +322,11 @@ $('np-btn').onclick = () => $('np').classList.toggle('hide');
 $('np').addEventListener('submit', e => { e.preventDefault(); put('projects', uid(), { name: $('np-name').value.trim(), deadline: $('np-dl').value, milestone: $('np-ms').value.trim(), color: $('np-col').value, progress: 0, milestones: [] }); e.target.reset(); e.target.classList.add('hide'); });
 $('nc-btn').onclick = () => $('nc').classList.toggle('hide');
 $('nc').addEventListener('submit', e => { e.preventDefault(); put('courses', uid(), { name: $('nc-name').value.trim(), provider: $('nc-prov').value, start: $('nc-start').value, end: $('nc-end').value, hours: +$('nc-hrs').value || 10, hoursDone: 0, slot: $('nc-slot').value }); e.target.reset(); e.target.classList.add('hide'); });
-$('hz-form').addEventListener('submit', e => { e.preventDefault(); put('hifz', 'settings', { ...hz(), pagesDone: +$('hz-done').value || 0, newLines: +$('hz-lines').value || 5, revPages: +$('hz-rev').value || 0, current: $('hz-cur').value.trim(), newTime: $('hz-newt').value, revTime: $('hz-revt').value }); document.activeElement.blur(); });
+$('juz').addEventListener('click', e => { const d = e.target.closest('[data-juz]'); if (!d) return; const j = +d.dataset.juz, [a, b] = juzRange(j), full = d.classList.contains('full'); if (full ? confirm(`Remove juz ${j} from حفظ?`) : confirm(`Mark the whole of juz ${j} (pages ${a}–${b}) as حفظ?`)) memRange(a, b, !full); });
+$('ml-list').addEventListener('change', e => { const c = e.target.closest('[data-ms]'); if (c) memToggleSurah(+c.dataset.ms, c.checked); });
+$('ml-q').addEventListener('input', renderMemLog);
+$('ml-range').addEventListener('submit', e => { e.preventDefault(); const a = +$('ml-a').value, b = +$('ml-b').value || a; if (!a) return; memRange(Math.min(a, b), Math.max(a, b), true); $('ml-a').value = $('ml-b').value = ''; });
+$('hz-form').addEventListener('submit', e => { e.preventDefault(); put('hifz', 'settings', { ...hz(), newLines: +$('hz-lines').value || 5, revPages: +$('hz-rev').value || 0, current: $('hz-cur').value.trim(), newTime: $('hz-newt').value, revTime: $('hz-revt').value }); document.activeElement.blur(); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.tk) { const x = S.tasks[d.tk]; if (x) put('tasks', d.tk, { ...x, done: t.checked }); }
@@ -669,7 +723,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.dataset.fmv
 
 
 /* ================= bridge for quran.js, more menu ================= */
-window.LIFE = { get S() { return S; }, put, today };
+window.LIFE = { get S() { return S; }, put, today, render, memInfo, memTogglePage, memToggleSurah, SUR_S, SUR_E, SUR_N, SUR_EN, JUZ_S };
 $('more-btn').addEventListener('click', e => { e.preventDefault(); $('more').classList.toggle('hide'); });
 $('more').addEventListener('click', e => { if (e.target.id === 'more' || e.target.closest('a')) $('more').classList.add('hide'); });
 $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let p = s.currentPage || 1; if (!s.currentPage) { for (let i = 1; i <= 604; i++) if (!set.has(i)) { p = i; break; } } window.QURAN && window.QURAN.open(p); };

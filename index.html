@@ -87,6 +87,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#prayer" data-v="prayer" style="--k:var(--pray)"><i></i>Prayer</a>
   <a href="#quran" data-v="quran" style="--k:var(--quran)"><i></i>Quran</a>
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
+  <a href="#adhkar" data-v="adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#money" data-v="money" style="--k:var(--money)"><i></i>Money</a>
@@ -255,6 +256,16 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .hset label{font-size:12px;color:var(--mute);display:grid;gap:4px}
 .hset .full{grid-column:1/-1}
 </style>
+<style>
+.ar{font-family:Amiri,serif}
+.hfz{display:inline-block;font-family:Amiri,serif;font-weight:700;color:#fff;background:var(--hifz);border-radius:999px;padding:0 10px;line-height:1.7;font-size:14px}
+.hfzs{display:flex;flex-wrap:wrap;gap:6px}
+#ml-list{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ml-row{display:grid;grid-template-columns:auto 28px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;--c:var(--hifz)}
+.ml-row:last-child{border:0}.ml-row.on{background:color-mix(in srgb,var(--hifz) 8%,transparent)}
+.ml-row .n{color:var(--mute);font-size:12px;text-align:center}.ml-row .ar{font-size:17px;margin-left:6px}
+.juz div{cursor:pointer}
+</style>
 <section class="view hide" id="v-hifz">
   <div class="grid2">
     <div class="panel">
@@ -265,15 +276,22 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
         <div><div class="big" id="hz-eta">—</div><div class="mute">finish at this pace</div></div>
       </div>
       <div class="juz" id="juz"></div>
-      <div class="mute" style="margin-top:8px">30 juz · Madani mushaf · tap “Mark page memorised” while reading to fill this in</div>
+      <div class="mute" style="margin-top:8px">30 juz · Madani mushaf · tap a juz to mark all of it as حفظ</div>
       <button class="pri" id="hz-open" type="button" style="margin-top:12px;width:100%">📖 Open the mushaf at my page</button>
+    </div>
+    <div class="panel" id="memlog">
+      <div class="sec"><h2>What I've memorised · <span class="ar">حفظ</span></h2><span class="mute" id="ml-count"></span></div>
+      <div class="hfzs" id="ml-sum"></div>
+      <form id="ml-range" class="row" style="gap:8px;margin:12px 0 8px;flex-wrap:wrap"><span class="mute">Pages</span><input id="ml-a" type="number" min="1" max="604" placeholder="from" style="width:84px"><input id="ml-b" type="number" min="1" max="604" placeholder="to" style="width:84px"><button>Add as حفظ</button></form>
+      <input id="ml-q" placeholder="Search surah (name, Arabic or number)" style="margin-bottom:8px">
+      <div id="ml-list"></div>
+      <div id="ml-hist" style="margin-top:10px;font-size:13px;display:grid;gap:4px"></div>
     </div>
     <div class="stack">
       <div class="panel"><div class="sec"><h2>Last 30 days</h2></div><div class="days" id="hz-days"></div></div>
       <form class="panel" id="hz-form">
         <div class="sec"><h2>Plan & reminders</h2></div>
         <div class="hset">
-          <label>Pages memorised<input id="hz-done" type="number" min="0" max="604"></label>
           <label>New lines / day<input id="hz-lines" type="number" min="1" max="60"></label>
           <label>Revision pages / day<input id="hz-rev" type="number" min="0" max="100"></label>
           <label>Current surah / page<input id="hz-cur" placeholder="Al-Mulk p.562"></label>
@@ -303,6 +321,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 <section class="view hide" id="v-prayer">
   <div class="grid2">
     <div class="stack">
+      <div class="panel adk-quick"><div><b>Adhkar</b><div class="mute" id="adq-sub">Sabah 7:00 am · Masaa 11:00 pm reminders</div></div><a href="#adhkar-s" class="adq" id="adq-s">☀️ Sabah</a><a href="#adhkar-m" class="adq" id="adq-m">🌙 Masaa</a></div>
       <div class="panel pr-hero">
         <div class="mute" id="pr-hijri"></div>
         <div class="ar" id="pr-ar">—</div>
@@ -410,39 +429,87 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 
 <style>
 #v-quran{--night:#0b1026;--night2:#1b1f4a;--gold:#d8b45a}
-.q-wrap{background:radial-gradient(120% 90% at 70% 0%,#26306b 0%,var(--night) 60%);border-radius:18px;padding:18px;min-height:70vh;color:#eef;position:relative;overflow:hidden}
-#q-cover-wrap{display:grid;place-items:center;min-height:62vh;cursor:pointer;perspective:1800px}
-.q-book{width:min(300px,70vw);aspect-ratio:3/4.1;position:relative;transform-style:preserve-3d;transform:rotateX(18deg) rotateZ(-4deg);transition:transform 1s}
-.q-book .pages{position:absolute;inset:3% 2% 3% 4%;background:repeating-linear-gradient(90deg,#f3ead2 0 2px,#e4d8b6 2px 3px);border-radius:4px;transform:translateZ(-10px)}
-.q-cover{position:absolute;inset:0;border-radius:6px 10px 10px 6px;background:radial-gradient(circle at 50% 45%,#1e5a45 0%,#0d3326 70%);box-shadow:0 30px 60px rgba(0,0,0,.55),inset 0 0 0 6px #0b2a20,inset 0 0 0 9px var(--gold),inset 0 0 0 12px #0b2a20;transform-origin:right center;transition:transform 1.1s cubic-bezier(.6,.1,.3,1);display:grid;place-items:center;backface-visibility:hidden}
-.q-cover:before{content:"";position:absolute;inset:16%;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(216,180,90,.85) 0 6deg,transparent 6deg 22.5deg);-webkit-mask:radial-gradient(circle,transparent 46%,#000 47%,#000 60%,transparent 61%);mask:radial-gradient(circle,transparent 46%,#000 47%,#000 60%,transparent 61%)}
-.q-cover b{font-family:Amiri,serif;font-size:clamp(30px,9vw,42px);color:var(--gold);text-shadow:0 2px 0 #071c15;position:relative}
-.q-book.open{transform:rotateX(0) rotateZ(0) scale(1.04)}.q-book.open .q-cover{transform:rotateY(165deg)}
-.q-tap{margin-top:22px;color:#aab;font-size:14px;text-align:center}
-.q-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.q-bar select,.q-bar input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#eef;min-height:40px;width:auto}
-.q-bar select option{color:#111}
-.q-bar button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#eef;min-height:40px}
-#q-mem.on{background:var(--hifz);border-color:var(--hifz);color:#fff}
-#q-stage{position:relative;perspective:2200px;max-width:560px;margin:0 auto;min-height:60vh}
-.q-page{background:linear-gradient(90deg,#efe5c9 0%,#fbf6e8 6%,#fbf6e8 94%,#efe5c9 100%);color:#1d1a12;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.45);padding:14px 16px 10px;border:1px solid #d9c793;transform-origin:left center;backface-visibility:hidden}
-.q-page.under{position:absolute;inset:0;z-index:0}.q-page.cur{position:relative;z-index:1}
-.q-page.turn-next{position:absolute;inset:0;z-index:2;transform-origin:right center;animation:qflipN .62s cubic-bezier(.4,.1,.3,1) forwards}
-.q-page.turn-prev{position:absolute;inset:0;z-index:2;transform-origin:left center;animation:qflipP .62s cubic-bezier(.4,.1,.3,1) forwards}
-@keyframes qflipN{to{transform:rotateY(115deg);opacity:.2;box-shadow:-40px 0 60px rgba(0,0,0,.4)}}
-@keyframes qflipP{to{transform:rotateY(-115deg);opacity:.2}}
-.q-ph,.q-pf{display:flex;justify-content:space-between;font-family:Amiri,serif;font-size:13px;color:#7a6630;border-bottom:1px solid #d9c793;padding-bottom:4px;margin-bottom:6px}
-.q-pf{border:0;border-top:1px solid #d9c793;padding-top:4px;margin:6px 0 0;justify-content:center;gap:14px}
-.q-memb{color:var(--hifz);font-weight:700}
-.q-body{direction:rtl;font-family:"Amiri Quran",Amiri,serif;font-size:clamp(17px,4.6vw,25px);line-height:2.05}
-.q-line{display:flex;justify-content:space-between;gap:.18em;white-space:nowrap}
-.q-line:last-child{justify-content:center;gap:.4em}
-.q-w{cursor:pointer;border-radius:4px}.q-w:hover{background:rgba(201,162,39,.18)}
+.q-wrap{background:radial-gradient(120% 90% at 70% 0%,#26306b 0%,var(--night) 60%);border-radius:18px;padding:16px;min-height:70vh;color:#eef;position:relative;overflow:hidden}
+#q-cover-wrap{cursor:pointer}
+.q-scene{display:grid;place-items:center;min-height:60vh;perspective:1500px;perspective-origin:50% 30%}
+.q-book{--w:min(290px,64vw);--t:30px;width:var(--w);aspect-ratio:.68;position:relative;transform-style:preserve-3d;transform:rotateX(46deg) rotateZ(10deg) translateZ(-30px);transition:transform 1.4s cubic-bezier(.45,.05,.2,1)}
+.q-book>div{position:absolute}
+.qb-back{inset:0;transform:translateZ(calc(var(--t)*-1));background:#0b2a20;border-radius:4px 8px 8px 4px;box-shadow:0 40px 70px rgba(0,0,0,.7),0 10px 20px rgba(0,0,0,.5)}
+.qb-fore{left:3px;top:3px;bottom:3px;width:calc(var(--t) - 3px);transform-origin:left center;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#f4ecd4 0 1px,#dccfa6 1px 2px);box-shadow:inset 0 0 8px rgba(120,90,30,.4)}
+.qb-top,.qb-bot{left:3px;right:3px;height:calc(var(--t) - 3px);background:repeating-linear-gradient(0deg,#f4ecd4 0 1px,#d8caa0 1px 2px)}
+.qb-top{top:3px;transform-origin:center top;transform:rotateX(-90deg)}.qb-bot{bottom:3px;transform-origin:center bottom;transform:rotateX(90deg)}
+.qb-spine{right:0;top:0;bottom:0;width:var(--t);transform-origin:right center;transform:rotateY(-90deg);background:linear-gradient(90deg,#082018,#164a37 45%,#0b2a20);border-radius:6px;display:flex;flex-direction:column;justify-content:space-evenly}
+.qb-spine i{height:3px;background:linear-gradient(90deg,#8a6a1c,#e9c766,#8a6a1c)}
+.qb-first{inset:4px 6px 4px 4px;transform:translateZ(-1px);background:radial-gradient(ellipse at 40% 40%,#fbf6e6,#efe3c2);border-radius:2px;display:grid;place-items:center;box-shadow:inset -10px 0 18px rgba(120,90,30,.25)}
+.qb-first>div{border:3px double #b8913a;inset:9%;position:absolute;display:grid;place-content:center;text-align:center;gap:10px;color:#3a2e12}
+.qb-first b{font-family:"Amiri Quran",Amiri,serif;font-size:clamp(16px,4.6vw,22px)}.qb-first span{font-family:Amiri,serif;font-size:12px;color:#7a6630}
+.q-cover{inset:0;transform-origin:right center;transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.55,.05,.25,1) .15s}
+.q-cover>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4px 8px 8px 4px}
+.qc-front{background:radial-gradient(circle at 45% 40%,#23664e 0%,#0f3a2b 60%,#0a2a1f 100%);box-shadow:inset 0 0 0 1px #071c15,inset -8px 0 14px rgba(0,0,0,.45),inset 0 0 40px rgba(0,0,0,.35)}
+.qc-front:after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none}
+.qc-frame{position:absolute;inset:7%;border:2px solid var(--gold);outline:1px solid rgba(216,180,90,.5);outline-offset:4px;border-radius:3px;display:grid;place-items:center;align-content:center;gap:10%}
+.qc-medal{width:58%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(216,180,90,.9) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 39%,#000 47%,transparent 48%,transparent 56%,#000 57%,#000 64%,transparent 65%);mask:radial-gradient(circle,transparent 38%,#000 39%,#000 47%,transparent 48%,transparent 56%,#000 57%,#000 64%,transparent 65%)}
+.qc-frame b{font-family:Amiri,serif;font-size:clamp(26px,8vw,40px);color:#e7c766;text-shadow:0 1px 0 #6b5110,0 -1px 0 #fff3c0,0 3px 6px rgba(0,0,0,.5);position:absolute;top:50%;transform:translateY(-50%)}
+.qc-in{transform:rotateY(180deg);background:#efe3c2 radial-gradient(circle at 30% 30%,rgba(31,90,69,.35),transparent 40%),repeating-linear-gradient(35deg,rgba(31,90,69,.18) 0 6px,rgba(201,162,39,.16) 6px 9px,transparent 9px 16px)}
+.q-book.open{transform:rotateX(8deg) rotateZ(0) translateZ(40px)}.q-book.open .q-cover{transform:rotateY(178deg)}
+.q-tap{margin-top:12px;color:#aab;font-size:14px;text-align:center}
+.fadein{animation:qfade .6s ease}@keyframes qfade{from{opacity:0;transform:scale(.97)}}
+.q-bar,.q-listen{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;justify-content:center}
+@media(max-width:700px){.q-wrap{padding:12px 8px}.q-bar{display:grid;grid-template-columns:1fr 1fr 70px;gap:6px}.q-bar select,.q-bar input,.q-bar button{min-height:36px;font-size:14px;padding:4px 8px;width:100%}#q-sur{grid-column:1/3}#q-juz{display:none}#q-pnum{width:100%!important}}
+.q-listen{margin:14px 0 0}
+.q-bar select,.q-bar input,.q-listen select{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#eef;min-height:40px;width:auto;max-width:100%}
+.q-bar select option,.q-listen select option{color:#111}
+.q-bar button,.q-listen button,.q-nav button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#eef;min-height:40px}
+#q-mem.on,#q-msur.on,#q-repeat.on{background:var(--hifz);border-color:var(--hifz);color:#fff}
+#q-play{background:#c9a227;border-color:#c9a227;color:#1b1503;font-weight:600}
+#q-stage{position:relative;display:flex;justify-content:center;padding:6px 0 14px}
+#q-b2{position:relative;perspective:2600px;touch-action:pan-y;user-select:none;-webkit-user-select:none;--cast:0;--el:8px;--er:4px}
+#q-b2:before{content:"";position:absolute;inset:6px -6px -12px;border-radius:8px;background:rgba(0,0,0,.45);filter:blur(14px);z-index:-1}
+.q-slot{position:absolute;top:0;height:100%}
+#q-sR{right:0}#q-sL{left:0}
+#q-b2:not(.dbl) #q-sL{display:none}#q-b2:not(.dbl) #q-sR{left:0}
+#q-b2.dbl #q-sR,#q-b2.dbl #q-sL{width:50%}
+.q-slot:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--cast);background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 55%)}
+#q-sR:after{background:linear-gradient(270deg,rgba(0,0,0,.35),transparent 55%)}
+#q-b2.dbl #q-sR:after{background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 55%)}#q-b2.dbl #q-sL:after{background:linear-gradient(270deg,rgba(0,0,0,.35),transparent 55%)}
+.q-edge{position:absolute;top:3px;bottom:3px;z-index:-1;background:repeating-linear-gradient(90deg,#efe5c6 0 1px,#cdbd8f 1px 2px);border-radius:3px}
+.q-edge.l{right:100%;width:var(--el);transform:translateX(2px)}.q-edge.r{left:100%;width:var(--er);transform:translateX(-2px)}
+#q-b2:not(.dbl) .q-edge.r{display:none}
+#q-b2:not(.dbl) .q-edge.l{width:calc(var(--el) + 2px)}
+.q-spine{display:none}
+#q-b2.dbl .q-spine{display:block;position:absolute;left:50%;top:0;bottom:0;width:40px;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(80,55,10,.18) 40%,rgba(40,25,0,.32) 50%,rgba(80,55,10,.18) 60%,transparent);z-index:1}
+.q-page{position:relative;container-type:inline-size;color:#1d1a12;background:#fbf6e7;overflow:hidden;
+  background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.6),transparent 70%),repeating-radial-gradient(circle at 20% 30%,rgba(120,90,30,.025) 0 1px,transparent 1px 4px),linear-gradient(#fbf6e7,#f4ecd3)}
+.q-page.gL{box-shadow:inset 22px 0 26px -14px rgba(90,60,10,.35)}.q-page.gR{box-shadow:inset -22px 0 26px -14px rgba(90,60,10,.35)}
+#q-b2:not(.dbl) .q-page.gL{box-shadow:inset -22px 0 26px -14px rgba(90,60,10,.35)}
+.q-page.paperback{background:linear-gradient(90deg,#efe5c9,#f8f1dc);box-shadow:inset 0 0 30px rgba(120,90,30,.25)}
+.q-page.blank{background:#f4ecd3}
+.q-frame{position:absolute;inset:3.2cqw 3.4cqw;border:.5cqw double #b8913a;outline:.25cqw solid rgba(184,145,58,.45);outline-offset:.8cqw;display:flex;flex-direction:column;padding:1cqw 2.4cqw}
+.q-ph,.q-pf{display:flex;justify-content:space-between;font-family:Amiri,serif;font-size:3.1cqw;color:#7a6630;border-bottom:.2cqw solid #d9c793;padding-bottom:.4cqw;line-height:1.5}
+.q-pf{border:0;border-top:.2cqw solid #d9c793;padding:.4cqw 0 0;justify-content:center}
+.q-body{flex:1;direction:rtl;font-family:"Amiri Quran",Amiri,serif;font-size:4.9cqw;line-height:1.82;display:flex;flex-direction:column;justify-content:space-around;padding:.6cqw 0}
+.q-body.opening{justify-content:center;font-size:5.4cqw;line-height:2.2}
+.q-line{display:flex;justify-content:space-between;gap:.15em;white-space:nowrap}
+.q-line:last-child,.opening .q-line{justify-content:center;gap:.35em}
+.q-w{cursor:pointer;border-radius:.4cqw;transition:background .25s}
 .q-end{color:#9a7b1f;cursor:pointer}
-.q-sura{margin:6px 0;border:1px solid #c9a227;border-radius:6px;background:linear-gradient(90deg,#e9dcb2,#f7eed5,#e9dcb2);text-align:center;font-family:Amiri,serif;font-weight:700;font-size:17px;line-height:1.9;color:#5a4610}
-.q-bas{text-align:center;font-family:"Amiri Quran",Amiri,serif;font-size:clamp(17px,4.6vw,24px);line-height:1.8}
-.q-nav{display:flex;justify-content:space-between;max-width:560px;margin:12px auto 0}
-.q-nav button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#eef}
+.q-on{background:rgba(201,162,39,.32)}.q-end.q-on{background:none;color:#1f9d55}
+@media (hover:hover){.q-w:hover{background:rgba(201,162,39,.18)}}
+.q-sura{position:relative;margin:.4cqw 0;border:.3cqw solid #c9a227;border-radius:1cqw;background:linear-gradient(90deg,#e9dcb2,#f7eed5,#e9dcb2);text-align:center;font-family:Amiri,serif;font-weight:700;font-size:4.2cqw;line-height:1.7;color:#5a4610}
+.q-stag{position:absolute;left:1.4cqw;top:50%;transform:translateY(-50%);font-style:normal;font-size:2.9cqw;background:#1f9d55;color:#fff;border-radius:9cqw;padding:0 1.8cqw;line-height:1.6}
+.q-bas{text-align:center;font-size:4.7cqw;line-height:1.75}
+.q-load{display:grid;place-items:center;height:100%;font-family:Amiri,serif;color:#b8a77a;font-size:8cqw}
+.q-seal{position:absolute;bottom:.8cqw;width:12.5cqw;aspect-ratio:1;border-radius:50%;border:.5cqw solid #1f9d55;outline:.25cqw dashed #1f9d55;outline-offset:-2cqw;display:grid;place-content:center;text-align:center;color:#178448;transform:rotate(-14deg);pointer-events:none;mix-blend-mode:multiply;opacity:.85}
+.q-page.gL .q-seal{right:.8cqw}.q-page.gR .q-seal{left:.8cqw}#q-b2:not(.dbl) .q-seal{left:.8cqw;right:auto}
+.q-seal b{font-family:Amiri,serif;font-size:4.6cqw;line-height:1}.q-seal small{font-family:Amiri,serif;font-size:1.9cqw}
+.q-page.mem .q-frame{border-color:#3aa36a}
+.q-leaf{position:absolute;transform-style:preserve-3d;z-index:5;pointer-events:none}
+.q-strip{position:absolute;top:0;transform-style:preserve-3d}
+.q-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.q-face.b{transform:rotateY(180deg)}
+.q-face>i{position:absolute;inset:0;background:rgba(40,25,0,var(--d,0));pointer-events:none}
+.q-nav{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.q-nav span{color:#99a;font-size:12px;text-align:center}
 #q-status{text-align:center;color:#aab;font-size:13px;min-height:18px}
 #q-study{position:fixed;inset:0;z-index:30;background:radial-gradient(120% 80% at 80% 0%,#2a2f6e 0%,#0b1026 55%,#070a18 100%);color:#eef;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
 #q-study .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.06em;color:#99a}
@@ -463,20 +530,61 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 </style>
 <section class="view hide" id="v-quran">
   <div class="q-wrap">
-    <div id="q-cover-wrap"><div><div class="q-book" id="q-book"><div class="pages"></div><div class="q-cover"><b>القرآن الكريم</b></div></div><div class="q-tap">Tap the mushaf to open it</div></div></div>
+    <div id="q-cover-wrap"><div class="q-scene"><div class="q-book" id="q-book">
+      <div class="qb-back"></div><div class="qb-fore"></div><div class="qb-top"></div><div class="qb-bot"></div><div class="qb-spine"><i></i><i></i><i></i><i></i></div>
+      <div class="qb-first"><div><b>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</b><span>المصحف الشريف · برواية حفص عن عاصم</span></div></div>
+      <div class="q-cover"><div class="qc-front"><div class="qc-frame"><div class="qc-medal"></div><b>القرآن الكريم</b></div></div><div class="qc-in"></div></div>
+    </div></div><div class="q-tap">Tap the mushaf to open it</div></div>
     <div id="q-reader" class="hide">
       <div class="q-bar">
         <select id="q-sur" aria-label="Surah"><option>Surah…</option></select>
         <select id="q-juz" aria-label="Juz"><option>Juz…</option></select>
-        <input id="q-pnum" type="number" min="1" max="604" aria-label="Page" style="width:88px">
-        <button id="q-mem" type="button">Mark page memorised</button>
+        <input id="q-pnum" type="number" min="1" max="604" aria-label="Page" style="width:80px">
+        <button id="q-mem" type="button">Page حفظ</button>
+        <button id="q-msur" type="button">Surah حفظ</button>
       </div>
-      <div id="q-stage"></div>
+      <div id="q-stage"><div id="q-b2"><div class="q-edge l"></div><div class="q-edge r"></div><div class="q-slot" id="q-sL"></div><div class="q-slot" id="q-sR"></div><div class="q-spine"></div></div></div>
       <div id="q-status"></div>
-      <div class="q-nav"><button id="q-next" type="button">‹ Next page</button><span style="color:#99a;font-size:12px;align-self:center">Swipe or use arrows · tap a word to study it</span><button id="q-prev" type="button">Previous ›</button></div>
+      <div class="q-nav"><button id="q-next" type="button">‹ Next</button><span>Drag the page edge, swipe or use the arrows · tap a word to study it</span><button id="q-prev" type="button">Back ›</button></div>
+      <div class="q-listen"><select id="q-rec" aria-label="Reciter"></select><button id="q-play" type="button">▶ Listen from this page</button><button id="q-repeat" type="button">🔁 Repeat surah</button></div>
     </div>
-    <p style="color:#778;font-size:11px;margin:14px 0 0;text-align:center">Text, word meanings, Sahih International translation and Mishary Alafasy recitation from quran.com.</p>
+    <p style="color:#778;font-size:11px;margin:14px 0 0;text-align:center">Text, word meanings, Sahih International translation, recitations and ayah timings from quran.com / quranicaudio.com.</p>
   </div>
+</section>
+<style>
+.adk-quick{display:flex;gap:8px;align-items:center}.adk-quick>div{flex:1}
+.adq{padding:9px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:500;font-size:14px;white-space:nowrap}
+.adq.on{background:var(--pray);border-color:var(--pray);color:#fff}
+#v-adhkar .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+#v-adhkar .seg button{border:0;background:transparent;min-height:40px}#v-adhkar .seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.adk-top{display:grid;gap:10px;position:sticky;top:0;z-index:3}
+.adk-pr{height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.adk-pr i{display:block;height:100%;background:var(--pray);transition:width .3s}
+#adk-done.on{background:var(--pray);border-color:var(--pray);color:#fff}
+#adk-list{display:grid;gap:12px;margin-top:12px}
+@media(min-width:900px){#adk-list{grid-template-columns:1fr 1fr}}
+.adk{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:opacity .2s,transform .08s}
+.adk:active{transform:scale(.99)}
+.adk.done{opacity:.5}.adk.playing{border-color:var(--pray);box-shadow:0 0 0 3px color-mix(in srgb,var(--pray) 25%,transparent)}
+.adk-t{direction:rtl;font-family:Amiri,serif;font-size:20px;line-height:1.9;white-space:pre-line}
+.adk-f{display:flex;align-items:center;gap:10px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.adk-f .mute{flex:1;font-size:13px}
+.adk-play{min-height:36px;min-width:44px}
+.adk-c{min-width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--pray);color:#fff;font-family:Amiri,serif;font-size:20px}
+#mp{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:11;display:grid;grid-template-columns:auto auto auto 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;background:#0f1430;color:#eef;border-radius:16px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#mp button{background:rgba(255,255,255,.1);border:0;color:#eef;min-height:38px;min-width:40px;border-radius:10px;grid-row:1/3}
+#mp-t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#mp-a{grid-column:4;font-size:12px;color:#99a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mp-x{grid-column:5}
+@media(min-width:900px){#mp{left:auto;right:20px;bottom:20px;width:380px}}
+</style>
+<section class="view hide" id="v-adhkar">
+  <div class="adk-top panel">
+    <div class="seg" id="adk-mode"><button type="button" data-m="s">☀️ Sabah · الصباح</button><button type="button" data-m="m">🌙 Masaa · المساء</button></div>
+    <div class="adk-pr"><i id="adk-bar"></i></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:space-between"><span class="mute" id="adk-prog"></span>
+      <span class="row" style="gap:8px"><button type="button" id="adk-all" class="pri">▶ Play all</button><button type="button" id="adk-done">Mark as done</button><button type="button" id="adk-reset" class="ghost">Reset counts</button></span></div>
+    <div class="mute" style="font-size:12px">Tap a card each time you say it. Plays one after another, also with the phone locked while the app is open. Text and audio: Hisn al-Muslim.</div>
+  </div>
+  <div id="adk-list"><p class="mute">Loading…</p></div>
 </section>
 <div id="q-study" class="hide">
   <div class="top"><span id="qs-count">WORD 1 OF 4</span><span id="qs-ref"></span><button id="qs-close" type="button">Close</button></div>
@@ -624,6 +732,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 </main>
 </div>
 
+<div id="mp" class="hide"><button type="button" id="mp-p" aria-label="Previous">⏮</button><button type="button" id="mp-pp" aria-label="Play or pause">▶</button><button type="button" id="mp-n" aria-label="Next">⏭</button><div id="mp-t" role="button"></div><div id="mp-a"></div><button type="button" id="mp-x" aria-label="Close player">✕</button></div>
 <nav class="tabs" id="tabs">
   <a href="#today" data-v="today" style="--k:var(--today)"><i></i>Today</a>
   <a href="#prayer" data-v="prayer" style="--k:var(--pray)"><i></i>Prayer</a>
@@ -634,14 +743,17 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 </nav>
 <div id="more" class="hide"><div class="sheet">
   <a href="#hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
+  <a href="#adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#files" style="--k:var(--files)"><i></i>My files</a>
 </div></div>
 
-<script src="vendor/adhan.js?v=13"></script>
-<script src="vendor/supabase.js?v=13"></script>
-<script src="quran.js?v=13" defer></script>
-<script src="app.js?v=13"></script>
+<script src="vendor/adhan.js?v=14"></script>
+<script src="vendor/supabase.js?v=14"></script>
+<script src="player.js?v=14" defer></script>
+<script src="quran.js?v=14" defer></script>
+<script src="adhkar.js?v=14" defer></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

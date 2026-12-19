@@ -1,5 +1,5 @@
-const CACHE = 'life-v13';
-const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js',
+const CACHE = 'life-v14';
+const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js', './player.js', './quran.js', './adhkar.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,6 +14,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.hostname.endsWith('supabase.co')) return; // live data: always network
   // Quran pages, word meanings and recitations never change: keep them for offline reading
+  if (u.hostname.endsWith('quranicaudio.com') || (u.hostname.endsWith('hisnmuslim.com') && u.pathname.includes('/audio/'))) return; // long audio streams: straight from the network
   if (u.hostname === 'api.quran.com' || u.hostname === 'verses.quran.com') {
     e.respondWith(caches.open('quran-v1').then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }))));
     return;
