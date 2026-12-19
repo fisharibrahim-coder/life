@@ -4,7 +4,7 @@ const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
 const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'] };
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,10 +118,11 @@ function renderPrayer() {
   const n = nextPrayer(), now = new Date(), td = today(), list = times(td), done = S.prayed[td] || {};
   $('np-name').textContent = 'Next: ' + n.en + ' ' + hm12(n.t);
   $('np-left').textContent = 'in ' + left(n.t - now);
+  $('sp-name').textContent = 'Next · ' + n.en; $('sp-left').textContent = left(n.t - now); $('sp-time').textContent = hm12(n.t) + ' · ' + n.ar;
   $('pr-ar').textContent = n.ar; $('pr-en').textContent = n.en + ' · ' + hm12(n.t); $('pr-cnt').textContent = left(n.t - now);
   try { $('pr-hijri').textContent = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(now); } catch (e) { }
   $('pr-list').innerHTML = list.map(x => `<div class="p ${x.k === n.k && x.t > now ? 'next' : ''}">${x.k === 'sunrise' ? '<span style="width:26px"></span>' : `<input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} aria-label="Prayed ${x.en}">`}<b>${x.en}</b><span class="ar">${x.ar}</span><time>${hm12(x.t)}</time></div>`).join('');
-  $('pray-mini').innerHTML = list.filter(x => x.k !== 'sunrise').map(x => `<label class="${x.k === n.k && x.t > now ? 'next' : ''}"><input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} style="accent-color:var(--pray)">${x.en}<span>${hm12(x.t).replace(/ [AP]M/, '')}</span></label>`).join('');
+  $('pray-mini').innerHTML = list.filter(x => x.k !== 'sunrise').map(x => `<label class="${x.k === n.k && x.t > now ? 'next' : ''}"><input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''}>${x.en}<span>${hm12(x.t).replace(/ [AP]M/, '')}</span></label>`).join('');
 }
 
 /* ================= adhan audio (stored on this phone) ================= */
@@ -130,17 +131,22 @@ const idbPut = async (k, v) => { const d = await idb(); return new Promise(r => 
 const idbGet = async k => { const d = await idb(); return new Promise(r => { const q = d.transaction('files').objectStore('files').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); };
 const audio = $('adhan-audio');
 async function loadAdhan() {
-  try { const f = await idbGet('adhan'); if (f) { audio.src = URL.createObjectURL(f.blob); $('adhan-name').textContent = 'Adhan: ' + f.name; } } catch (e) { }
+  const v = localStorage.getItem('life-voice') || 'ghalwash';
+  $('adhan-voice').value = v; $('adhan-name').textContent = '';
+  if (v === 'custom') {
+    try { const f = await idbGet('adhan'); if (f) { audio.src = URL.createObjectURL(f.blob); $('adhan-name').textContent = 'Your file: ' + f.name; } else { audio.removeAttribute('src'); $('adhan-name').textContent = 'Choose an audio file.'; } } catch (e) { }
+  } else audio.src = 'adhan/' + v + '.mp3';
   $('adhan-auto').checked = localStorage.getItem('life-autoadhan') !== '0';
 }
+$('adhan-voice').onchange = e => { localStorage.setItem('life-voice', e.target.value); if (e.target.value === 'custom') $('adhan-file').click(); audio.pause(); $('adhan-play').textContent = '▶ Play'; loadAdhan(); };
 $('adhan-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; await idbPut('adhan', { name: f.name, blob: f }); loadAdhan(); };
-$('adhan-play').onclick = () => { if (!audio.src) { $('adhan-name').textContent = 'Choose an adhan MP3 first.'; return; } if (audio.paused) { audio.currentTime = 0; audio.play().catch(() => { }); $('adhan-play').textContent = '■ Stop'; } else { audio.pause(); $('adhan-play').textContent = '▶ Play adhan'; } };
-audio.onended = () => $('adhan-play').textContent = '▶ Play adhan';
+$('adhan-play').onclick = () => { if (!audio.getAttribute('src')) return; if (audio.paused) { audio.currentTime = 0; audio.play().catch(() => { }); $('adhan-play').textContent = '■ Stop'; } else { audio.pause(); $('adhan-play').textContent = '▶ Play'; } };
+audio.onended = () => $('adhan-play').textContent = '▶ Play';
 $('adhan-auto').onchange = e => localStorage.setItem('life-autoadhan', e.target.checked ? '1' : '0');
 let unlocked = false;
-document.addEventListener('pointerdown', () => { if (unlocked || !audio.src) return; unlocked = true; audio.muted = true; audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.muted = false; }).catch(() => { audio.muted = false; }); }, { once: false });
+document.addEventListener('pointerdown', () => { if (unlocked || !audio.getAttribute('src')) return; unlocked = true; audio.muted = true; audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.muted = false; }).catch(() => { audio.muted = false; }); }, { once: false });
 function autoAdhan() {
-  if (!$('adhan-auto').checked || !audio.src) return;
+  if (!$('adhan-auto').checked || !audio.getAttribute('src')) return;
   const now = cairo(), td = now.date;
   for (const x of times(td)) {
     if (x.k === 'sunrise') continue;
@@ -185,7 +191,7 @@ function renderCountdowns() {
 }
 function taskRow([id, t]) {
   const p = S.projects[t.project], od = t.date < today() && !t.done;
-  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b>${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="background:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
+  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b>${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="--col:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
 }
 function renderTasks() {
   const T = Object.entries(S.tasks), td = today(), wk = addDays(td, 7);
@@ -203,13 +209,13 @@ const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, cu
 function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
 function renderHifzCard() {
   const s = hz(), l = S.hifzlog[today()] || {};
-  $('hz-card').innerHTML = `<div class="sec" style="margin:0"><h2>Hifz today</h2><b>${streak()} day streak</b></div>
+  $('hz-card').innerHTML = `<div class="sec"><h2>Hifz today</h2><span class="mute">${streak()} day streak</span></div>
   <label><input type="checkbox" data-hz="new" ${l.new ? 'checked' : ''}> New: ${esc(s.newLines)} lines${s.current ? ' · ' + esc(s.current) : ''}${s.newTime ? ' · ' + esc(s.newTime) : ''}</label>
   <label><input type="checkbox" data-hz="rev" ${l.rev ? 'checked' : ''}> Revision: ${esc(s.revPages)} pages${s.revTime ? ' · ' + esc(s.revTime) : ''}</label>`;
 }
 function renderStudy() {
   const C = Object.entries(S.courses).filter(([, c]) => !c.end || c.end >= today()).sort((a, b) => String(a[1].start).localeCompare(String(b[1].start)));
-  $('study-card').innerHTML = `<div class="sec"><h2>Study</h2><a href="#learn" class="mute">All</a></div>` + (C.map(([id, c]) => `<div class="task"><div class="tt"><b>${esc(c.name)}</b><div class="mute">${esc(c.slot || '')} · ${+c.hoursDone || 0}/${+c.hours || 0} h</div></div><button data-ch="${esc(id)}" style="background:var(--learn);color:#141414;border-color:var(--learn)">+1 h</button></div>`).join('') || '<p class="mute">No active courses.</p>');
+  $('study-card').innerHTML = `<div class="sec"><h2>Study</h2><a href="#learn" class="mute">All</a></div>` + (C.map(([id, c]) => `<div class="task"><div class="tt"><b>${esc(c.name)}</b><div class="mute">${esc(c.slot || '')} · ${+c.hoursDone || 0}/${+c.hours || 0} h</div></div><button data-ch="${esc(id)}">+1 h</button></div>`).join('') || '<p class="mute">No active courses.</p>');
 }
 function renderProjects() {
   $('p-list').innerHTML = projList().map(p => {
@@ -227,7 +233,7 @@ function renderCourses() {
     return `<div class="panel course"><h3>${esc(c.name)}</h3><div class="mute">${esc(c.provider || '')}${c.slot ? ' · ' + esc(c.slot) : ''}</div>
     <div class="kpi"><div><b>${pct}%</b><span class="mute">done</span></div><div><b>${+c.hoursDone || 0}</b><span class="mute">of ${+c.hours || 0} h</span></div><div><b>${dl === null ? '—' : Math.max(0, dl)}</b><span class="mute">days left</span></div></div>
     <div class="track"><b style="width:${pct}%"></b></div><div class="mute" style="margin-top:8px">${fmt(c.start)}${c.end ? ' → ' + fmt(c.end) : ''}${c.note ? ' · ' + esc(c.note) : ''}</div>
-    <div class="row" style="margin-top:10px"><button data-ch="${esc(id)}" style="background:var(--learn);color:#141414;border-color:var(--learn)">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div>`;
+    <div class="row" style="margin-top:10px"><button data-ch="${esc(id)}">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div>`;
   }).join('') || '<p class="mute">No courses yet.</p>';
 }
 function renderHifz() {
@@ -246,13 +252,12 @@ function render() { renderHeader(); renderCountdowns(); renderTasks(); renderPra
 /* ================= routing ================= */
 function route() {
   let v = (location.hash || '#today').slice(1);
-  if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.src) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
+  if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.getAttribute('src')) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
   if (!VIEWS[v]) v = 'today';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('#tabs a, aside a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   $('title').textContent = VIEWS[v][0];
   document.documentElement.style.setProperty('--tab', `var(${VIEWS[v][1]})`);
-  document.querySelector('meta[name=theme-color]').content = '#131414';
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -283,6 +288,43 @@ document.addEventListener('submit', e => { const f = e.target; if (!f.dataset.ma
 addEventListener('online', () => flush().then(pull));
 addEventListener('offline', status);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush().then(pull); render(); } });
+
+
+/* ================= Young Fishoo ================= */
+let chat = []; try { chat = JSON.parse(localStorage.getItem('life-chat') || '[]'); } catch (e) { }
+const saveChat = () => { chat = chat.slice(-40); try { localStorage.setItem('life-chat', JSON.stringify(chat)); } catch (e) { } };
+function renderChat() {
+  const log = $('chat-log');
+  const hello = chat.length ? '' : `<div class="msg bot">Ahlan Ibrahim 👋 I'm Young Fishoo. I can see your tasks, projects, courses, hifz and today's prayers. Ask me to plan your day, add a task, or tell me what you finished.</div>`;
+  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
+  log.scrollTop = log.scrollHeight;
+}
+async function askFishoo(text) {
+  text = text.trim(); if (!text) return;
+  chat.push({ role: 'me', text }); saveChat(); renderChat();
+  const think = (on, label) => { $('fish').classList.toggle('think', on); $('fish-state').textContent = label; };
+  if (!user) { chat.push({ role: 'bot', text: 'Sign in first so I can read and update your data.' }); saveChat(); renderChat(); return; }
+  if (!navigator.onLine) { chat.push({ role: 'bot', text: "You're offline. I need internet to think; your data is still saved on the phone." }); saveChat(); renderChat(); return; }
+  think(true, 'Thinking…');
+  try {
+    await flush();
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, history: chat.slice(-13, -1) }) });
+    const j = await r.json();
+    chat.push({ role: 'bot', text: j.reply || "I'm not available yet.", did: j.done || [] });
+    if (j.done && j.done.length) await pull();
+  } catch (e) { chat.push({ role: 'bot', text: "I'm not reachable right now. Try again in a minute." }); }
+  saveChat(); renderChat(); think(false, 'At his desk');
+}
+$('chat-form').addEventListener('submit', e => { e.preventDefault(); const v = $('chat-in').value; $('chat-in').value = ''; askFishoo(v); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) askFishoo(b.textContent); });
+$('chat-clear').onclick = () => { chat = []; saveChat(); renderChat(); };
+function renderOffice() {
+  const h = +cairo().hm.slice(0, 2), night = h < 6 || h >= 18;
+  $('win').setAttribute('fill', night ? '#1d2a4a' : '#bfe3f5');
+  $('sun').setAttribute('fill', night ? '#f2f0e6' : '#ffd24a');
+}
+renderChat(); renderOffice(); setInterval(renderOffice, 60000);
 
 /* ================= start ================= */
 route(); render(); loadAdhan(); initAuth();
