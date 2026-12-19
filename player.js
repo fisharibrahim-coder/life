@@ -45,7 +45,7 @@ if ('mediaSession' in navigator) {
 /* mini player bar */
 function render() {
   const bar = $('mp'); if (!bar) return;
-  bar.classList.toggle('hide', !list);
+  bar.classList.toggle('hide', !list); document.body.classList.toggle('mp-on', !!list);
   if (!list) return;
   $('mp-t').textContent = loading ? 'Loading…' : (cur?.title || '');
   $('mp-a').textContent = cur?.artist || '';
