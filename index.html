@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fafaf8,#111212);--panel:light-dark(#ffffff,#18191a);--soft:light-dark(#f1f0ec,#222324);
 --line:light-dark(#e8e7e2,#2a2b2d);--ink:light-dark(#161616,#ededea);--mute:light-dark(#7a7a75,#8e8f8a);
---today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--bad:#d9412b;--tab:var(--today)}
+--today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--files:#64748b;--bad:#d9412b;--tab:var(--today)}
 [data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}[data-theme=auto]{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -57,7 +57,7 @@ header h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.02em}
 #sync{font-size:12px;color:var(--mute);white-space:nowrap}
 #np-strip{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
 #np-strip b{color:var(--ink);font-weight:600}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav.tabs a{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--mute);font-size:11px;font-weight:500;padding:6px 2px}
 nav.tabs a i{width:6px;height:6px;border-radius:50%;background:var(--k);opacity:.35}
 nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radius:4px}
@@ -87,6 +87,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
+  <a href="#files" data-v="files" style="--k:var(--files)"><i></i>My files</a>
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo's office</a>
   <div class="side-pray"><div class="mute" id="sp-name">Next prayer</div><b id="sp-left">—</b><div class="mute" id="sp-time"></div></div>
 </aside>
@@ -131,6 +132,8 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .add{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:12px}.add input:first-child{grid-column:1/-1}
 @media(max-width:700px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add input:first-child,.add button{grid-column:1/-1}}
 .over{color:var(--bad)}
+.evadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}.evadd #ev-title{grid-column:1/-1}.evadd button{grid-column:2}
+.ev{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ev:last-child{border-bottom:0}.ev .when{min-width:64px;text-align:center;border-radius:10px;background:var(--soft);padding:6px 4px;font-size:12px;line-height:1.2}.ev .when b{display:block;font-size:15px}.ev .tt{flex:1}
 .prayrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .prayrow label{display:grid;justify-items:center;gap:6px;border-radius:10px;padding:10px 2px;font-size:12px;color:var(--mute);--c:var(--pray)}
 .prayrow label span{font-size:13px;color:var(--ink);font-weight:500}
@@ -175,6 +178,15 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
       <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;padding:6px 0">Next 7 days <span id="up-n"></span></summary><div id="up-list"></div></details>
     </div>
     <div class="stack">
+      <div class="panel" id="meet-panel">
+        <div class="sec"><h2>Meetings</h2><span class="mute">Reminders every 3 h + 1 h before</span></div>
+        <div id="ev-list"></div>
+        <form id="ev-add" class="evadd">
+          <input id="ev-title" placeholder="Meeting / appointment" autocomplete="off">
+          <input id="ev-date" type="date" aria-label="Date"><input id="ev-time" type="time" aria-label="Time">
+          <input id="ev-place" placeholder="Place (optional)" autocomplete="off"><button class="pri">Add</button>
+        </form>
+      </div>
       <div class="panel"><div class="sec"><h2>Prayers</h2><a href="#prayer">Times →</a></div><div class="prayrow" id="pray-mini"></div></div>
       <div class="panel hzt" id="hz-card"></div>
       <div class="panel" id="study-card"></div>
@@ -339,6 +351,29 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 #fish{animation:bob 3.2s ease-in-out infinite}
 #fish.think{animation-duration:.8s}
 </style>
+
+<style>
+.fbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+#f-search{font-size:16px;padding-left:38px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 13px center}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.fchips button{flex:none;min-height:32px;font-size:13px;border-radius:20px;padding:0 12px}
+.fchips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.file{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.file .ic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute)}
+.file .tt{flex:1}.file .tt b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file select{min-height:30px;padding:2px 6px;font-size:12px;width:auto;border-radius:8px}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);margin-bottom:12px;cursor:pointer}
+.drop.over{border-color:var(--ink);color:var(--ink)}
+</style>
+<section class="view hide" id="v-files">
+  <div class="fbar"><input id="f-search" type="search" placeholder="Search my files… (name, folder, tag)" autocomplete="off"><label class="pri" style="display:grid;place-items:center;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer">+ Add files<input type="file" id="f-input" multiple class="hide"></label></div>
+  <div class="drop" id="f-drop">Drop files here, or tap “+ Add files”. Each file is filed into a folder automatically (ID, passport, certificates, university…) and you can change it.</div>
+  <div class="mute" id="f-msg" style="margin-bottom:8px"></div>
+  <div class="fchips" id="f-chips"></div>
+  <div class="flist" id="f-list"></div>
+  <p class="mute" style="margin-top:14px">Files are stored privately in your own account; only you can open them. Opening a file needs internet.</p>
+</section>
 <section class="view hide" id="v-office">
   <div class="office">
     <div class="panel scene">
@@ -390,11 +425,12 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learn</a>
+  <a href="#files" data-v="files" style="--k:var(--files)"><i></i>Files</a>
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo</a>
 </nav>
 
-<script src="vendor/adhan.js?v=7"></script>
-<script src="vendor/supabase.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="vendor/adhan.js?v=10"></script>
+<script src="vendor/supabase.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

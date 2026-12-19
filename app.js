@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,7 +249,7 @@ function renderHifz() {
   $('hz-days').innerHTML = d;
   if (!$('hz-form').contains(document.activeElement)) { $('hz-done').value = done; $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -401,6 +401,82 @@ const THEMES = ['light', 'dark', 'auto'], TNAME = { light: 'Light', dark: 'Dark'
 function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('life-theme', t); } catch (e) { } $('theme-btn').textContent = TNAME[t]; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; }
 $('theme-btn').onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
 setTheme(document.documentElement.dataset.theme || 'light');
+
+
+/* ================= meetings ================= */
+function renderEvents() {
+  const td = today(), now = cairo().hm;
+  const E = Object.entries(S.events).filter(([, e]) => !e.done && (e.date > td || (e.date === td && (e.time || '99') >= now))).sort((a, b) => (a[1].date + a[1].time).localeCompare(b[1].date + b[1].time)).slice(0, 8);
+  $('ev-list').innerHTML = E.map(([id, e]) => { const d = parse(e.date); const day = e.date === td ? 'Today' : e.date === addDays(td, 1) ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return `<div class="ev"><div class="when">${esc(day)}<b>${esc(e.time || '')}</b></div><div class="tt"><b style="font-weight:500">${esc(e.title)}</b>${e.place ? `<div class="mute">${esc(e.place)}</div>` : ''}</div><button class="ghost" data-evx="${esc(id)}" aria-label="Remove">✕</button></div>`; }).join('') || '<p class="mute" style="margin:0">No meetings coming up. Tell Fishoo "I have a meeting with Dr. Sameh Sunday at 11".</p>';
+  if (!$('ev-date').value) $('ev-date').value = td;
+}
+$('ev-add').addEventListener('submit', e => { e.preventDefault(); const t = $('ev-title').value.trim(), d = $('ev-date').value, tm = $('ev-time').value; if (!t || !d || !tm) { $('ev-title').placeholder = 'Title, date and time are needed'; return; } put('events', uid(), { title: t, date: d, time: tm, place: $('ev-place').value.trim(), notes: '', done: false }); $('ev-title').value = ''; $('ev-time').value = ''; $('ev-place').value = ''; });
+document.addEventListener('click', e => { const b = e.target.closest('[data-evx]'); if (b) { const x = S.events[b.dataset.evx]; if (x) put('events', b.dataset.evx, { ...x, done: true }); } });
+
+/* ================= files vault ================= */
+const FOLDERS = ['Identity', 'Passport & travel', 'University', 'Certificates', 'Work & El Temsah', 'Finance', 'Health', 'Car & home', 'Contracts', 'Photos', 'Other'];
+const RULES = [
+  [/national|\bid\b|id[-_ ]?card|بطاق|رقم.?قومي|هوية|birth|ميلاد/i, 'Identity'],
+  [/passport|جواز|visa|تأشير|ticket|boarding|flight|سفر/i, 'Passport & travel'],
+  [/transcript|coventry|tkh|universit|student|enrol|module|كلية|جامع|كارنيه|coursework|report/i, 'University'],
+  [/certif|شهاد|diploma|coursera|award|ielts|toefl/i, 'Certificates'],
+  [/temsah|تمساح|fishar|فيشار|invoice|quotation|عرض.?سعر|factory|مصنع/i, 'Work & El Temsah'],
+  [/bank|statement|salary|receipt|ايصال|فاتور|tax|ضريب|insurance|تأمين/i, 'Finance'],
+  [/medical|lab|blood|clinic|hospital|prescription|روشت|تحليل|طبي|vaccin/i, 'Health'],
+  [/car|license|رخص|driving|lease|ايجار|عقد.?ايجار|electric|كهرب|gas|water/i, 'Car & home'],
+  [/contract|agreement|عقد|nda/i, 'Contracts'],
+];
+const autoFolder = (name, type) => { for (const [re, f] of RULES) if (re.test(name)) return f; return /^image\//.test(type || '') ? 'Photos' : 'Other'; };
+let fFilter = 'All';
+const ext = n => (String(n).split('.').pop() || '').slice(0, 4).toUpperCase();
+const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+function renderFiles() {
+  if (!$('f-list')) return;
+  const all = Object.entries(S.docs).map(([id, d]) => ({ id, ...d }));
+  const counts = {}; all.forEach(d => counts[d.folder] = (counts[d.folder] || 0) + 1);
+  $('f-chips').innerHTML = ['All', ...FOLDERS.filter(f => counts[f])].map(f => `<button type="button" data-ff="${esc(f)}" class="${f === fFilter ? 'on' : ''}">${esc(f)}${f === 'All' ? ' (' + all.length + ')' : ' (' + counts[f] + ')'}</button>`).join('');
+  const q = $('f-search').value.trim().toLowerCase();
+  const list = all.filter(d => (fFilter === 'All' || d.folder === fFilter) && (!q || [d.name, d.folder, d.tags].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.uploaded).localeCompare(String(a.uploaded)));
+  $('f-list').innerHTML = list.map(d => `<div class="panel file"><div class="ic">${esc(ext(d.name))}</div><div class="tt"><b title="${esc(d.name)}">${esc(d.name)}</b><div class="mute">${fsize(d.size || 0)} · ${esc(String(d.uploaded || '').slice(0, 10))}</div><select data-fmv="${esc(d.id)}" aria-label="Folder">${FOLDERS.map(f => `<option ${f === d.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div><div class="stack" style="gap:4px"><button data-fopen="${esc(d.id)}" style="min-height:34px">Open</button><button class="ghost" data-fdel="${esc(d.id)}">Delete</button></div></div>`).join('') || `<p class="mute">${all.length ? 'No file matches your search.' : 'No files yet. Add your national ID, passport, certificates…'}</p>`;
+}
+async function uploadFiles(files) {
+  const msg = t => $('f-msg').textContent = t;
+  if (!user) return msg('Sign in first to store files.');
+  if (!navigator.onLine) return msg('You are offline. Connect to upload.');
+  let ok = 0;
+  for (const f of files) {
+    if (f.size > 25 * 1048576) { msg(f.name + ' is over 25 MB, skipped.'); continue; }
+    msg(`Uploading ${f.name}…`);
+    const id = uid(), safe = f.name.replace(/[^\w.\-\u0600-\u06FF ]+/g, '_').slice(-80);
+    const path = `${user.id}/${id}-${safe}`;
+    const { error } = await sb.storage.from('docs').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+    if (error) { msg('Could not upload ' + f.name + ': ' + error.message); continue; }
+    put('docs', id, { name: f.name, folder: autoFolder(f.name, f.type), tags: '', size: f.size, type: f.type, path, uploaded: new Date().toISOString() }); ok++;
+  }
+  if (ok) msg(`${ok} file${ok > 1 ? 's' : ''} saved and filed ✓`);
+}
+$('f-input').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
+const drop = $('f-drop');
+drop.onclick = () => $('f-input').click();
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); uploadFiles([...e.dataTransfer.files]); });
+$('f-search').addEventListener('input', renderFiles);
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ff],[data-fopen],[data-fdel]'); if (!b) return;
+  if (b.dataset.ff) { fFilter = b.dataset.ff; renderFiles(); return; }
+  const id = b.dataset.fopen || b.dataset.fdel, d = S.docs[id]; if (!d) return;
+  if (b.dataset.fopen) {
+    const w = window.open('', '_blank');
+    const { data, error } = await sb.storage.from('docs').createSignedUrl(d.path, 600);
+    if (error || !data) { if (w) w.close(); $('f-msg').textContent = 'Could not open the file (are you online?).'; return; }
+    if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+  } else {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again'; return; }
+    await sb.storage.from('docs').remove([d.path]); del('docs', id);
+  }
+});
+document.addEventListener('change', e => { const t = e.target; if (t.dataset.fmv) { const d = S.docs[t.dataset.fmv]; if (d) put('docs', t.dataset.fmv, { ...d, folder: t.value }); } });
 
 /* ================= start ================= */
 route(); render(); loadAdhan(); initAuth();
