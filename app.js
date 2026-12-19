@@ -301,23 +301,91 @@ function renderChat() {
   log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
   log.scrollTop = log.scrollHeight;
 }
-async function askFishoo(text) {
-  text = text.trim(); if (!text) return;
-  chat.push({ role: 'me', text }); saveChat(); renderChat();
+async function askFishoo(text, audio) {
+  text = (text || '').trim(); if (!text && !audio) return null;
+  chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
   const think = (on, label) => { $('fish').classList.toggle('think', on); $('fish-state').textContent = label; };
-  if (!user) { chat.push({ role: 'bot', text: 'Sign in first so I can read and update your data.' }); saveChat(); renderChat(); return; }
-  if (!navigator.onLine) { chat.push({ role: 'bot', text: "You're offline. I need internet to think; your data is still saved on the phone." }); saveChat(); renderChat(); return; }
-  think(true, 'Thinking…');
-  try {
-    await flush();
-    const { data } = await sb.auth.getSession();
-    const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, history: chat.slice(-13, -1) }) });
-    const j = await r.json();
-    chat.push({ role: 'bot', text: j.reply || "I'm not available yet.", did: j.done || [] });
-    if (j.done && j.done.length) await pull();
-  } catch (e) { chat.push({ role: 'bot', text: "I'm not reachable right now. Try again in a minute." }); }
-  saveChat(); renderChat(); think(false, 'At his desk');
+  let ans = null;
+  if (!user) ans = { reply: 'Sign in first so I can read and update your data.' };
+  else if (!navigator.onLine) ans = { reply: "You're offline. I need internet to think; your data is still saved on the phone." };
+  else {
+    think(true, 'Thinking…');
+    try {
+      await flush();
+      const { data } = await sb.auth.getSession();
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1) }) });
+      ans = await r.json();
+      if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
+      if (ans.done && ans.done.length) await pull();
+    } catch (e) { ans = { reply: "I'm not reachable right now. Try again in a minute." }; }
+    think(false, 'At his desk');
+  }
+  chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [] }); saveChat(); renderChat();
+  return ans;
 }
+
+/* ---------- Ask box on Today: voice + text, spoken answers ---------- */
+let askLang = localStorage.getItem('life-asklang') || 'ar-EG', speakOn = localStorage.getItem('life-speak') !== '0';
+const syncAskOpts = () => { $('ask-lang').textContent = 'Voice: ' + (askLang === 'ar-EG' ? 'عربي' : 'English'); $('ask-speak').textContent = '🔊 Read answers: ' + (speakOn ? 'on' : 'off'); };
+$('ask-lang').onclick = () => { askLang = askLang === 'ar-EG' ? 'en-US' : 'ar-EG'; localStorage.setItem('life-asklang', askLang); syncAskOpts(); };
+$('ask-speak').onclick = () => { speakOn = !speakOn; localStorage.setItem('life-speak', speakOn ? '1' : '0'); if (!speakOn) try { speechSynthesis.cancel(); } catch (e) { } syncAskOpts(); };
+syncAskOpts();
+function speak(t) {
+  if (!speakOn || !('speechSynthesis' in window) || !t) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t.replace(/[*_#`]/g, ''));
+    u.lang = /[\u0600-\u06FF]/.test(t) ? 'ar-EG' : 'en-US';
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+async function askHome(text, audio) {
+  const out = $('ask-out');
+  out.innerHTML = '<span class="mute">Fishoo is thinking…</span>';
+  const ans = await askFishoo(text, audio);
+  if (!ans) { out.textContent = ''; return; }
+  const heard = audio && ans.heard ? `<div class="heard">You said: “${esc(ans.heard)}”</div>` : '';
+  out.innerHTML = heard + esc(ans.reply || '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
+  speak(ans.reply);
+}
+$('ask-form').addEventListener('submit', e => { e.preventDefault(); const v = $('ask-in').value; $('ask-in').value = ''; if (v.trim()) askHome(v); });
+
+let rec = null, chunks = [], recStream = null, sr = null, recTimer = null;
+const setMic = (on, label) => { $('mic').classList.toggle('rec', on); $('mic').textContent = on ? '■' : '🎙'; $('ask-state').textContent = label; };
+const b64of = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
+async function startRec() {
+  try { speechSynthesis.cancel(); } catch (e) { }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    try {
+      sr = new SR(); sr.lang = askLang; sr.interimResults = true; sr.continuous = false;
+      let final = '';
+      sr.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; final = t; $('ask-in').value = t; };
+      sr.onerror = () => { };
+      sr.onend = () => { setMic(false, 'Tap 🎙 and talk, or type'); sr = null; const t = final.trim(); $('ask-in').value = ''; if (t) askHome(t); };
+      sr.start(); setMic(true, 'Listening… tap ■ when done'); return;
+    } catch (e) { sr = null; }
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { setMic(false, 'Voice is not supported here; type instead'); return; }
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ['audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    rec = new MediaRecorder(recStream, type ? { mimeType: type } : undefined); chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      recStream.getTracks().forEach(t => t.stop()); clearTimeout(recTimer);
+      const blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' }); rec = null;
+      setMic(false, 'Tap 🎙 and talk, or type');
+      if (blob.size < 2000) return;
+      askHome('', { mime: blob.type.split(';')[0], data: await b64of(blob) });
+    };
+    rec.start(); setMic(true, 'Recording… tap ■ when done');
+    recTimer = setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 60000);
+  } catch (e) { setMic(false, 'Microphone blocked: allow it for this site, then try again'); }
+}
+$('mic').onclick = () => { if (sr) { sr.stop(); return; } if (rec && rec.state === 'recording') { rec.stop(); return; } startRec(); };
 $('chat-form').addEventListener('submit', e => { e.preventDefault(); const v = $('chat-in').value; $('chat-in').value = ''; askFishoo(v); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) askFishoo(b.textContent); });
 $('chat-clear').onclick = () => { chat = []; saveChat(); renderChat(); };

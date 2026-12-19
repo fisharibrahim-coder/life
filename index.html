@@ -138,6 +138,28 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .hzt label{display:flex;gap:12px;align-items:center;padding:8px 0;--c:var(--hifz)}
 </style>
 <section class="view" id="v-today">
+<style>
+.ask{display:grid;gap:10px;margin-bottom:14px;border-color:color-mix(in srgb,var(--fish) 35%,var(--line))}
+.ask .bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+#mic{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--fish);border-color:var(--fish);color:#fff;font-size:20px;display:grid;place-items:center}
+#mic.rec{background:var(--bad);border-color:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 45%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
+#ask-out{white-space:pre-wrap;line-height:1.5}
+#ask-out:empty{display:none}
+#ask-out .heard{color:var(--mute);font-size:13px;margin-bottom:6px}
+.ask .opts{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ask .opts button{min-height:30px;font-size:12px;padding:0 10px}
+</style>
+<div class="panel ask">
+  <div class="sec" style="margin:0"><h2><span class="dot" style="--c:var(--fish)"></span> Ask Young Fishoo</h2><span class="mute" id="ask-state">Tap 🎙 and talk, or type</span></div>
+  <form class="bar" id="ask-form">
+    <button type="button" id="mic" aria-label="Record a voice question">🎙</button>
+    <input id="ask-in" placeholder="Ask anything… (Arabic or English)" autocomplete="off" dir="auto">
+    <button class="pri">Ask</button>
+  </form>
+  <div id="ask-out" dir="auto"></div>
+  <div class="opts"><div class="row" style="gap:6px"><button type="button" id="ask-lang">Voice: عربي</button><button type="button" id="ask-speak">🔊 Read answers: on</button></div><a href="#office" class="mute" style="font-size:12px;text-decoration:none">Full chat →</a></div>
+</div>
   <div class="cd" id="countdowns"></div>
   <div class="grid2">
     <div class="panel">
