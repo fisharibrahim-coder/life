@@ -1,4 +1,4 @@
-const CACHE = 'life-v3';
+const CACHE = 'life-v4';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 

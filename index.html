@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ibrahim Life</title>
-<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111212" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Life">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("life-theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,6 +19,7 @@
 --bg:light-dark(#fafaf8,#111212);--panel:light-dark(#ffffff,#18191a);--soft:light-dark(#f1f0ec,#222324);
 --line:light-dark(#e8e7e2,#2a2b2d);--ink:light-dark(#161616,#ededea);--mute:light-dark(#7a7a75,#8e8f8a);
 --today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--bad:#d9412b;--tab:var(--today)}
+[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}[data-theme=auto]{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
@@ -93,7 +94,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 <main>
 <header>
   <div><div id="date-lbl">&nbsp;</div><h1 id="title">Today</h1><div id="np-strip"><span class="dot" style="--c:var(--pray)"></span><span id="np-name">Next prayer</span><b id="np-left"></b></div></div>
-  <div id="sync">Starting…</div>
+  <div class="row" style="gap:10px;flex-wrap:nowrap"><span id="sync">Starting…</span><button class="ghost" id="theme-btn" aria-label="Change theme" style="border:1px solid var(--line);min-height:32px;font-size:12px">Light</button></div>
 </header>
 
 <style>

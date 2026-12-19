@@ -326,6 +326,12 @@ function renderOffice() {
 }
 renderChat(); renderOffice(); setInterval(renderOffice, 60000);
 
+/* ================= theme ================= */
+const THEMES = ['light', 'dark', 'auto'], TNAME = { light: 'Light', dark: 'Dark', auto: 'Auto' };
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('life-theme', t); } catch (e) { } $('theme-btn').textContent = TNAME[t]; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; }
+$('theme-btn').onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
+setTheme(document.documentElement.dataset.theme || 'light');
+
 /* ================= start ================= */
 route(); render(); loadAdhan(); initAuth();
 setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
