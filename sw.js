@@ -1,4 +1,4 @@
-const CACHE = 'life-v4';
+const CACHE = 'life-v5';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -27,7 +27,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (_) { d = { title: 'Life', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Life', {
-    body: d.body || '', tag: d.tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }
+    body: d.body || '', tag: d.tag, renotify: true, requireInteraction: d.tag === 'prayer', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }
   }));
 });
 self.addEventListener('notificationclick', e => {

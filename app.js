@@ -160,17 +160,19 @@ const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p
 const standalone = () => window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 $('notif-on').onclick = async () => {
   const msg = t => $('notif-msg').textContent = t;
-  if (!standalone()) return msg('First install the app: in Safari tap Share → Add to Home Screen, then open it from the Home Screen and tap this again.');
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !standalone()) return msg('First install the app: in Safari tap Share → Add to Home Screen, then open it from the Home Screen and tap this again.');
+  if (!('Notification' in window)) return msg('This browser does not support notifications. Use Chrome or Edge on the laptop.');
   if (!user) return msg('Sign in first so the server knows where to send alerts.');
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return msg('This iPhone needs iOS 16.4 or later for notifications.');
   const p = await Notification.requestPermission();
-  if (p !== 'granted') return msg('Notifications are blocked. Turn them on in iPhone Settings → Notifications → Life.');
+  if (p !== 'granted') return msg(ios ? 'Notifications are blocked. Turn them on in iPhone Settings → Notifications → Life.' : 'Notifications are blocked. Click the icon left of the address bar → Site settings → Notifications → Allow, then tap Turn on again.');
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
     const j = sub.toJSON();
     const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
-    msg(error ? 'Could not save: ' + error.message : 'Notifications are on ✓ You\'ll get every prayer, your hifz times and task reminders.');
+    msg(error ? 'Could not save: ' + error.message : 'Notifications are on for this device ✓ Turn them on once on each device (iPhone and laptop).');
   } catch (e) { msg('Could not turn on notifications: ' + e.message); }
 };
 $('notif-test').onclick = async () => {
