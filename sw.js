@@ -1,4 +1,4 @@
-const CACHE = 'life-v12';
+const CACHE = 'life-v13';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -6,13 +6,18 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'quran-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.hostname.endsWith('supabase.co')) return; // live data: always network
+  // Quran pages, word meanings and recitations never change: keep them for offline reading
+  if (u.hostname === 'api.quran.com' || u.hostname === 'verses.quran.com') {
+    e.respondWith(caches.open('quran-v1').then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }))));
+    return;
+  }
   // own files: network first so updates arrive, cache as offline fallback
   if (u.origin === location.origin) {
     e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })

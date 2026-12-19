@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,7 +62,7 @@ async function pull() {
     const n = {}; COLS.forEach(c => n[c] = {});
     for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
     for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
-    S = n; save(); render(); try { applyRefills(); } catch (e) { }
+    S = n; save(); render(); try { applyRefills(); applySubs(); } catch (e) { }
   } catch (e) { }
   status();
 }
@@ -114,6 +114,8 @@ function nextPrayer() {
 }
 const left = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${pad(m)}m` : `${m}m ${pad(s % 60)}s`; };
 
+const SUNNAH = { Fajr: [['Fajr_b', '2 before']], Dhuhr: [['Dhuhr_b', '4 before'], ['Dhuhr_a', '2 after']], Maghrib: [['Maghrib_a', '2 after']], Isha: [['Isha_a', '2 after'], ['Witr', 'Witr']] };
+const sunChips = (en, done) => (SUNNAH[en] || []).map(([k, lbl]) => `<label class="sun ${done[k] ? 'on' : ''}"><input type="checkbox" data-pr="${k}" ${done[k] ? 'checked' : ''}>${lbl}</label>`).join('');
 function renderPrayer() {
   const n = nextPrayer(), now = new Date(), td = today(), list = times(td), done = S.prayed[td] || {};
   $('np-name').textContent = 'Next: ' + n.en + ' ' + hm12(n.t);
@@ -121,8 +123,8 @@ function renderPrayer() {
   $('sp-name').textContent = 'Next · ' + n.en; $('sp-left').textContent = left(n.t - now); $('sp-time').textContent = hm12(n.t) + ' · ' + n.ar;
   $('pr-ar').textContent = n.ar; $('pr-en').textContent = n.en + ' · ' + hm12(n.t); $('pr-cnt').textContent = left(n.t - now);
   try { $('pr-hijri').textContent = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(now); } catch (e) { }
-  $('pr-list').innerHTML = list.map(x => `<div class="p ${x.k === n.k && x.t > now ? 'next' : ''}">${x.k === 'sunrise' ? '<span style="width:26px"></span>' : `<input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} aria-label="Prayed ${x.en}">`}<b>${x.en}</b><span class="ar">${x.ar}</span><time>${hm12(x.t)}</time></div>`).join('');
-  $('pray-mini').innerHTML = list.filter(x => x.k !== 'sunrise').map(x => `<label class="${x.k === n.k && x.t > now ? 'next' : ''}"><input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''}>${x.en}<span>${hm12(x.t).replace(/ [AP]M/, '')}</span></label>`).join('');
+  $('pr-list').innerHTML = list.map(x => `<div class="p ${x.k === n.k && x.t > now ? 'next' : ''}">${x.k === 'sunrise' ? '<span style="width:26px"></span>' : `<input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} aria-label="Prayed ${x.en}">`}<b>${x.en}<span class="suns">${x.k === 'sunrise' ? `<label class="sun ${done.Duha ? 'on' : ''}"><input type="checkbox" data-pr="Duha" ${done.Duha ? 'checked' : ''}>Duha</label>` : sunChips(x.en, done)}</span></b><span class="ar">${x.ar}</span><time>${hm12(x.t)}</time></div>`).join('') + `<div class="mute" style="padding:10px 6px 0">Sunnah today: ${['Fajr_b', 'Dhuhr_b', 'Dhuhr_a', 'Maghrib_a', 'Isha_a', 'Witr'].filter(k => done[k]).length}/6 · the 12 rak'ahs of the rawatib + Witr</div>`;
+  $('pray-mini').innerHTML = list.filter(x => x.k !== 'sunrise').map(x => `<label class="${x.k === n.k && x.t > now ? 'next' : ''}"><input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''}>${x.en}<span>${hm12(x.t).replace(/ [AP]M/, '')}</span>${(SUNNAH[x.en] || []).length ? `<em class="sdots">${(SUNNAH[x.en] || []).map(([k]) => `<i class="${done[k] ? 'on' : ''}"></i>`).join('')}</em>` : ''}</label>`).join('');
 }
 
 /* ================= adhan audio (stored on this phone) ================= */
@@ -239,11 +241,11 @@ function renderCourses() {
   }).join('') || '<p class="mute">No courses yet.</p>';
 }
 function renderHifz() {
-  const s = hz(), done = Math.max(0, Math.min(604, +s.pagesDone || 0));
+  const s = hz(), pset = new Set(s.pages || []), done = Math.max(0, Math.min(604, pset.size || +s.pagesDone || 0));
   $('hz-pages').textContent = done; $('hz-pct').textContent = Math.round(done / 604 * 100) + '% of the Quran'; $('hz-streak').textContent = streak();
   const perDay = (+s.newLines || 0) / 15, rest = 604 - done;
   $('hz-eta').textContent = rest <= 0 ? 'Done' : perDay > 0 ? (() => { const d = new Date(); d.setDate(d.getDate() + Math.ceil(rest / perDay)); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); })() : '—';
-  let h = ''; for (let j = 1; j <= 30; j++) { const a = j === 1 ? 1 : 22 + (j - 2) * 20, b = j === 1 ? 21 : j === 30 ? 604 : a + 19, size = b - a + 1, f = Math.max(0, Math.min(size, done - (a - 1))) / size; h += `<div class="${f >= 1 ? 'full' : ''}"><i style="height:${f * 100}%"></i><span>${j}</span></div>`; }
+  let h = ''; for (let j = 1; j <= 30; j++) { const a = j === 1 ? 1 : 22 + (j - 2) * 20, b = j === 1 ? 21 : j === 30 ? 604 : a + 19, size = b - a + 1, f = pset.size ? [...pset].filter(x => x >= a && x <= b).length / size : Math.max(0, Math.min(size, done - (a - 1))) / size; h += `<div class="${f >= 1 ? 'full' : ''}"><i style="height:${f * 100}%"></i><span>${j}</span></div>`; }
   $('juz').innerHTML = h;
   let d = ''; for (let i = 29; i >= 0; i--) { const x = S.hifzlog[addDays(today(), -i)] || {}, n = (x.new ? 1 : 0) + (x.rev ? 1 : 0); d += `<i class="${n === 2 ? 'f' : n === 1 ? 'h' : ''}"></i>`; }
   $('hz-days').innerHTML = d;
@@ -270,7 +272,7 @@ $('np-btn').onclick = () => $('np').classList.toggle('hide');
 $('np').addEventListener('submit', e => { e.preventDefault(); put('projects', uid(), { name: $('np-name').value.trim(), deadline: $('np-dl').value, milestone: $('np-ms').value.trim(), color: $('np-col').value, progress: 0, milestones: [] }); e.target.reset(); e.target.classList.add('hide'); });
 $('nc-btn').onclick = () => $('nc').classList.toggle('hide');
 $('nc').addEventListener('submit', e => { e.preventDefault(); put('courses', uid(), { name: $('nc-name').value.trim(), provider: $('nc-prov').value, start: $('nc-start').value, end: $('nc-end').value, hours: +$('nc-hrs').value || 10, hoursDone: 0, slot: $('nc-slot').value }); e.target.reset(); e.target.classList.add('hide'); });
-$('hz-form').addEventListener('submit', e => { e.preventDefault(); put('hifz', 'settings', { pagesDone: +$('hz-done').value || 0, newLines: +$('hz-lines').value || 5, revPages: +$('hz-rev').value || 0, current: $('hz-cur').value.trim(), newTime: $('hz-newt').value, revTime: $('hz-revt').value }); document.activeElement.blur(); });
+$('hz-form').addEventListener('submit', e => { e.preventDefault(); put('hifz', 'settings', { ...hz(), pagesDone: +$('hz-done').value || 0, newLines: +$('hz-lines').value || 5, revPages: +$('hz-rev').value || 0, current: $('hz-cur').value.trim(), newTime: $('hz-newt').value, revTime: $('hz-revt').value }); document.activeElement.blur(); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.tk) { const x = S.tasks[d.tk]; if (x) put('tasks', d.tk, { ...x, done: t.checked }); }
@@ -438,19 +440,23 @@ function renderMoney() {
   let html = '', last = '';
   for (const x of month.slice(0, 120)) {
     if (x.date !== last) { last = x.date; const dt = month.filter(y => y.date === x.date).reduce((a, y) => a + (+y.amount || 0), 0); html += `<div class="dayh"><span>${x.date === td ? 'Today' : parse(x.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${egp(dt)} EGP</span></div>`; }
-    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}${x.from && x.from.length ? `<div class="mute" style="font-size:12px">from ${x.from.map(f => esc((S.wallets[f.w] || {}).name || '?') + (x.from.length > 1 ? ' ' + egp(f.a) : '')).join(' + ')}</div>` : ''}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
+    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}${x.for && x.for !== 'Me' ? `<span class="ftag">for ${esc(x.for)}</span>` : ''}${x.receipt && S.docs[x.receipt] ? ` <button class="ghost" data-fopen="${esc(x.receipt)}" style="min-height:24px;padding:0 4px" aria-label="Open receipt">📎</button>` : ''}${x.from && x.from.length ? `<div class="mute" style="font-size:12px">from ${x.from.map(f => esc((S.wallets[f.w] || {}).name || '?') + (x.from.length > 1 ? ' ' + egp(f.a) : '')).join(' + ')}</div>` : ''}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
   }
   $('m-list').innerHTML = html || '<p class="mute" style="margin:0">Nothing spent this month yet.</p>';
   const bc = {}; month.forEach(x => bc[x.cat] = (bc[x.cat] || 0) + (+x.amount || 0));
   const mx = Math.max(1, ...Object.values(bc));
   $('m-cbars').innerHTML = Object.entries(bc).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="cbar"><span>${esc(c)}</span><i style="width:${v / mx * 100}%"></i><span>${egp(v)}</span></div>`).join('') || '<p class="mute" style="margin:0">Categories appear once you add spending.</p>';
+  const bf = {}; month.forEach(x => { if (x.for && x.for !== 'Me') bf[x.for] = (bf[x.for] || 0) + (+x.amount || 0); });
+  $('m-forbars').innerHTML = Object.keys(bf).length ? '<div class="mute" style="margin-bottom:4px">Paid for others this month</div>' + Object.entries(bf).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="cbar"><span>${esc(c)}</span><i style="width:${v / Math.max(...Object.values(bf)) * 100}%;background:var(--learn)"></i><span>${egp(v)}</span></div>`).join('') : '';
+  $('m-for').innerHTML = FORS.map(f => `<button type="button" data-mf="${f}" class="${f === mFor ? 'on' : ''}">${f}</button>`).join('');
+  renderSubs();
   const G = Object.entries(S.goals).map(([id, g]) => ({ id, ...g })).filter(g => !g.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   $('k-saved').textContent = egp(G.filter(g => g.kind !== 'pay').reduce((a, g) => a + (+g.saved || 0), 0));
   $('g-list').innerHTML = G.map(g => { const pct = Math.min(100, Math.round((+g.saved || 0) / (+g.target || 1) * 100)); const need = Math.max(0, (+g.target || 0) - (+g.saved || 0)); const dl = g.due ? daysTo(g.due) : null; const perDay = dl && dl > 0 ? need / dl : 0;
     return `<div class="goal"><div class="top"><b style="font-weight:500">${g.kind === 'pay' ? '💳' : '🎯'} ${esc(g.name)}</b><span class="mute">${egp(g.saved)} / ${egp(g.target)} EGP</span></div><div class="tr"><b style="width:${pct}%"></b></div><div class="row" style="justify-content:space-between"><span class="mute">${g.due ? (dl < 0 ? '<span class="over">overdue</span>' : 'by ' + fmt(g.due) + (perDay ? ` · ${egp(Math.ceil(perDay))} EGP/day` : '')) : (need ? egp(need) + ' EGP to go' : 'Ready ✓')}</span><span class="row" style="gap:6px"><button data-gadd="${esc(g.id)}">+ Add money</button><button data-gdone="${esc(g.id)}">${g.kind === 'pay' ? 'Paid ✓' : 'Done ✓'}</button></span></div></div>`; }).join('') || '<p class="mute" style="margin:0">Add something you are saving for or need to pay.</p>';
 }
 $('m-cats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { mCat = b.dataset.mc; renderMoney(); } });
-$('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } const sp = split(a, $('m-from').value); put('spend', uid(), { amount: a, cat: mCat, note: $('m-note').value.trim(), date: $('m-date').value || today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); $('m-amt').value = ''; $('m-note').value = ''; });
+$('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } const sp = split(a, $('m-from').value), sid = uid(), note = $('m-note').value.trim(); put('spend', sid, { amount: a, cat: mCat, for: mFor, note, date: $('m-date').value || today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); if (pendingRcpt) attachReceipt(sid, pendingRcpt, note); $('m-amt').value = ''; $('m-note').value = ''; });
 $('m-budget').addEventListener('submit', e => { e.preventDefault(); put('moneyset', 'settings', { ...(S.moneyset.settings || {}), budget: +$('m-bud').value || 0 }); document.activeElement.blur(); });
 $('g-add').addEventListener('submit', e => { e.preventDefault(); const n = $('g-name').value.trim(), t = +$('g-target').value; if (!n || !(t > 0)) return; put('goals', uid(), { name: n, kind: $('g-kind').value, target: t, saved: 0, due: $('g-due').value, done: false }); e.target.reset(); });
 document.addEventListener('click', e => {
@@ -530,8 +536,74 @@ function calc() {
 $('c-amt').addEventListener('input', calc);
 $('c-form').addEventListener('submit', e => { e.preventDefault(); const a = +$('c-amt').value; if (!(a > 0)) return; const sp = split(a, 'auto'); if (sp.none) return; put('spend', uid(), { amount: a, cat: mCat, note: $('c-what').value.trim(), date: today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); $('c-amt').value = ''; $('c-what').value = ''; calc(); });
 
+
+/* ================= paid-for, receipts, bill scanning, subscriptions ================= */
+const FORS = ['Me', 'Dad', 'Mum', 'Work', 'Family'];
+let mFor = 'Me', pendingRcpt = null;
+$('m-for').addEventListener('click', e => { const b = e.target.closest('[data-mf]'); if (b) { mFor = b.dataset.mf; renderMoney(); } });
+async function shrink(file) {
+  if (!/^image\//.test(file.type)) return file;
+  try {
+    const img = await createImageBitmap(file); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) { return file; }
+}
+async function attachReceipt(spendId, file, note) {
+  if (!user || !navigator.onLine) { $('m-rmsg').textContent = 'Receipt not saved: you need to be signed in and online.'; return; }
+  const id = uid(), name = (note ? note.replace(/[^\w\u0600-\u06FF ]+/g, '').slice(0, 40) + ' ' : '') + 'receipt ' + today() + '.' + (file.name.split('.').pop() || 'jpg');
+  const path = `${user.id}/${id}-${name.replace(/[^\w.\-\u0600-\u06FF ]+/g, '_')}`;
+  const { error } = await sb.storage.from('docs').upload(path, file, { contentType: file.type || 'application/octet-stream' });
+  if (error) { $('m-rmsg').textContent = 'Could not save receipt: ' + error.message; return; }
+  put('docs', id, { name, folder: 'Receipts', tags: 'receipt', size: file.size, type: file.type, path, uploaded: new Date().toISOString() });
+  const sp = S.spend[spendId]; if (sp) put('spend', spendId, { ...sp, receipt: id });
+  pendingRcpt = null; $('m-rmsg').textContent = '📎 Receipt saved in My files → Receipts';
+}
+$('m-rcpt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; pendingRcpt = await shrink(f); $('m-rmsg').textContent = '📎 ' + f.name + ' will be attached when you tap Add'; };
+const b64file = f => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(f); });
+$('m-scan').onchange = async e => {
+  const f0 = e.target.files[0]; e.target.value = ''; if (!f0) return;
+  if (!user || !navigator.onLine) { $('m-rmsg').textContent = 'Scanning needs internet and sign-in.'; return; }
+  $('m-rmsg').textContent = 'Reading the bill…';
+  const f = await shrink(f0); pendingRcpt = f;
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ mode: 'scan', image: { mime: f.type || 'image/jpeg', data: await b64file(f) } }) });
+    const j = await r.json(); const x = j.scan || {};
+    if (!(+x.amount > 0)) { $('m-rmsg').textContent = 'I could not find a total on it. Type the amount; the picture will still be attached.'; return; }
+    $('m-amt').value = +x.amount; $('m-note').value = [x.merchant, x.note].filter(Boolean).join(' · ').slice(0, 80);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) $('m-date').value = x.date;
+    if (CATS.includes(x.category)) { mCat = x.category; renderMoney(); }
+    $('c-amt').value = +x.amount; $('c-what').value = x.merchant || ''; calc();
+    $('m-rmsg').textContent = `Found ${egp(x.amount)} EGP${x.merchant ? ' at ' + x.merchant : ''}. Check it, then tap Add (or see “Can I afford it?”). The picture is attached.`;
+  } catch (err) { $('m-rmsg').textContent = 'Could not read the bill right now. Try again.'; }
+};
+// subscriptions / monthly payments
+(() => { $('s-day').innerHTML = Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">on day ${i + 1}</option>`).join(''); })();
+function renderSubs() {
+  const L = Object.entries(S.subs).filter(([, x]) => x.active !== false).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.day - b.day);
+  const td = today(), d = +td.slice(8);
+  $('s-total').textContent = L.length ? egp(L.reduce((a, x) => a + (+x.amount || 0), 0)) + ' EGP / month' : '';
+  $('s-list').innerHTML = L.map(x => { const paid = !!S.spend[`sub-${x.id}-${td.slice(0, 7)}`]; return `<div class="sub"><div class="tt"><b style="font-weight:500">${esc(x.name)}</b>${x.for && x.for !== 'Me' ? `<span class="ftag">for ${esc(x.for)}</span>` : ''}<div class="mute">${egp(x.amount)} EGP · day ${x.day}${paid ? ' · ✓ paid this month' : +x.day >= d ? ` · due in ${+x.day - d} days` : ''}</div></div><button class="ghost" data-subx="${esc(x.id)}">✕</button></div>`; }).join('') || '<p class="mute" style="margin:0">Add rent, internet, gym, phone, subscriptions…</p>';
+}
+$('s-add').addEventListener('submit', e => { e.preventDefault(); const n = $('s-name').value.trim(), a = +$('s-amt').value; if (!n || !(a > 0)) return; put('subs', uid(), { name: n, amount: a, day: +$('s-day').value, for: $('s-for').value, created: today(), active: true }); e.target.reset(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-subx]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Stop?'; return; } const x = S.subs[b.dataset.subx]; if (x) put('subs', b.dataset.subx, { ...x, active: false }); });
+function applySubs() {
+  const td = today();
+  for (const [id, x] of Object.entries(S.subs)) {
+    if (x.active === false) continue;
+    for (let back = 2; back >= 0; back--) {
+      const d = parse(td.slice(0, 8) + '01'); d.setMonth(d.getMonth() - back);
+      const due = ymd(new Date(d.getFullYear(), d.getMonth(), Math.min(+x.day || 1, 28)));
+      if (due > td || due < (x.created || td)) continue;
+      const sid = `sub-${id}-${due.slice(0, 7)}`;
+      if (!S.spend[sid]) { const sp = split(+x.amount || 0, 'auto'); put('spend', sid, { amount: +x.amount || 0, cat: 'Bills', for: x.for || 'Me', note: x.name + ' (monthly)', date: due, at: new Date().toISOString(), from: sp.parts, sub: id }); }
+    }
+  }
+}
+
 /* ================= files vault ================= */
-const FOLDERS = ['Identity', 'Passport & travel', 'University', 'Certificates', 'Work & El Temsah', 'Finance', 'Health', 'Car & home', 'Contracts', 'Photos', 'Other'];
+const FOLDERS = ['Receipts', 'Identity', 'Passport & travel', 'University', 'Certificates', 'Work & El Temsah', 'Finance', 'Health', 'Car & home', 'Contracts', 'Photos', 'Other'];
 const RULES = [
   [/national|\bid\b|id[-_ ]?card|بطاق|رقم.?قومي|هوية|birth|ميلاد/i, 'Identity'],
   [/passport|جواز|visa|تأشير|ticket|boarding|flight|سفر/i, 'Passport & travel'],
@@ -594,6 +666,13 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset.fmv) { const d = S.docs[t.dataset.fmv]; if (d) put('docs', t.dataset.fmv, { ...d, folder: t.value }); } });
+
+
+/* ================= bridge for quran.js, more menu ================= */
+window.LIFE = { get S() { return S; }, put, today };
+$('more-btn').addEventListener('click', e => { e.preventDefault(); $('more').classList.toggle('hide'); });
+$('more').addEventListener('click', e => { if (e.target.id === 'more' || e.target.closest('a')) $('more').classList.add('hide'); });
+$('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let p = s.currentPage || 1; if (!s.currentPage) { for (let i = 1; i <= 604; i++) if (!set.has(i)) { p = i; break; } } window.QURAN && window.QURAN.open(p); };
 
 /* ================= start ================= */
 route(); render(); loadAdhan(); initAuth();
