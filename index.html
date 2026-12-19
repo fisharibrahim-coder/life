@@ -369,6 +369,14 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 </style>
 
 <style>
+.wal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wal .w{border:1px solid var(--line);border-radius:12px;padding:12px;position:relative}
+.wal .w b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.wal .w .neg{color:var(--bad)}.wal .w small{color:var(--mute);font-size:11px;display:block}
+.wal .w .x{position:absolute;top:4px;right:4px;min-height:24px;padding:0 6px;font-size:11px}
+.wform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}.wform .full{grid-column:1/-1}
+.calc .res{margin-top:10px;font-size:14px}.calc .res .ln{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.calc .warn{color:var(--bad);margin-top:6px;font-size:13px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpis .panel{padding:14px 16px}.kpis b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
@@ -398,6 +406,27 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   </div>
   <div class="grid2">
     <div class="stack">
+      <div class="panel">
+        <div class="sec"><h2>My wallets</h2><button type="button" class="ghost" id="w-toggle">+ Wallet / income</button></div>
+        <div class="wal" id="w-list"></div>
+        <div id="w-forms" class="hide">
+          <form class="wform" id="w-add">
+            <input id="w-name" placeholder="Wallet name (Savings, Weekly money, Salary, Cash…)" class="full" autocomplete="off">
+            <input id="w-start" type="number" step="0.01" placeholder="Current balance EGP">
+            <select id="w-every" aria-label="Refills"><option value="">No automatic refill</option><option value="week">Refills every week</option><option value="month">Refills every month</option></select>
+            <input id="w-refill" type="number" step="0.01" placeholder="Refill amount EGP">
+            <select id="w-day" aria-label="Refill day"></select>
+            <label class="row full" style="--c:var(--money)"><input type="checkbox" id="w-protect"> <span>Protect it: only use when other wallets are empty (good for Savings)</span></label>
+            <button class="pri full">Save wallet</button>
+          </form>
+          <form class="wform" id="i-add" style="margin-top:14px">
+            <input id="i-amt" type="number" step="0.01" min="0" placeholder="Money received EGP">
+            <select id="i-to" aria-label="Into wallet"></select>
+            <input id="i-note" placeholder="From? (salary, gift, freelance…)" class="full" autocomplete="off">
+            <button class="full">Add income</button>
+          </form>
+        </div>
+      </div>
       <form class="panel" id="m-add">
         <div class="sec"><h2>Add spending</h2><span class="mute">or tell Fishoo "I paid 120 for lunch"</span></div>
         <div class="madd2">
@@ -405,12 +434,19 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
           <input id="m-note" placeholder="What for? (optional)" autocomplete="off">
           <input id="m-date" type="date" aria-label="Date">
           <button class="pri">Add</button>
+          <select id="m-from" aria-label="Paid from" style="grid-column:1/-1"></select>
         </div>
         <div class="cats" id="m-cats"></div>
       </form>
       <div class="panel"><div class="sec"><h2>This month</h2><span class="mute" id="m-mname"></span></div><div id="m-list"></div></div>
     </div>
     <div class="stack">
+      <form class="panel calc" id="c-form">
+        <div class="sec"><h2>Can I afford it?</h2><span class="mute">calculator</span></div>
+        <div class="row"><input id="c-amt" type="number" min="0" step="0.01" placeholder="Price in EGP" style="flex:1"><input id="c-what" placeholder="What is it?" style="flex:1.4" autocomplete="off"></div>
+        <div class="res" id="c-res"><span class="mute">Type a price to see which wallets it would come from and what's left.</span></div>
+        <div class="row" style="margin-top:10px"><button class="pri" id="c-pay" disabled>Buy it: take the money now</button></div>
+      </form>
       <div class="panel"><div class="sec"><h2>By category</h2></div><div id="m-cbars"></div>
         <form class="row" id="m-budget" style="margin-top:12px"><input id="m-bud" type="number" min="0" placeholder="Monthly budget (EGP)" style="flex:1"><button>Save budget</button></form>
       </div>
@@ -492,8 +528,8 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo</a>
 </nav>
 
-<script src="vendor/adhan.js?v=11"></script>
-<script src="vendor/supabase.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="vendor/adhan.js?v=12"></script>
+<script src="vendor/supabase.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'] };
 
 const $ = i => document.getElementById(i);
@@ -62,7 +62,7 @@ async function pull() {
     const n = {}; COLS.forEach(c => n[c] = {});
     for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
     for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
-    S = n; save(); render();
+    S = n; save(); render(); try { applyRefills(); } catch (e) { }
   } catch (e) { }
   status();
 }
@@ -420,6 +420,7 @@ let mCat = 'Food';
 const egp = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function renderMoney() {
   if (!$('m-list')) return;
+  renderWallets();
   const td = today(), mk = td.slice(0, 7);
   $('m-cats').innerHTML = CATS.map(c => `<button type="button" data-mc="${c}" class="${c === mCat ? 'on' : ''}">${c}</button>`).join('');
   if (!$('m-date').value) $('m-date').value = td;
@@ -437,7 +438,7 @@ function renderMoney() {
   let html = '', last = '';
   for (const x of month.slice(0, 120)) {
     if (x.date !== last) { last = x.date; const dt = month.filter(y => y.date === x.date).reduce((a, y) => a + (+y.amount || 0), 0); html += `<div class="dayh"><span>${x.date === td ? 'Today' : parse(x.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${egp(dt)} EGP</span></div>`; }
-    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
+    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}${x.from && x.from.length ? `<div class="mute" style="font-size:12px">from ${x.from.map(f => esc((S.wallets[f.w] || {}).name || '?') + (x.from.length > 1 ? ' ' + egp(f.a) : '')).join(' + ')}</div>` : ''}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
   }
   $('m-list').innerHTML = html || '<p class="mute" style="margin:0">Nothing spent this month yet.</p>';
   const bc = {}; month.forEach(x => bc[x.cat] = (bc[x.cat] || 0) + (+x.amount || 0));
@@ -449,15 +450,85 @@ function renderMoney() {
     return `<div class="goal"><div class="top"><b style="font-weight:500">${g.kind === 'pay' ? '💳' : '🎯'} ${esc(g.name)}</b><span class="mute">${egp(g.saved)} / ${egp(g.target)} EGP</span></div><div class="tr"><b style="width:${pct}%"></b></div><div class="row" style="justify-content:space-between"><span class="mute">${g.due ? (dl < 0 ? '<span class="over">overdue</span>' : 'by ' + fmt(g.due) + (perDay ? ` · ${egp(Math.ceil(perDay))} EGP/day` : '')) : (need ? egp(need) + ' EGP to go' : 'Ready ✓')}</span><span class="row" style="gap:6px"><button data-gadd="${esc(g.id)}">+ Add money</button><button data-gdone="${esc(g.id)}">${g.kind === 'pay' ? 'Paid ✓' : 'Done ✓'}</button></span></div></div>`; }).join('') || '<p class="mute" style="margin:0">Add something you are saving for or need to pay.</p>';
 }
 $('m-cats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { mCat = b.dataset.mc; renderMoney(); } });
-$('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } put('spend', uid(), { amount: a, cat: mCat, note: $('m-note').value.trim(), date: $('m-date').value || today(), at: new Date().toISOString() }); $('m-amt').value = ''; $('m-note').value = ''; });
+$('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } const sp = split(a, $('m-from').value); put('spend', uid(), { amount: a, cat: mCat, note: $('m-note').value.trim(), date: $('m-date').value || today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); $('m-amt').value = ''; $('m-note').value = ''; });
 $('m-budget').addEventListener('submit', e => { e.preventDefault(); put('moneyset', 'settings', { ...(S.moneyset.settings || {}), budget: +$('m-bud').value || 0 }); document.activeElement.blur(); });
 $('g-add').addEventListener('submit', e => { e.preventDefault(); const n = $('g-name').value.trim(), t = +$('g-target').value; if (!n || !(t > 0)) return; put('goals', uid(), { name: n, kind: $('g-kind').value, target: t, saved: 0, due: $('g-due').value, done: false }); e.target.reset(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mx],[data-gadd],[data-gdone]'); if (!b) return;
   if (b.dataset.mx) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '?'; return; } del('spend', b.dataset.mx); }
   else if (b.dataset.gadd) { const g = S.goals[b.dataset.gadd]; if (!g) return; const row = b.closest('.goal'); if (row.querySelector('input')) return; const f = document.createElement('form'); f.className = 'row'; f.style.marginTop = '8px'; f.innerHTML = '<input type="number" min="0" step="0.01" placeholder="EGP" style="flex:1" aria-label="Amount"><button class="pri">Add</button>'; row.appendChild(f); f.querySelector('input').focus(); f.onsubmit = ev => { ev.preventDefault(); const v = +f.querySelector('input').value; if (v) put('goals', b.dataset.gadd, { ...g, saved: (+g.saved || 0) + v }); }; }
-  else if (b.dataset.gdone) { const g = S.goals[b.dataset.gdone]; if (!g) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; } put('goals', b.dataset.gdone, { ...g, done: true, doneAt: today() }); if (g.kind === 'pay') put('spend', uid(), { amount: +g.target || 0, cat: 'Bills', note: g.name, date: today(), at: new Date().toISOString() }); }
+  else if (b.dataset.gdone) { const g = S.goals[b.dataset.gdone]; if (!g) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; } put('goals', b.dataset.gdone, { ...g, done: true, doneAt: today() }); if (g.kind === 'pay') { const sp = split(+g.target || 0, 'auto'); put('spend', uid(), { amount: +g.target || 0, cat: 'Bills', note: g.name, date: today(), at: new Date().toISOString(), from: sp.parts }); } }
 });
+
+
+/* ================= wallets + smart deduction ================= */
+const walletList = () => Object.entries(S.wallets).filter(([, w]) => !w.archived).map(([id, w]) => ({ id, ...w })).sort((a, b) => (a.protect - b.protect) || ((a.order || 0) - (b.order || 0)) || String(a.name).localeCompare(b.name));
+function balances() {
+  const b = {}; for (const [id, w] of Object.entries(S.wallets)) b[id] = +w.start || 0;
+  for (const x of Object.values(S.income)) if (b[x.to] !== undefined) b[x.to] += +x.amount || 0;
+  for (const x of Object.values(S.spend)) for (const f of (x.from || [])) if (b[f.w] !== undefined) b[f.w] -= +f.a || 0;
+  return b;
+}
+// smart split: everyday wallets first (fullest first), protected wallets (Savings) only if needed
+function split(amount, choice) {
+  const W = walletList(), b = balances(); let rem = Math.round(amount * 100) / 100; const parts = []; let short = 0, usedProtected = false;
+  if (!W.length) return { parts, short: 0, none: true };
+  if (choice && choice !== 'auto' && S.wallets[choice]) { parts.push({ w: choice, a: rem }); short = Math.max(0, rem - Math.max(0, b[choice])); return { parts, short, usedProtected: !!S.wallets[choice].protect }; }
+  const free = W.filter(w => !w.protect).sort((x, y) => b[y.id] - b[x.id]), prot = W.filter(w => w.protect);
+  for (const group of [free, prot]) for (const w of group) { if (rem <= 0) break; const take = Math.min(rem, Math.max(0, b[w.id])); if (take > 0) { parts.push({ w: w.id, a: Math.round(take * 100) / 100 }); rem = Math.round((rem - take) * 100) / 100; if (w.protect) usedProtected = true; } }
+  if (rem > 0) { short = rem; const first = free[0] || W[0]; const ex = parts.find(p => p.w === first.id); if (ex) ex.a = Math.round((ex.a + rem) * 100) / 100; else parts.push({ w: first.id, a: rem }); }
+  return { parts, short, usedProtected };
+}
+function splitHtml(sp, amount) {
+  if (sp.none) return '<span class="mute">Add a wallet first (e.g. Weekly money, Savings), so I know where money comes from.</span>';
+  const b = balances();
+  let h = sp.parts.map(p => { const w = S.wallets[p.w] || {}; return `<div class="ln"><span>${esc(w.name)}${w.protect ? ' 🔒' : ''}</span><span>−${egp(p.a)} → <b>${egp((b[p.w] || 0) - p.a)}</b> left</span></div>`; }).join('');
+  if (sp.usedProtected) h += `<div class="warn">This dips into a protected wallet (savings).</div>`;
+  if (sp.short > 0) h += `<div class="warn">You're short by ${egp(sp.short)} EGP. The wallet will go negative.</div>`;
+  const bud = +((S.moneyset.settings || {}).budget || 0);
+  if (bud) { const mk = today().slice(0, 7); const spent = Object.values(S.spend).filter(x => String(x.date).startsWith(mk)).reduce((a, x) => a + (+x.amount || 0), 0); h += `<div class="mute" style="margin-top:6px">Monthly budget after this: ${egp(bud - spent - amount)} EGP left</div>`; }
+  return h;
+}
+let lastSplitMsg = null;
+function showSplit(sp) { lastSplitMsg = sp.parts.map(p => `${egp(p.a)} from ${(S.wallets[p.w] || {}).name}`).join(' + '); setTimeout(() => lastSplitMsg = null, 6000); }
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function fillDay() { const e = $('w-every').value; $('w-day').innerHTML = e === 'week' ? WD.map((d, i) => `<option value="${i}" ${i === 6 ? 'selected' : ''}>on ${d}</option>`).join('') : e === 'month' ? Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">on day ${i + 1}</option>`).join('') : '<option value="">—</option>'; }
+$('w-every').onchange = fillDay; fillDay();
+$('w-toggle').onclick = () => $('w-forms').classList.toggle('hide');
+function renderWallets() {
+  const W = walletList(), b = balances();
+  $('w-list').innerHTML = W.map(w => `<div class="w"><small>${esc(w.name)}${w.protect ? ' 🔒' : ''}</small><b class="${b[w.id] < 0 ? 'neg' : ''}">${egp(b[w.id])}</b><small>${w.every ? `+${egp(w.refill)} ${w.every === 'week' ? 'every ' + WD[+w.day || 0] : 'on day ' + (w.day || 1)}` : 'EGP'}</small><button class="ghost x" data-wx="${esc(w.id)}" aria-label="Remove wallet">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No wallets yet. Tap “+ Wallet / income” and add e.g. Weekly money (refills every Saturday) and Savings 🔒.</p>';
+  const opts = W.map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.protect ? ' 🔒' : ''}</option>`).join('');
+  const keep = $('m-from').value; $('m-from').innerHTML = '<option value="auto">Paid from: Auto (smart)</option>' + W.map(w => `<option value="${esc(w.id)}">Paid from: ${esc(w.name)}</option>`).join(''); if ([...$('m-from').options].some(o => o.value === keep)) $('m-from').value = keep;
+  const k2 = $('i-to').value; $('i-to').innerHTML = opts; if (k2) $('i-to').value = k2;
+  if (lastSplitMsg) $('m-mname').textContent = '✓ ' + lastSplitMsg;
+  calc();
+}
+$('w-add').addEventListener('submit', e => { e.preventDefault(); const n = $('w-name').value.trim(); if (!n) return; const id = uid(); put('wallets', id, { name: n, start: +$('w-start').value || 0, every: $('w-every').value, refill: +$('w-refill').value || 0, day: $('w-day').value, protect: $('w-protect').checked, created: today(), order: Object.keys(S.wallets).length }); e.target.reset(); fillDay(); });
+$('i-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('i-amt').value, to = $('i-to').value; if (!(a > 0) || !to) return; put('income', uid(), { amount: a, to, note: $('i-note').value.trim(), date: today() }); e.target.reset(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Remove?'; return; } const w = S.wallets[b.dataset.wx]; if (w) put('wallets', b.dataset.wx, { ...w, archived: true }); });
+// automatic refills (weekly money, salary): one income per period, same id on every device
+function periodsDue(w) {
+  if (!w.every || !(+w.refill > 0)) return [];
+  const out = [], td = today(); let d = parse(addDays(w.created || td, 1));
+  for (let i = 0; i < 400 && ymd(d) <= td; i++) {
+    const s = ymd(d);
+    if ((w.every === 'week' && d.getDay() === +(w.day || 0)) || (w.every === 'month' && d.getDate() === +(w.day || 1))) out.push(s);
+    d.setDate(d.getDate() + 1);
+  }
+  return out.slice(-8);
+}
+function applyRefills() {
+  for (const [id, w] of Object.entries(S.wallets)) { if (w.archived) continue; for (const day of periodsDue(w)) { const rid = `rec-${id}-${day}`; if (!S.income[rid]) put('income', rid, { amount: +w.refill, to: id, note: 'Automatic refill', date: day, rec: true }); } }
+}
+// calculator
+function calc() {
+  const a = +$('c-amt').value;
+  if (!(a > 0)) { $('c-res').innerHTML = '<span class="mute">Type a price to see which wallets it would come from and what\'s left.</span>'; $('c-pay').disabled = true; return; }
+  const sp = split(a, 'auto'); $('c-res').innerHTML = splitHtml(sp, a); $('c-pay').disabled = !!sp.none;
+}
+$('c-amt').addEventListener('input', calc);
+$('c-form').addEventListener('submit', e => { e.preventDefault(); const a = +$('c-amt').value; if (!(a > 0)) return; const sp = split(a, 'auto'); if (sp.none) return; put('spend', uid(), { amount: a, cat: mCat, note: $('c-what').value.trim(), date: today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); $('c-amt').value = ''; $('c-what').value = ''; calc(); });
 
 /* ================= files vault ================= */
 const FOLDERS = ['Identity', 'Passport & travel', 'University', 'Certificates', 'Work & El Temsah', 'Finance', 'Health', 'Car & home', 'Contracts', 'Photos', 'Other'];
