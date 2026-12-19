@@ -1,4 +1,4 @@
-const CACHE = 'life-v7';
+const CACHE = 'life-v8';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (u.hostname.endsWith('supabase.co')) return; // live data: always network
   // own files: network first so updates arrive, cache as offline fallback
   if (u.origin === location.origin) {
-    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })
       .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./index.html'))));
     return;
   }
