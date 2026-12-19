@@ -1,0 +1,295 @@
+{
+const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
+const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
+const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
+const TZ = 'Africa/Cairo';
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'] };
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const cairo = (d = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, y: +p.year, m: +p.month, d: +p.day };
+};
+const today = () => cairo().date;
+const parse = s => { const [a, b, c] = String(s).split('-').map(Number); return new Date(a, b - 1, c); };
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const daysTo = s => Math.round((parse(s) - parse(today())) / 864e5);
+const fmt = s => s ? parse(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+const hm12 = d => d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ================= data: local copy + cloud sync ================= */
+let S = {}; COLS.forEach(c => S[c] = {});
+let pending = [];
+try {
+  const c = JSON.parse(localStorage.getItem('life-cache') || 'null'); if (c) COLS.forEach(k => S[k] = c[k] || {});
+  pending = JSON.parse(localStorage.getItem('life-pending') || '[]');
+} catch (e) { }
+const save = () => { try { localStorage.setItem('life-cache', JSON.stringify(S)); localStorage.setItem('life-pending', JSON.stringify(pending)); } catch (e) { } };
+
+let sb = null, user = null;
+try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } }); } catch (e) { }
+
+const syncLbl = t => $('sync').textContent = t;
+function put(col, id, data) { S[col][id] = data; queue({ col, id, data, deleted: false }); }
+function del(col, id) { delete S[col][id]; queue({ col, id, data: {}, deleted: true }); }
+function queue(op) {
+  pending = pending.filter(p => !(p.col === op.col && p.id === op.id)); pending.push(op);
+  save(); render(); flush();
+}
+let flushing = false;
+async function flush() {
+  if (!sb || !user || flushing || !pending.length) { status(); return; }
+  if (!navigator.onLine) { status(); return; }
+  flushing = true;
+  try {
+    const batch = pending.slice();
+    const rows = batch.map(p => ({ col: p.col, id: p.id, data: p.data, deleted: p.deleted, updated_at: new Date().toISOString() }));
+    const { error } = await sb.from('items').upsert(rows, { onConflict: 'user_id,col,id' });
+    if (!error) { pending = pending.filter(p => !batch.includes(p)); save(); }
+  } catch (e) { }
+  flushing = false; status();
+}
+async function pull() {
+  if (!sb || !user || !navigator.onLine) { status(); return; }
+  try {
+    const { data, error } = await sb.from('items').select('col,id,data,deleted');
+    if (error) throw error;
+    const n = {}; COLS.forEach(c => n[c] = {});
+    for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
+    for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
+    S = n; save(); render();
+  } catch (e) { }
+  status();
+}
+function status() {
+  if (!user) return syncLbl(localStorage.getItem('life-offline') ? 'Offline mode' : 'Not signed in');
+  if (!navigator.onLine) return syncLbl('Offline · saved on phone');
+  syncLbl(pending.length ? 'Syncing…' : 'Synced ✓');
+}
+
+/* ================= auth ================= */
+async function initAuth() {
+  if (!sb) { status(); return; }
+  const { data } = await sb.auth.getSession();
+  user = data.session?.user || null;
+  sb.auth.onAuthStateChange((_e, s) => { user = s?.user || null; $('acct').textContent = user ? 'Signed in as ' + user.email : 'Not signed in'; if (user) { $('auth').classList.add('hide'); flush().then(pull); } status(); });
+  $('acct').textContent = user ? 'Signed in as ' + user.email : 'Not signed in';
+  if (!user && !localStorage.getItem('life-offline')) $('auth').classList.remove('hide');
+  if (user) { await flush(); await pull(); }
+  status();
+}
+$('auth-form').addEventListener('submit', async e => {
+  e.preventDefault(); $('a-msg').textContent = 'Signing in…';
+  const { error } = await sb.auth.signInWithPassword({ email: $('a-email').value.trim(), password: $('a-pass').value });
+  $('a-msg').textContent = error ? (error.message.includes('confirm') ? 'Open the confirmation email first, then sign in.' : 'Wrong email or password.') : '';
+});
+$('a-new').onclick = async () => {
+  const email = $('a-email').value.trim(), password = $('a-pass').value;
+  if (!email || password.length < 8) { $('a-msg').textContent = 'Enter your email and a password of 8+ characters first.'; return; }
+  $('a-msg').textContent = 'Creating…';
+  const { data, error } = await sb.auth.signUp({ email, password });
+  $('a-msg').textContent = error ? error.message : data.session ? '' : 'Account created. Open the confirmation email we sent, then come back and tap Sign in.';
+};
+$('a-skip').onclick = () => { localStorage.setItem('life-offline', '1'); $('auth').classList.add('hide'); status(); };
+$('logout').onclick = async () => { if (sb) await sb.auth.signOut(); localStorage.removeItem('life-offline'); $('auth').classList.remove('hide'); };
+
+/* ================= prayer times (Cairo) ================= */
+const NAMES = [['fajr', 'Fajr', 'الفجر'], ['sunrise', 'Sunrise', 'الشروق'], ['dhuhr', 'Dhuhr', 'الظهر'], ['asr', 'Asr', 'العصر'], ['maghrib', 'Maghrib', 'المغرب'], ['isha', 'Isha', 'العشاء']];
+function times(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const p = adhan.CalculationMethod.Egyptian(); p.madhab = adhan.Madhab.Shafi;
+  const pt = new adhan.PrayerTimes(new adhan.Coordinates(30.0444, 31.2357), new Date(y, m - 1, d, 12), p);
+  return NAMES.map(([k, en, ar]) => ({ k, en, ar, t: pt[k] }));
+}
+function nextPrayer() {
+  const now = new Date(), list = times(today()).filter(x => x.k !== 'sunrise');
+  let n = list.find(x => x.t > now);
+  if (!n) { const t = times(addDays(today(), 1)).find(x => x.k === 'fajr'); n = t; }
+  return n;
+}
+const left = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${pad(m)}m` : `${m}m ${pad(s % 60)}s`; };
+
+function renderPrayer() {
+  const n = nextPrayer(), now = new Date(), td = today(), list = times(td), done = S.prayed[td] || {};
+  $('np-name').textContent = 'Next: ' + n.en + ' ' + hm12(n.t);
+  $('np-left').textContent = 'in ' + left(n.t - now);
+  $('pr-ar').textContent = n.ar; $('pr-en').textContent = n.en + ' · ' + hm12(n.t); $('pr-cnt').textContent = left(n.t - now);
+  try { $('pr-hijri').textContent = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(now); } catch (e) { }
+  $('pr-list').innerHTML = list.map(x => `<div class="p ${x.k === n.k && x.t > now ? 'next' : ''}">${x.k === 'sunrise' ? '<span style="width:26px"></span>' : `<input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} aria-label="Prayed ${x.en}">`}<b>${x.en}</b><span class="ar">${x.ar}</span><time>${hm12(x.t)}</time></div>`).join('');
+  $('pray-mini').innerHTML = list.filter(x => x.k !== 'sunrise').map(x => `<label class="${x.k === n.k && x.t > now ? 'next' : ''}"><input type="checkbox" data-pr="${x.en}" ${done[x.en] ? 'checked' : ''} style="accent-color:var(--pray)">${x.en}<span>${hm12(x.t).replace(/ [AP]M/, '')}</span></label>`).join('');
+}
+
+/* ================= adhan audio (stored on this phone) ================= */
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('life', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbPut = async (k, v) => { const d = await idb(); return new Promise(r => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(v, k); t.oncomplete = r; }); };
+const idbGet = async k => { const d = await idb(); return new Promise(r => { const q = d.transaction('files').objectStore('files').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); };
+const audio = $('adhan-audio');
+async function loadAdhan() {
+  try { const f = await idbGet('adhan'); if (f) { audio.src = URL.createObjectURL(f.blob); $('adhan-name').textContent = 'Adhan: ' + f.name; } } catch (e) { }
+  $('adhan-auto').checked = localStorage.getItem('life-autoadhan') !== '0';
+}
+$('adhan-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; await idbPut('adhan', { name: f.name, blob: f }); loadAdhan(); };
+$('adhan-play').onclick = () => { if (!audio.src) { $('adhan-name').textContent = 'Choose an adhan MP3 first.'; return; } if (audio.paused) { audio.currentTime = 0; audio.play().catch(() => { }); $('adhan-play').textContent = '■ Stop'; } else { audio.pause(); $('adhan-play').textContent = '▶ Play adhan'; } };
+audio.onended = () => $('adhan-play').textContent = '▶ Play adhan';
+$('adhan-auto').onchange = e => localStorage.setItem('life-autoadhan', e.target.checked ? '1' : '0');
+let unlocked = false;
+document.addEventListener('pointerdown', () => { if (unlocked || !audio.src) return; unlocked = true; audio.muted = true; audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.muted = false; }).catch(() => { audio.muted = false; }); }, { once: false });
+function autoAdhan() {
+  if (!$('adhan-auto').checked || !audio.src) return;
+  const now = cairo(), td = now.date;
+  for (const x of times(td)) {
+    if (x.k === 'sunrise') continue;
+    const key = 'life-played-' + td + '-' + x.k;
+    if (cairo(x.t).hm === now.hm && !localStorage.getItem(key)) { localStorage.setItem(key, '1'); audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); }
+  }
+}
+
+/* ================= notifications ================= */
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+const standalone = () => window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('notif-on').onclick = async () => {
+  const msg = t => $('notif-msg').textContent = t;
+  if (!standalone()) return msg('First install the app: in Safari tap Share → Add to Home Screen, then open it from the Home Screen and tap this again.');
+  if (!user) return msg('Sign in first so the server knows where to send alerts.');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return msg('This iPhone needs iOS 16.4 or later for notifications.');
+  const p = await Notification.requestPermission();
+  if (p !== 'granted') return msg('Notifications are blocked. Turn them on in iPhone Settings → Notifications → Life.');
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+    msg(error ? 'Could not save: ' + error.message : 'Notifications are on ✓ You\'ll get every prayer, your hifz times and task reminders.');
+  } catch (e) { msg('Could not turn on notifications: ' + e.message); }
+};
+$('notif-test').onclick = async () => {
+  if (!user) { $('notif-msg').textContent = 'Sign in first.'; return; }
+  const { data } = await sb.auth.getSession();
+  try {
+    const r = await fetch(SB_URL + '/functions/v1/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ action: 'test' }) });
+    const j = await r.json(); $('notif-msg').textContent = j.sent ? 'Test sent ✓ (lock your phone to see it)' : 'No device registered yet. Tap "Turn on notifications" first.';
+  } catch (e) { $('notif-msg').textContent = 'You are offline.'; }
+};
+
+/* ================= render ================= */
+const projList = () => Object.entries(S.projects).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
+function renderHeader() { $('date-lbl').textContent = new Date().toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }); }
+function renderCountdowns() {
+  const ps = projList().filter(p => p.deadline && daysTo(p.deadline) >= 0);
+  $('countdowns').innerHTML = ps.map(p => `<div class="c" style="--col:${esc(p.color)}"><div class="n">${daysTo(p.deadline)}<small> days</small></div><div class="t">${esc(p.name)}</div><div class="m">${esc(p.milestone || 'Deadline')} · ${fmt(p.deadline)}</div><div class="bar"><b style="width:${+p.progress || 0}%"></b></div></div>`).join('') || '<div class="panel mute">Add a project with a deadline to see countdowns here.</div>';
+}
+function taskRow([id, t]) {
+  const p = S.projects[t.project], od = t.date < today() && !t.done;
+  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b>${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="background:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
+}
+function renderTasks() {
+  const T = Object.entries(S.tasks), td = today(), wk = addDays(td, 7);
+  const now = T.filter(([, t]) => t.date === td || (t.date < td && !t.done)).sort((a, b) => (a[1].done - b[1].done) || String(a[1].time || '99').localeCompare(String(b[1].time || '99')));
+  const up = T.filter(([, t]) => t.date > td && t.date <= wk).sort((a, b) => (a[1].date + (a[1].time || '')).localeCompare(b[1].date + (b[1].time || '')));
+  $('t-list').innerHTML = now.map(taskRow).join('') || '<p class="mute">Nothing due today.</p>';
+  $('t-count').textContent = now.filter(([, t]) => t.done).length + ' / ' + now.length + ' done';
+  $('up-list').innerHTML = up.map(taskRow).join('') || '<p class="mute">Clear week.</p>';
+  $('up-n').textContent = '(' + up.length + ')';
+  const sel = $('t-proj'), v = sel.value;
+  sel.innerHTML = '<option value="">No project</option>' + projList().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''); sel.value = v;
+  if (!$('t-date').value) $('t-date').value = td;
+}
+const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, current: '', newTime: '', revTime: '' };
+function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
+function renderHifzCard() {
+  const s = hz(), l = S.hifzlog[today()] || {};
+  $('hz-card').innerHTML = `<div class="sec" style="margin:0"><h2>Hifz today</h2><b>${streak()} day streak</b></div>
+  <label><input type="checkbox" data-hz="new" ${l.new ? 'checked' : ''}> New: ${esc(s.newLines)} lines${s.current ? ' · ' + esc(s.current) : ''}${s.newTime ? ' · ' + esc(s.newTime) : ''}</label>
+  <label><input type="checkbox" data-hz="rev" ${l.rev ? 'checked' : ''}> Revision: ${esc(s.revPages)} pages${s.revTime ? ' · ' + esc(s.revTime) : ''}</label>`;
+}
+function renderStudy() {
+  const C = Object.entries(S.courses).filter(([, c]) => !c.end || c.end >= today()).sort((a, b) => String(a[1].start).localeCompare(String(b[1].start)));
+  $('study-card').innerHTML = `<div class="sec"><h2>Study</h2><a href="#learn" class="mute">All</a></div>` + (C.map(([id, c]) => `<div class="task"><div class="tt"><b>${esc(c.name)}</b><div class="mute">${esc(c.slot || '')} · ${+c.hoursDone || 0}/${+c.hours || 0} h</div></div><button data-ch="${esc(id)}" style="background:var(--learn);color:#141414;border-color:var(--learn)">+1 h</button></div>`).join('') || '<p class="mute">No active courses.</p>');
+}
+function renderProjects() {
+  $('p-list').innerHTML = projList().map(p => {
+    const dl = p.deadline ? daysTo(p.deadline) : null;
+    const ms = (p.milestones || []).map((m, i) => `<div class="ms ${m.done ? 'done' : ''}"><input type="checkbox" data-ms="${esc(p.id)}|${i}" ${m.done ? 'checked' : ''} aria-label="Done"><span>${esc(m.t)}</span><em>${fmt(m.d)}</em><button class="ghost" data-mx="${esc(p.id)}|${i}" aria-label="Remove">✕</button></div>`).join('');
+    return `<div class="panel proj" style="--col:${esc(p.color)}"><div class="top"><h3>${esc(p.name)}</h3><div class="meta"><span>${esc(p.milestone || 'Deadline')}${p.deadline ? ' · ' + fmt(p.deadline) : ''}</span><span>${dl === null ? '' : dl < 0 ? Math.abs(dl) + ' d late' : dl + ' days left'}</span></div></div>
+    <div class="body"><div class="row"><input type="range" min="0" max="100" step="5" value="${+p.progress || 0}" data-pp="${esc(p.id)}" aria-label="Progress" style="flex:1;--c:${esc(p.color)}"><b>${+p.progress || 0}%</b></div>${ms}
+    <form class="madd" data-ma="${esc(p.id)}"><input placeholder="Add milestone" name="t" required><input type="date" name="d" aria-label="Date"><button>Add milestone</button></form>
+    <div style="text-align:right"><button class="ghost" data-pd="${esc(p.id)}">Delete project</button></div></div></div>`;
+  }).join('') || '<p class="mute">No projects yet.</p>';
+}
+function renderCourses() {
+  $('c-list').innerHTML = Object.entries(S.courses).sort((a, b) => String(a[1].start).localeCompare(String(b[1].start))).map(([id, c]) => {
+    const pct = Math.min(100, Math.round((+c.hoursDone || 0) / (+c.hours || 1) * 100)), dl = c.end ? daysTo(c.end) : null;
+    return `<div class="panel course"><h3>${esc(c.name)}</h3><div class="mute">${esc(c.provider || '')}${c.slot ? ' · ' + esc(c.slot) : ''}</div>
+    <div class="kpi"><div><b>${pct}%</b><span class="mute">done</span></div><div><b>${+c.hoursDone || 0}</b><span class="mute">of ${+c.hours || 0} h</span></div><div><b>${dl === null ? '—' : Math.max(0, dl)}</b><span class="mute">days left</span></div></div>
+    <div class="track"><b style="width:${pct}%"></b></div><div class="mute" style="margin-top:8px">${fmt(c.start)}${c.end ? ' → ' + fmt(c.end) : ''}${c.note ? ' · ' + esc(c.note) : ''}</div>
+    <div class="row" style="margin-top:10px"><button data-ch="${esc(id)}" style="background:var(--learn);color:#141414;border-color:var(--learn)">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div>`;
+  }).join('') || '<p class="mute">No courses yet.</p>';
+}
+function renderHifz() {
+  const s = hz(), done = Math.max(0, Math.min(604, +s.pagesDone || 0));
+  $('hz-pages').textContent = done; $('hz-pct').textContent = Math.round(done / 604 * 100) + '% of the Quran'; $('hz-streak').textContent = streak();
+  const perDay = (+s.newLines || 0) / 15, rest = 604 - done;
+  $('hz-eta').textContent = rest <= 0 ? 'Done' : perDay > 0 ? (() => { const d = new Date(); d.setDate(d.getDate() + Math.ceil(rest / perDay)); return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); })() : '—';
+  let h = ''; for (let j = 1; j <= 30; j++) { const a = j === 1 ? 1 : 22 + (j - 2) * 20, b = j === 1 ? 21 : j === 30 ? 604 : a + 19, size = b - a + 1, f = Math.max(0, Math.min(size, done - (a - 1))) / size; h += `<div class="${f >= 1 ? 'full' : ''}"><i style="height:${f * 100}%"></i><span>${j}</span></div>`; }
+  $('juz').innerHTML = h;
+  let d = ''; for (let i = 29; i >= 0; i--) { const x = S.hifzlog[addDays(today(), -i)] || {}, n = (x.new ? 1 : 0) + (x.rev ? 1 : 0); d += `<i class="${n === 2 ? 'f' : n === 1 ? 'h' : ''}"></i>`; }
+  $('hz-days').innerHTML = d;
+  if (!$('hz-form').contains(document.activeElement)) { $('hz-done').value = done; $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
+}
+function render() { renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+
+/* ================= routing ================= */
+function route() {
+  let v = (location.hash || '#today').slice(1);
+  if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.src) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
+  if (!VIEWS[v]) v = 'today';
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  $('title').textContent = VIEWS[v][0];
+  document.documentElement.style.setProperty('--tab', `var(${VIEWS[v][1]})`);
+  document.querySelector('meta[name=theme-color]').content = '#131414';
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+/* ================= events ================= */
+$('t-add').addEventListener('submit', e => { e.preventDefault(); const t = $('t-title').value.trim(); if (!t) return; put('tasks', uid(), { title: t, project: $('t-proj').value, date: $('t-date').value || today(), time: $('t-time').value, done: false }); $('t-title').value = ''; $('t-time').value = ''; });
+$('np-btn').onclick = () => $('np').classList.toggle('hide');
+$('np').addEventListener('submit', e => { e.preventDefault(); put('projects', uid(), { name: $('np-name').value.trim(), deadline: $('np-dl').value, milestone: $('np-ms').value.trim(), color: $('np-col').value, progress: 0, milestones: [] }); e.target.reset(); e.target.classList.add('hide'); });
+$('nc-btn').onclick = () => $('nc').classList.toggle('hide');
+$('nc').addEventListener('submit', e => { e.preventDefault(); put('courses', uid(), { name: $('nc-name').value.trim(), provider: $('nc-prov').value, start: $('nc-start').value, end: $('nc-end').value, hours: +$('nc-hrs').value || 10, hoursDone: 0, slot: $('nc-slot').value }); e.target.reset(); e.target.classList.add('hide'); });
+$('hz-form').addEventListener('submit', e => { e.preventDefault(); put('hifz', 'settings', { pagesDone: +$('hz-done').value || 0, newLines: +$('hz-lines').value || 5, revPages: +$('hz-rev').value || 0, current: $('hz-cur').value.trim(), newTime: $('hz-newt').value, revTime: $('hz-revt').value }); document.activeElement.blur(); });
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.tk) { const x = S.tasks[d.tk]; if (x) put('tasks', d.tk, { ...x, done: t.checked }); }
+  else if (d.hz) { const l = { ...(S.hifzlog[today()] || {}) }; l[d.hz] = t.checked; put('hifzlog', today(), l); }
+  else if (d.pr) { const l = { ...(S.prayed[today()] || {}) }; l[d.pr] = t.checked; put('prayed', today(), l); }
+  else if (d.ms) { const [pid, i] = d.ms.split('|'), p = S.projects[pid]; if (!p) return; const ms = (p.milestones || []).map(m => ({ ...m })); ms[i].done = t.checked; put('projects', pid, { ...p, milestones: ms, progress: Math.round(ms.filter(m => m.done).length / ms.length * 100) }); }
+  else if (d.pp) { const p = S.projects[d.pp]; if (p) put('projects', d.pp, { ...p, progress: +t.value }); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tx) del('tasks', d.tx);
+  else if (d.ch || d.cm) { const id = d.ch || d.cm, c = S.courses[id]; if (c) put('courses', id, { ...c, hoursDone: Math.max(0, (+c.hoursDone || 0) + (d.ch ? 1 : -1)) }); }
+  else if (d.mx) { const [pid, i] = d.mx.split('|'), p = S.projects[pid]; if (!p) return; const ms = (p.milestones || []).filter((_, k) => k !== +i); put('projects', pid, { ...p, milestones: ms }); }
+  else if (d.cd || d.pd) { if (b.dataset.sure) d.cd ? del('courses', d.cd) : del('projects', d.pd); else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } }
+});
+document.addEventListener('submit', e => { const f = e.target; if (!f.dataset.ma) return; e.preventDefault(); const p = S.projects[f.dataset.ma]; if (!p) return; put('projects', f.dataset.ma, { ...p, milestones: [...(p.milestones || []), { t: f.t.value.trim(), d: f.d.value, done: false }] }); });
+addEventListener('online', () => flush().then(pull));
+addEventListener('offline', status);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush().then(pull); render(); } });
+
+/* ================= start ================= */
+route(); render(); loadAdhan(); initAuth();
+setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
+setInterval(() => { flush().then(pull); }, 60000);
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => { });
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) { location.href = e.data.go; route(); } });
+}
+}
