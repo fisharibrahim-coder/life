@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fafaf8,#111212);--panel:light-dark(#ffffff,#18191a);--soft:light-dark(#f1f0ec,#222324);
 --line:light-dark(#e8e7e2,#2a2b2d);--ink:light-dark(#161616,#ededea);--mute:light-dark(#7a7a75,#8e8f8a);
---today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--files:#64748b;--bad:#d9412b;--tab:var(--today)}
+--today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--files:#64748b;--money:#0e9f6e;--bad:#d9412b;--tab:var(--today)}
 [data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}[data-theme=auto]{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -57,8 +57,8 @@ header h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.02em}
 #sync{font-size:12px;color:var(--mute);white-space:nowrap}
 #np-strip{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
 #np-strip b{color:var(--ink);font-weight:600}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav.tabs a{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--mute);font-size:11px;font-weight:500;padding:6px 2px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs a{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--mute);font-size:10.5px;font-weight:500;padding:6px 2px}
 nav.tabs a i{width:6px;height:6px;border-radius:50%;background:var(--k);opacity:.35}
 nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radius:4px}
 @media(min-width:900px){
@@ -87,6 +87,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
+  <a href="#money" data-v="money" style="--k:var(--money)"><i></i>Money</a>
   <a href="#files" data-v="files" style="--k:var(--files)"><i></i>My files</a>
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo's office</a>
   <div class="side-pray"><div class="mute" id="sp-name">Next prayer</div><b id="sp-left">—</b><div class="mute" id="sp-time"></div></div>
@@ -366,6 +367,67 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);margin-bottom:12px;cursor:pointer}
 .drop.over{border-color:var(--ink);color:var(--ink)}
 </style>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis .panel{padding:14px 16px}.kpis b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpis .over{color:var(--bad)}
+.madd2{display:grid;grid-template-columns:120px minmax(0,1fr) 140px auto;gap:8px}
+@media(max-width:700px){.madd2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.madd2 #m-note{grid-column:1/-1}}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.cats button{min-height:32px;font-size:13px;border-radius:20px;padding:0 12px}
+.cats button.on{background:var(--money);border-color:var(--money);color:#fff}
+.sp{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.sp:last-child{border-bottom:0}
+.sp .tt{flex:1}.sp b.amt{font-variant-numeric:tabular-nums;font-weight:600}
+.dayh{font-size:12px;color:var(--mute);margin:12px 0 2px;display:flex;justify-content:space-between}
+.cbar{display:grid;grid-template-columns:96px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.cbar i{display:block;height:8px;border-radius:6px;background:var(--money)}.cbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.goal{padding:14px 0;border-bottom:1px solid var(--line)}.goal:last-child{border-bottom:0}
+.goal .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.goal .tr{height:6px;background:var(--soft);border-radius:6px;overflow:hidden;margin:8px 0}.goal .tr b{display:block;height:100%;background:var(--money)}
+.goal .row button{min-height:32px;font-size:12px;padding:0 10px}
+.gadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}.gadd #g-name{grid-column:1/-1}
+</style>
+<section class="view hide" id="v-money">
+  <div class="kpis">
+    <div class="panel"><div class="mute">Spent today</div><b id="k-today">0</b><span class="mute">EGP</span></div>
+    <div class="panel"><div class="mute">This month</div><b id="k-month">0</b><span class="mute" id="k-monthsub">EGP</span></div>
+    <div class="panel"><div class="mute">Budget left</div><b id="k-left">—</b><span class="mute" id="k-leftsub">set a budget below</span></div>
+    <div class="panel"><div class="mute">Saved in goals</div><b id="k-saved">0</b><span class="mute">EGP</span></div>
+  </div>
+  <div class="grid2">
+    <div class="stack">
+      <form class="panel" id="m-add">
+        <div class="sec"><h2>Add spending</h2><span class="mute">or tell Fishoo "I paid 120 for lunch"</span></div>
+        <div class="madd2">
+          <input id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="EGP" aria-label="Amount in EGP">
+          <input id="m-note" placeholder="What for? (optional)" autocomplete="off">
+          <input id="m-date" type="date" aria-label="Date">
+          <button class="pri">Add</button>
+        </div>
+        <div class="cats" id="m-cats"></div>
+      </form>
+      <div class="panel"><div class="sec"><h2>This month</h2><span class="mute" id="m-mname"></span></div><div id="m-list"></div></div>
+    </div>
+    <div class="stack">
+      <div class="panel"><div class="sec"><h2>By category</h2></div><div id="m-cbars"></div>
+        <form class="row" id="m-budget" style="margin-top:12px"><input id="m-bud" type="number" min="0" placeholder="Monthly budget (EGP)" style="flex:1"><button>Save budget</button></form>
+      </div>
+      <div class="panel">
+        <div class="sec"><h2>Savings & things to pay for</h2></div>
+        <div id="g-list"></div>
+        <form class="gadd" id="g-add">
+          <input id="g-name" placeholder="e.g. Laptop, Umrah, Car service, Coursera" autocomplete="off">
+          <select id="g-kind" aria-label="Type"><option value="save">Saving goal</option><option value="pay">To pay</option></select>
+          <input id="g-target" type="number" min="0" placeholder="Target EGP">
+          <input id="g-due" type="date" aria-label="By date">
+          <button class="pri">Add</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="view hide" id="v-files">
   <div class="fbar"><input id="f-search" type="search" placeholder="Search my files… (name, folder, tag)" autocomplete="off"><label class="pri" style="display:grid;place-items:center;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer">+ Add files<input type="file" id="f-input" multiple class="hide"></label></div>
   <div class="drop" id="f-drop">Drop files here, or tap “+ Add files”. Each file is filed into a folder automatically (ID, passport, certificates, university…) and you can change it.</div>
@@ -425,12 +487,13 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learn</a>
+  <a href="#money" data-v="money" style="--k:var(--money)"><i></i>Money</a>
   <a href="#files" data-v="files" style="--k:var(--files)"><i></i>Files</a>
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo</a>
 </nav>
 
-<script src="vendor/adhan.js?v=10"></script>
-<script src="vendor/supabase.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="vendor/adhan.js?v=11"></script>
+<script src="vendor/supabase.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

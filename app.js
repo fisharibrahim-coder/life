@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,7 +249,7 @@ function renderHifz() {
   $('hz-days').innerHTML = d;
   if (!$('hz-form').contains(document.activeElement)) { $('hz-done').value = done; $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -412,6 +412,52 @@ function renderEvents() {
 }
 $('ev-add').addEventListener('submit', e => { e.preventDefault(); const t = $('ev-title').value.trim(), d = $('ev-date').value, tm = $('ev-time').value; if (!t || !d || !tm) { $('ev-title').placeholder = 'Title, date and time are needed'; return; } put('events', uid(), { title: t, date: d, time: tm, place: $('ev-place').value.trim(), notes: '', done: false }); $('ev-title').value = ''; $('ev-time').value = ''; $('ev-place').value = ''; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-evx]'); if (b) { const x = S.events[b.dataset.evx]; if (x) put('events', b.dataset.evx, { ...x, done: true }); } });
+
+
+/* ================= money ================= */
+const CATS = ['Food', 'Transport', 'Fuel', 'University', 'Bills', 'Shopping', 'Family', 'Health', 'Sadaqa', 'Fun', 'Other'];
+let mCat = 'Food';
+const egp = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+function renderMoney() {
+  if (!$('m-list')) return;
+  const td = today(), mk = td.slice(0, 7);
+  $('m-cats').innerHTML = CATS.map(c => `<button type="button" data-mc="${c}" class="${c === mCat ? 'on' : ''}">${c}</button>`).join('');
+  if (!$('m-date').value) $('m-date').value = td;
+  const all = Object.entries(S.spend).map(([id, x]) => ({ id, ...x }));
+  const month = all.filter(x => String(x.date).startsWith(mk)).sort((a, b) => (b.date + (b.at || '')).localeCompare(a.date + (a.at || '')));
+  const tot = month.reduce((a, x) => a + (+x.amount || 0), 0), tday = month.filter(x => x.date === td).reduce((a, x) => a + (+x.amount || 0), 0);
+  const bud = +((S.moneyset.settings || {}).budget || 0);
+  $('k-today').textContent = egp(tday); $('k-month').textContent = egp(tot);
+  const dim = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate(), dleft = dim - +td.slice(8) + 1;
+  $('k-monthsub').textContent = 'EGP · ' + month.length + ' payments';
+  if (bud) { const left = bud - tot; $('k-left').textContent = egp(left); $('k-left').classList.toggle('over', left < 0); $('k-leftsub').textContent = left >= 0 ? `≈ ${egp(Math.floor(left / dleft))} EGP/day for ${dleft} days` : 'over budget'; }
+  else { $('k-left').textContent = '—'; $('k-leftsub').textContent = 'set a budget'; }
+  if (document.activeElement !== $('m-bud')) $('m-bud').value = bud || '';
+  $('m-mname').textContent = parse(td).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  let html = '', last = '';
+  for (const x of month.slice(0, 120)) {
+    if (x.date !== last) { last = x.date; const dt = month.filter(y => y.date === x.date).reduce((a, y) => a + (+y.amount || 0), 0); html += `<div class="dayh"><span>${x.date === td ? 'Today' : parse(x.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${egp(dt)} EGP</span></div>`; }
+    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
+  }
+  $('m-list').innerHTML = html || '<p class="mute" style="margin:0">Nothing spent this month yet.</p>';
+  const bc = {}; month.forEach(x => bc[x.cat] = (bc[x.cat] || 0) + (+x.amount || 0));
+  const mx = Math.max(1, ...Object.values(bc));
+  $('m-cbars').innerHTML = Object.entries(bc).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="cbar"><span>${esc(c)}</span><i style="width:${v / mx * 100}%"></i><span>${egp(v)}</span></div>`).join('') || '<p class="mute" style="margin:0">Categories appear once you add spending.</p>';
+  const G = Object.entries(S.goals).map(([id, g]) => ({ id, ...g })).filter(g => !g.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  $('k-saved').textContent = egp(G.filter(g => g.kind !== 'pay').reduce((a, g) => a + (+g.saved || 0), 0));
+  $('g-list').innerHTML = G.map(g => { const pct = Math.min(100, Math.round((+g.saved || 0) / (+g.target || 1) * 100)); const need = Math.max(0, (+g.target || 0) - (+g.saved || 0)); const dl = g.due ? daysTo(g.due) : null; const perDay = dl && dl > 0 ? need / dl : 0;
+    return `<div class="goal"><div class="top"><b style="font-weight:500">${g.kind === 'pay' ? '💳' : '🎯'} ${esc(g.name)}</b><span class="mute">${egp(g.saved)} / ${egp(g.target)} EGP</span></div><div class="tr"><b style="width:${pct}%"></b></div><div class="row" style="justify-content:space-between"><span class="mute">${g.due ? (dl < 0 ? '<span class="over">overdue</span>' : 'by ' + fmt(g.due) + (perDay ? ` · ${egp(Math.ceil(perDay))} EGP/day` : '')) : (need ? egp(need) + ' EGP to go' : 'Ready ✓')}</span><span class="row" style="gap:6px"><button data-gadd="${esc(g.id)}">+ Add money</button><button data-gdone="${esc(g.id)}">${g.kind === 'pay' ? 'Paid ✓' : 'Done ✓'}</button></span></div></div>`; }).join('') || '<p class="mute" style="margin:0">Add something you are saving for or need to pay.</p>';
+}
+$('m-cats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { mCat = b.dataset.mc; renderMoney(); } });
+$('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } put('spend', uid(), { amount: a, cat: mCat, note: $('m-note').value.trim(), date: $('m-date').value || today(), at: new Date().toISOString() }); $('m-amt').value = ''; $('m-note').value = ''; });
+$('m-budget').addEventListener('submit', e => { e.preventDefault(); put('moneyset', 'settings', { ...(S.moneyset.settings || {}), budget: +$('m-bud').value || 0 }); document.activeElement.blur(); });
+$('g-add').addEventListener('submit', e => { e.preventDefault(); const n = $('g-name').value.trim(), t = +$('g-target').value; if (!n || !(t > 0)) return; put('goals', uid(), { name: n, kind: $('g-kind').value, target: t, saved: 0, due: $('g-due').value, done: false }); e.target.reset(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mx],[data-gadd],[data-gdone]'); if (!b) return;
+  if (b.dataset.mx) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '?'; return; } del('spend', b.dataset.mx); }
+  else if (b.dataset.gadd) { const g = S.goals[b.dataset.gadd]; if (!g) return; const row = b.closest('.goal'); if (row.querySelector('input')) return; const f = document.createElement('form'); f.className = 'row'; f.style.marginTop = '8px'; f.innerHTML = '<input type="number" min="0" step="0.01" placeholder="EGP" style="flex:1" aria-label="Amount"><button class="pri">Add</button>'; row.appendChild(f); f.querySelector('input').focus(); f.onsubmit = ev => { ev.preventDefault(); const v = +f.querySelector('input').value; if (v) put('goals', b.dataset.gadd, { ...g, saved: (+g.saved || 0) + v }); }; }
+  else if (b.dataset.gdone) { const g = S.goals[b.dataset.gdone]; if (!g) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; } put('goals', b.dataset.gdone, { ...g, done: true, doneAt: today() }); if (g.kind === 'pay') put('spend', uid(), { amount: +g.target || 0, cat: 'Bills', note: g.name, date: today(), at: new Date().toISOString() }); }
+});
 
 /* ================= files vault ================= */
 const FOLDERS = ['Identity', 'Passport & travel', 'University', 'Certificates', 'Work & El Temsah', 'Finance', 'Health', 'Car & home', 'Contracts', 'Photos', 'Other'];
