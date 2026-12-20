@@ -212,21 +212,37 @@ function renderTasks() {
 const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, current: '', newTime: '', revTime: '' };
 function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
 /* ================= Fishoo's research: AI updates + course picks ================= */
+let briefTab = 'all';
+const BSEC = [['projects', '🛠️', 'Build with AI', '#0891b2'], ['ai', '🤖', 'AI', '#7c5cff'], ['temsah', '🏭', 'El Temsah', '#f97316'], ['papers', '📄', 'Papers', '#2563eb'], ['videos', '▶️', 'Videos', '#e11d48'], ['courses', '🎓', 'Courses', '#059669']];
 function renderBrief() {
   const el = $('brief'); if (!el) return;
   const ids = Object.keys(S.briefs || {}).sort(), b = ids.length ? S.briefs[ids[ids.length - 1]] : null; curBrief = b;
   const head = `<div class="sec"><h2>🔎 Fishoo's research</h2><button class="ghost" id="brief-run">Research now</button></div>`;
   if (!b) { el.innerHTML = head + '<p class="mute">Every morning at 9:05 Young Fishoo reads the newest AI news, papers and videos, picks courses and thinks of ideas for El Temsah. Tap “Research now” for the first one.</p>'; return; }
   const day = b.date === today() ? 'Today' : new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  el.innerHTML = head + `<p class="mute" style="margin:2px 0 10px">${esc(day)} · ${esc(b.summary)}</p>
-    <p class="mute" style="font-size:12px;margin:0 0 4px">Tap anything to have Fishoo explain it, plan it or quiz you.</p><h3 class="bh">AI you can use</h3>${(b.ai || []).map((x, i) => `<div class="bitem" data-bi="ai:${i}" role="button" tabindex="0"><b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}</div>`).join('') || '<p class="mute">No picks today.</p>'}
-    <h3 class="bh">Courses for you</h3>${(b.courses || []).map((x, i) => `<div class="bitem" data-bi="courses:${i}" role="button" tabindex="0"><b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em></div>`).join('') || '<p class="mute">No new courses today.</p>'}
-    ${(b.temsah || []).length ? `<h3 class="bh">Ideas for El Temsah</h3>${b.temsah.map((x, i) => `<div class="bitem" data-bi="temsah:${i}" role="button" tabindex="0"><b>🏭 ${esc(x.title)}</b><span>${esc(x.what)}</span>${x.how ? `<span class="mute" style="font-size:13px">How: ${esc(x.how)}</span>` : ''}<em>${esc([x.effort && x.effort + ' effort', x.payoff].filter(Boolean).join(' · '))}</em></div>`).join('')}` : ''}
-    ${(b.papers || []).length ? `<h3 class="bh">Papers to read</h3>${b.papers.map((x, i) => `<div class="bitem" data-bi="papers:${i}" role="button" tabindex="0"><b>📄 ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc([x.where, x.year, x.cites ? x.cites + ' citations' : ''].filter(Boolean).join(' · '))} · free to read</em></div>`).join('')}` : ''}
-    ${(b.videos || []).length ? `<h3 class="bh">Videos to watch</h3>${b.videos.map((x, i) => `<div class="bitem" data-bi="videos:${i}" role="button" tabindex="0"><b>▶️ ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc(x.channel)}${x.date ? ' · ' + esc(fmt(x.date)) : ''}</em></div>`).join('')}` : ''}
-    ${b.tryThis ? `<div class="btry"><b>🧪 Try this week</b><span>${esc(b.tryThis)}</span></div>` : ''}
+  const item = (sec, x, i) => {
+    if (sec === 'projects') { const q = encodeURIComponent(x.prompt || ''); return `<b>${esc(x.title)}</b><span>${esc(x.what)}</span>${(x.steps || []).length ? `<span class="mute" style="font-size:13px">${x.steps.map((t, k) => (k + 1) + '. ' + esc(t)).join(' · ')}</span>` : ''}<em>${esc([x.for, x.time].filter(Boolean).join(' · '))}</em>${x.prompt ? `<div class="bprompt"><button type="button" data-cprompt="${i}">📋 Copy Claude prompt</button><a href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">Start in Claude ↗</a></div>` : ''}`; }
+    if (sec === 'ai') return `<b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}`;
+    if (sec === 'temsah') return `<b>${esc(x.title)}</b><span>${esc(x.what)}</span>${x.how ? `<span class="mute" style="font-size:13px">How: ${esc(x.how)}</span>` : ''}<em>${esc([x.effort && x.effort + ' effort', x.payoff].filter(Boolean).join(' · '))}</em>`;
+    if (sec === 'papers') return `<b>${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc([x.where, x.year, x.cites ? x.cites + ' citations' : ''].filter(Boolean).join(' · '))} · free to read</em>`;
+    if (sec === 'videos') return `<b>${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc(x.channel)}${x.date ? ' · ' + esc(fmt(x.date)) : ''}</em>`;
+    return `<b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em>`;
+  };
+  const secs = BSEC.filter(([k]) => (b[k] || []).length);
+  if (briefTab !== 'all' && !secs.some(([k]) => k === briefTab)) briefTab = 'all';
+  const tabs = `<div class="btabs"><button type="button" data-btab="all" class="${briefTab === 'all' ? 'on' : ''}" style="--bc:#334155">✨ All</button>${secs.map(([k, ic, nm, c]) => `<button type="button" data-btab="${k}" class="${briefTab === k ? 'on' : ''}" style="--bc:${c}">${ic} ${nm} <i>${b[k].length}</i></button>`).join('')}</div>`;
+  const body = secs.filter(([k]) => briefTab === 'all' || briefTab === k).map(([k, ic, nm, c]) => `<section class="bsec" style="--bc:${c}"><h3 class="bh">${ic} ${nm === 'Build with AI' ? 'Build with AI · start it in Claude' : nm === 'AI' ? 'AI you can use' : nm === 'El Temsah' ? 'Ideas for El Temsah' : nm === 'Papers' ? 'Papers to read' : nm === 'Videos' ? 'Videos to watch' : 'Courses for you'}</h3>${b[k].map((x, i) => `<div class="bitem" data-bi="${k}:${i}" role="button" tabindex="0">${item(k, x, i)}<span class="tap">Tap: explain · plan · quiz</span></div>`).join('')}</section>`).join('');
+  el.innerHTML = head + `<p class="mute" style="margin:2px 0 10px">${esc(day)} · ${esc(b.summary)}</p>${tabs}${body}
+    ${b.tryThis && (briefTab === 'all' || briefTab === 'ai') ? `<div class="btry"><b>🧪 Try this week</b><span>${esc(b.tryThis)}</span></div>` : ''}
     <div class="mute" style="font-size:11px;margin-top:8px">News from Hacker News · papers from OpenAlex · videos from YouTube · course pages checked live · El Temsah ideas are Fishoo's own suggestions</div>`;
 }
+document.addEventListener('click', e => { const t = e.target.closest('[data-btab]'); if (t) { briefTab = t.dataset.btab; renderBrief(); } });
+document.addEventListener('click', async e => {
+  if (e.target.closest('.bprompt a')) { e.stopPropagation(); return; }
+  const c = e.target.closest('[data-cprompt]'); if (!c) return; e.stopPropagation();
+  const x = ((curBrief || {}).projects || [])[+c.dataset.cprompt]; if (!x) return;
+  try { await navigator.clipboard.writeText(x.prompt); c.textContent = '✓ Copied, paste it in Claude'; } catch (err) { prompt('Copy this prompt:', x.prompt); }
+}, true);
 document.addEventListener('click', async e => {
   if (!e.target.closest('#brief-run')) return;
   const btn = e.target.closest('#brief-run'); if (!user) return; btn.disabled = true; btn.textContent = 'Researching…';
@@ -447,6 +463,7 @@ function route() {
   let v = (location.hash || '#today').slice(1);
   if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.getAttribute('src')) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
   if (v.startsWith('adhkar')) v = 'adhkar';
+  if (v.startsWith('iman-')) { duaCat = v.slice(5); v = 'iman'; setTimeout(() => { renderIman(); $('dua-list').scrollIntoView({ behavior: 'smooth' }); }, 200); }
   if (!VIEWS[v]) v = 'today';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   document.querySelectorAll('#tabs a, aside a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
@@ -650,13 +667,16 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-evx]
 
 /* ================= money ================= */
 const CATS = ['Food', 'Transport', 'Fuel', 'University', 'Bills', 'Shopping', 'Family', 'Health', 'Sadaqa', 'Fun', 'Other'];
+const CATC = { Food: '#f97316', Transport: '#3b82f6', Fuel: '#ef4444', University: '#8b5cf6', Bills: '#0ea5e9', Shopping: '#ec4899', Family: '#10b981', Health: '#14b8a6', Sadaqa: '#22c55e', Fun: '#eab308', Other: '#64748b' };
+const CATI = { Food: '🍔', Transport: '🚕', Fuel: '⛽', University: '🎓', Bills: '🧾', Shopping: '🛍️', Family: '👨‍👩‍👧', Health: '💊', Sadaqa: '🤲', Fun: '🎉', Other: '📦' };
+const WCOL = ['#0e9f6e', '#2563eb', '#7c3aed', '#ea580c', '#db2777', '#0891b2', '#ca8a04'];
 let mCat = 'Food';
 const egp = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function renderMoney() {
   if (!$('m-list')) return;
   renderWallets();
   const td = today(), mk = td.slice(0, 7);
-  $('m-cats').innerHTML = CATS.map(c => `<button type="button" data-mc="${c}" class="${c === mCat ? 'on' : ''}">${c}</button>`).join('');
+  $('m-cats').innerHTML = CATS.map(c => `<button type="button" data-mc="${c}" class="${c === mCat ? 'on' : ''}" style="--cc:${CATC[c]}">${CATI[c]} ${c}</button>`).join('');
   if (!$('m-date').value) $('m-date').value = td;
   const all = Object.entries(S.spend).map(([id, x]) => ({ id, ...x }));
   const month = all.filter(x => String(x.date).startsWith(mk)).sort((a, b) => (b.date + (b.at || '')).localeCompare(a.date + (a.at || '')));
@@ -672,7 +692,7 @@ function renderMoney() {
   let html = '', last = '';
   for (const x of month.slice(0, 120)) {
     if (x.date !== last) { last = x.date; const dt = month.filter(y => y.date === x.date).reduce((a, y) => a + (+y.amount || 0), 0); html += `<div class="dayh"><span>${x.date === td ? 'Today' : parse(x.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${egp(dt)} EGP</span></div>`; }
-    html += `<div class="sp"><span class="tag" style="--col:var(--money)">${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}${x.for && x.for !== 'Me' ? `<span class="ftag">for ${esc(x.for)}</span>` : ''}${x.receipt && S.docs[x.receipt] ? ` <button class="ghost" data-fopen="${esc(x.receipt)}" style="min-height:24px;padding:0 4px" aria-label="Open receipt">📎</button>` : ''}${x.from && x.from.length ? `<div class="mute" style="font-size:12px">from ${x.from.map(f => esc((S.wallets[f.w] || {}).name || '?') + (x.from.length > 1 ? ' ' + egp(f.a) : '')).join(' + ')}</div>` : ''}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
+    html += `<div class="sp"><span class="ctag" style="--cc:${CATC[x.cat] || '#64748b'}">${CATI[x.cat] || '📦'} ${esc(x.cat)}</span><div class="tt">${esc(x.note || '')}${x.for && x.for !== 'Me' ? `<span class="ftag">for ${esc(x.for)}</span>` : ''}${x.receipt && S.docs[x.receipt] ? ` <button class="ghost" data-fopen="${esc(x.receipt)}" style="min-height:24px;padding:0 4px" aria-label="Open receipt">📎</button>` : ''}${x.from && x.from.length ? `<div class="mute" style="font-size:12px">from ${x.from.map(f => esc((S.wallets[f.w] || {}).name || '?') + (x.from.length > 1 ? ' ' + egp(f.a) : '')).join(' + ')}</div>` : ''}</div><b class="amt">${egp(x.amount)}</b><button class="ghost" data-mx="${esc(x.id)}" aria-label="Delete">✕</button></div>`;
   }
   $('m-list').innerHTML = html || '<p class="mute" style="margin:0">Nothing spent this month yet.</p>';
   const bc = {}; month.forEach(x => bc[x.cat] = (bc[x.cat] || 0) + (+x.amount || 0));
@@ -735,7 +755,7 @@ $('w-every').onchange = fillDay; fillDay();
 $('w-toggle').onclick = () => $('w-forms').classList.toggle('hide');
 function renderWallets() {
   const W = walletList(), b = balances();
-  $('w-list').innerHTML = W.map(w => `<div class="w ${wSel === w.id ? 'sel' : ''}" data-w="${esc(w.id)}" role="button" tabindex="0"><small>${esc(w.name)}${w.protect ? ' 🔒' : ''}</small><b class="${b[w.id] < 0 ? 'neg' : ''}">${egp(b[w.id])}</b><small>${w.every ? `+${egp(w.refill)} ${w.every === 'week' ? 'every ' + WD[+w.day || 0] : 'on day ' + (w.day || 1)}` : 'EGP'}</small><button class="ghost x" data-wx="${esc(w.id)}" aria-label="Remove wallet">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No wallets yet. Tap “+ Wallet / income” and add e.g. Weekly money (refills every Saturday) and Savings 🔒.</p>';
+  $('w-list').innerHTML = W.map((w, wi) => `<div class="w ${wSel === w.id ? 'sel' : ''}" data-w="${esc(w.id)}" role="button" tabindex="0" style="--wc:${w.protect ? '#b45309' : WCOL[wi % WCOL.length]}"><small>${esc(w.name)}${w.protect ? ' 🔒' : ''}</small><b class="${b[w.id] < 0 ? 'neg' : ''}">${egp(b[w.id])}</b><small>${w.every ? `+${egp(w.refill)} ${w.every === 'week' ? 'every ' + WD[+w.day || 0] : 'on day ' + (w.day || 1)}` : 'EGP'}</small><button class="ghost x" data-wx="${esc(w.id)}" aria-label="Remove wallet">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No wallets yet. Tap “+ Wallet / income” and add e.g. Weekly money (refills every Saturday) and Savings 🔒.</p>';
   if (W.length) $('w-list').insertAdjacentHTML('beforeend', '');
   renderWalletEdit();
   const opts = W.map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.protect ? ' 🔒' : ''}</option>`).join('');
@@ -750,40 +770,63 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'
 
 
 /* ================= iman: Mustafa Hosny & Al-Shaarawy picks, du'as ================= */
+const DUA_CATS = [['often', 'ﷺ', 'Said often by the Prophet', '#0f9d8f'], ['exam', '📝', 'Study & exams', '#2563eb'], ['hard', '🌧️', 'Worry & hardship', '#7c5cff'], ['forgive', '🤍', 'Forgiveness', '#e11d48'], ['life', '🌿', 'Rizq, family & life', '#d97706']];
 const DUAS = [
-  ['رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire', 'Al-Baqarah 2:201'],
-  ['اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', 'O Allah, You pardon and love to pardon, so pardon me', 'At-Tirmidhi'],
-  ['يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 'O Turner of hearts, keep my heart firm on Your religion', 'At-Tirmidhi'],
-  ['اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى', 'O Allah, I ask You for guidance, piety, chastity and contentment', 'Muslim'],
-  ['اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', 'O Allah, help me to remember You, thank You and worship You well', 'Abu Dawud'],
-  ['اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا', 'O Allah, I ask You for beneficial knowledge, good provision and accepted deeds', 'Ibn Majah'],
-  ['رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي', 'My Lord, open my chest and make my task easy for me', 'Taha 20:25–26'],
-  ['رَبِّ زِدْنِي عِلْمًا', 'My Lord, increase me in knowledge', 'Taha 20:114'],
-  ['لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ', 'There is no god but You, glory be to You; I have been of the wrongdoers', 'Al-Anbiya 21:87'],
-  ['حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 'Allah is enough for me; there is no god but Him; in Him I trust, and He is Lord of the Mighty Throne', 'At-Tawbah 9:129'],
-  ['رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا', 'My Lord, have mercy on my parents as they raised me when I was small', 'Al-Isra 17:24'],
-  ['اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ', 'O Allah, let what is halal suffice me over what is haram, and make me rich by Your grace above all others', 'At-Tirmidhi'],
-  ['رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Our Lord, grant us from our spouses and children comfort for our eyes, and make us leaders of the righteous', 'Al-Furqan 25:74'],
-  ['رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ', 'Our Lord, accept this from us; You are the All-Hearing, the All-Knowing', 'Al-Baqarah 2:127'],
+  ['often', 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 'O Turner of hearts, keep my heart firm on Your religion. (The du‘a he said most often, as Umm Salamah reported.)', 'At-Tirmidhi'],
+  ['often', 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire. (Anas: the du‘a he made most often.)', 'Al-Bukhari & Muslim'],
+  ['often', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 'Glory and praise be to Allah; I seek Allah’s forgiveness and turn to Him. (He said it often, as ‘Aishah reported.)', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ', 'O Allah, I seek refuge in You from worry and grief, weakness and laziness, miserliness and cowardice, the burden of debt and being overpowered by men. (Anas heard him say it often.)', 'Al-Bukhari'],
+  ['often', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى', 'O Allah, I ask You for guidance, piety, chastity and contentment', 'Muslim'],
+  ['often', 'اللَّهُمَّ أَصْلِحْ لِي دِينِيَ الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي، وَاجْعَلِ الْحَيَاةَ زِيَادَةً لِي فِي كُلِّ خَيْرٍ، وَاجْعَلِ الْمَوْتَ رَاحَةً لِي مِنْ كُلِّ شَرٍّ', 'O Allah, set right my religion which protects my affairs, my world in which I live, and my Hereafter to which I return; make life an increase in every good for me, and death a rest from every evil', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ زَوَالِ نِعْمَتِكَ، وَتَحَوُّلِ عَافِيَتِكَ، وَفُجَاءَةِ نِقْمَتِكَ، وَجَمِيعِ سَخَطِكَ', 'O Allah, I seek refuge in You from the loss of Your blessings, the change of Your protection, Your sudden punishment and all Your anger', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عِلْمٍ لَا يَنْفَعُ، وَمِنْ قَلْبٍ لَا يَخْشَعُ، وَمِنْ نَفْسٍ لَا تَشْبَعُ، وَمِنْ دَعْوَةٍ لَا يُسْتَجَابُ لَهَا', 'O Allah, I seek refuge in You from knowledge that does not benefit, a heart that is not humble, a soul that is never satisfied and a du‘a that is not answered', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ', 'O Allah, I ask You for well-being in this world and the Hereafter', 'Abu Dawud & Ibn Majah'],
+  ['often', 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', 'O Allah, help me to remember You, thank You and worship You well. (He taught it to Mu‘adh, to say after every prayer.)', 'Abu Dawud'],
+  ['often', 'اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي', 'O Allah, guide me and keep me on the right path', 'Muslim'],
+  ['exam', 'رَبِّ اشْرَحْ لِي صَدْرِي (٢٥) وَيَسِّرْ لِي أَمْرِي (٢٦) وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي (٢٧) يَفْقَهُوا قَوْلِي (٢٨)', 'My Lord, open my chest, make my task easy, and untie the knot from my tongue so they understand my words', 'Taha 20:25–28'],
+  ['exam', 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا', 'O Allah, nothing is easy except what You make easy, and You make the difficult easy if You will', 'Ibn Hibban'],
+  ['exam', 'اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا', 'O Allah, benefit me with what You taught me, teach me what benefits me, and increase me in knowledge', 'At-Tirmidhi & Ibn Majah'],
+  ['exam', 'رَبِّ زِدْنِي عِلْمًا', 'My Lord, increase me in knowledge', 'Taha 20:114'],
+  ['exam', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا', 'O Allah, I ask You for beneficial knowledge, good provision and accepted deeds. (He said it after Fajr.)', 'Ibn Majah'],
+  ['exam', 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'In the name of Allah; I trust in Allah; there is no power nor strength except through Allah. (When leaving home.)', 'Abu Dawud & At-Tirmidhi'],
+  ['exam', 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', 'Allah is enough for us, and He is the best Disposer of affairs', 'Al ‘Imran 3:173'],
+  ['hard', 'لَا إِلَٰهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ', 'There is no god but Allah, the Mighty, the Forbearing; no god but Allah, Lord of the Mighty Throne; no god but Allah, Lord of the heavens, the earth and the Noble Throne. (His du‘a in distress.)', 'Al-Bukhari & Muslim'],
+  ['hard', 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ', 'O Ever-Living, O Sustainer, by Your mercy I seek help: set right all my affairs and do not leave me to myself for the blink of an eye', 'An-Nasa’i & Al-Hakim'],
+  ['hard', 'اللَّهُمَّ رَحْمَتَكَ أَرْجُو فَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لَا إِلَٰهَ إِلَّا أَنْتَ', 'O Allah, it is Your mercy I hope for, so do not leave me to myself for the blink of an eye, and set right all my affairs; there is no god but You', 'Abu Dawud'],
+  ['hard', 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ', 'There is no god but You, glory be to You; I have been of the wrongdoers. (The du‘a of Yunus.)', 'Al-Anbiya 21:87'],
+  ['hard', 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 'Allah is enough for me; there is no god but Him; in Him I trust, and He is Lord of the Mighty Throne', 'At-Tawbah 9:129'],
+  ['forgive', 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', 'Sayyid al-Istighfar, the best way to ask forgiveness: say it in the morning and evening', 'Al-Bukhari'],
+  ['forgive', 'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ', 'My Lord, forgive me and accept my repentance; You are the Accepter of repentance, the Merciful. (He was counted saying it 100 times in one sitting.)', 'Abu Dawud & At-Tirmidhi'],
+  ['forgive', 'اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ، وَارْحَمْنِي، إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ', 'O Allah, I have wronged myself greatly and none forgives sins but You, so forgive me and have mercy on me. (He taught it to Abu Bakr.)', 'Al-Bukhari & Muslim'],
+  ['forgive', 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', 'O Allah, You pardon and love to pardon, so pardon me', 'At-Tirmidhi'],
+  ['life', 'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ', 'O Allah, let what is halal suffice me over what is haram, and make me rich by Your grace above all others', 'At-Tirmidhi'],
+  ['life', 'رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا', 'My Lord, have mercy on my parents as they raised me when I was small', 'Al-Isra 17:24'],
+  ['life', 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Our Lord, grant us from our spouses and children comfort for our eyes, and make us leaders of the righteous', 'Al-Furqan 25:74'],
+  ['life', 'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ', 'My Lord, inspire me to be grateful for Your favour on me and my parents, and to do good that pleases You', 'An-Naml 27:19'],
+  ['life', 'رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ', 'Our Lord, accept this from us; You are the All-Hearing, the All-Knowing', 'Al-Baqarah 2:127'],
 ];
+let duaCat = 'often';
 const imPlaying = { id: null };
 function renderIman() {
   if (!$('v-iman')) return;
   const I = S.iman || {}, W = I.watched || {}, dates = Object.keys(I).filter(k => /^\d{4}-/.test(k)).sort(), rec = dates.length ? I[dates[dates.length - 1]] : null;
   $('im-date').textContent = rec ? (rec.date === today() ? 'Today' : fmt(rec.date)) : '';
-  $('im-note').textContent = rec && rec.note ? rec.note : (rec ? '' : 'Young Fishoo is choosing your first videos…');
-  const V = rec ? rec.videos || [] : [];
-  $('im-list').innerHTML = V.map(v => `<div class="imv ${W[v.id] ? 'seen' : ''}"><div class="th" data-imp="${esc(v.id)}" style="background-image:url(https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg)"><i>▶</i><span>${esc(v.len || '')}</span></div><div class="bd"><span class="sh">${v.sheikh === 'hosny' ? 'Mustafa Hosny' : 'Sheikh Al-Shaarawy'}</span><b dir="rtl">${esc(v.title)}</b>${v.why ? `<span class="why">${esc(v.why)}</span>` : ''}</div><div class="ft"><button type="button" data-imp="${esc(v.id)}">▶ Watch</button><button type="button" data-imw="${esc(v.id)}">${W[v.id] ? '✓ Watched' : 'Mark watched'}</button><a class="btn" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`).join('') || '<p class="mute">Tap a button below and Fishoo will pick videos now.</p>';
-  const all = dates.flatMap(d => I[d].videos || []), seen = Object.entries(W).sort((a, b) => String(b[1]).localeCompare(String(a[1])));
+  $('im-note').innerHTML = (rec && rec.topic ? `<span class="im-topic">موضوع اليوم: ${esc(rec.topic.ar)} · ${esc(rec.topic.en)}</span>` : '') + esc(rec && rec.note ? rec.note : (rec ? '' : 'Young Fishoo is choosing your first videos…'));
+  const V = rec ? rec.videos || [] : [], DV = rec ? rec.duaVideos || [] : [];
+  const card = v => `<div class="imv ${W[v.id] ? 'seen' : ''}"><div class="th" data-imp="${esc(v.id)}" style="background-image:url(https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg)"><i>▶</i><span>${esc(v.len || '')}</span></div><div class="bd"><span class="sh">${v.sheikh === 'hosny' ? 'Mustafa Hosny' : 'Sheikh Al-Shaarawy'}</span><b dir="rtl">${esc(v.title)}</b>${v.why ? `<span class="why">${esc(v.why)}</span>` : ''}</div><div class="ft"><button type="button" data-imp="${esc(v.id)}">▶ Watch</button><button type="button" data-imw="${esc(v.id)}">${W[v.id] ? '✓ Watched' : 'Mark watched'}</button><a class="btn" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`;
+  $('im-list').innerHTML = (V.map(card).join('') || '<p class="mute">Tap a button below and Fishoo will pick videos now.</p>') + (DV.length ? `<h3 class="bh" style="grid-column:1/-1;margin-top:10px">🤲 Du'a with Mustafa Hosny & Al-Shaarawy</h3>` + DV.map(card).join('') : '');
+  const all = dates.flatMap(d => [...(I[d].videos || []), ...(I[d].duaVideos || [])]), seen = Object.entries(W).sort((a, b) => String(b[1]).localeCompare(String(a[1])));
   $('im-wcount').textContent = seen.length ? seen.length + ' videos' : '';
   $('im-watched').innerHTML = seen.slice(0, 8).map(([id, d]) => { const v = all.find(x => x.id === id) || { title: id }; return `<div class="mydua"><span dir="rtl" style="font-size:15px">${esc(v.title)}</span><small class="mute">${esc(fmt(d))}</small></div>`; }).join('') || '<p class="mute" style="margin:0">Nothing yet. Watch one tonight 🤍</p>';
-  $('dua-list').innerHTML = DUAS.map(d => `<div class="dua"><p lang="ar" dir="rtl">${d[0]}</p><small>${esc(d[1])} · ${esc(d[2])}</small></div>`).join('');
+  const dc = DUA_CATS.find(c => c[0] === duaCat) || DUA_CATS[0];
+  $('dua-list').innerHTML = `<div class="btabs">${DUA_CATS.map(([k, ic, nm, c]) => `<button type="button" data-duac="${k}" class="${k === dc[0] ? 'on' : ''}" style="--bc:${c}">${ic} ${nm}</button>`).join('')}</div><div style="--bc:${dc[3]}">` + DUAS.filter(d => d[0] === dc[0]).map(d => `<div class="dua"><p lang="ar" dir="rtl">${d[1]}</p><small>${esc(d[2])} · <b>${esc(d[3])}</b></small></div>`).join('') + '</div>';
   const my = ((I.duas || {}).list || []);
   $('mydua-list').innerHTML = my.map((t, i) => `<div class="mydua"><span dir="auto">${esc(t)}</span><button class="ghost" data-mydx="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="mute" style="margin:0 0 6px">Write what you want to ask Allah for. Fishoo reminds you to say them in the last hour before Maghrib on Friday.</p>';
 }
 document.addEventListener('click', async e => {
   const p = e.target.closest('[data-imp]'); if (p) { const id = p.dataset.imp; imPlaying.id = id; const pl = $('im-player'); pl.classList.remove('hide'); pl.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; pl.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const w = e.target.closest('[data-imw]'); if (w) { const W = { ...((S.iman || {}).watched || {}) }; if (W[w.dataset.imw]) delete W[w.dataset.imw]; else { W[w.dataset.imw] = today(); dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' })); } put('iman', 'watched', W); return; }
+  const dcb = e.target.closest('[data-duac]'); if (dcb) { duaCat = dcb.dataset.duac; renderIman(); return; }
   const x = e.target.closest('[data-mydx]'); if (x) { const L = [...(((S.iman || {}).duas || {}).list || [])]; L.splice(+x.dataset.mydx, 1); put('iman', 'duas', { list: L }); return; }
   const m = e.target.closest('[data-imm]'); if (m) {
     if (!user) return; m.disabled = true; $('im-msg').textContent = 'Fishoo is searching…';
@@ -819,17 +862,17 @@ setInterval(() => { try { renderFriday(); } catch (e) { } }, 60000);
 
 /* ================= study sheet: explain · plan · quiz any research item ================= */
 let curBrief = null, bsItem = null, bsMode = 'explain', bsBusy = {};
-const KIND = { ai: 'article', courses: 'course', temsah: 'idea', papers: 'paper', videos: 'video' };
+const KIND = { projects: 'project idea', ai: 'article', courses: 'course', temsah: 'idea', papers: 'paper', videos: 'video' };
 const hashId = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return 'st' + (h >>> 0).toString(36); };
 function bsFrom(key) {
   const [sec, i] = key.split(':'), x = ((curBrief || {})[sec] || [])[+i]; if (!x) return null;
   const title = x.title || x.name;
-  const extra = sec === 'temsah' ? [x.what, x.how && 'How: ' + x.how, x.payoff && 'Payoff: ' + x.payoff].filter(Boolean).join(' ') : sec === 'ai' ? (x.action ? 'Suggested action: ' + x.action : '') : sec === 'courses' ? [x.provider, x.level, x.cost].filter(Boolean).join(', ') : sec === 'papers' ? [x.where, x.year].filter(Boolean).join(', ') : x.channel || '';
+  const extra = sec === 'projects' ? [x.what, (x.steps || []).join('; '), x.for].filter(Boolean).join(' ') : sec === 'temsah' ? [x.what, x.how && 'How: ' + x.how, x.payoff && 'Payoff: ' + x.payoff].filter(Boolean).join(' ') : sec === 'ai' ? (x.action ? 'Suggested action: ' + x.action : '') : sec === 'courses' ? [x.provider, x.level, x.cost].filter(Boolean).join(', ') : sec === 'papers' ? [x.where, x.year].filter(Boolean).join(', ') : x.channel || '';
   return { id: hashId(sec + '|' + title), kind: KIND[sec], sec, title, link: x.link || '', why: x.why || '', extra, cost: x.cost || '' };
 }
 function bsOpen(it) {
   bsItem = it; $('bs').classList.remove('hide'); document.body.style.overflow = 'hidden';
-  $('bs-kind').textContent = { article: 'AI news', course: 'Course', idea: 'Idea for El Temsah', paper: 'Research paper', video: 'Video' }[it.kind] || '';
+  $('bs-kind').textContent = { 'project idea': 'Build with AI', article: 'AI news', course: 'Course', idea: 'Idea for El Temsah', paper: 'Research paper', video: 'Video' }[it.kind] || '';
   $('bs-title').textContent = it.title;
   $('bs-open').classList.toggle('hide', !it.link); if (it.link) { $('bs-open').href = it.link; $('bs-open').textContent = it.kind === 'video' ? 'Watch on YouTube ↗' : it.kind === 'course' ? 'Open course ↗' : it.kind === 'paper' ? 'Read the paper ↗' : 'Open original ↗'; }
   $('bs-wish').classList.toggle('hide', it.kind !== 'course');
@@ -918,7 +961,7 @@ function uFormHtml(k) {
     <input id="uf-notes" placeholder="What to bring / prepare" class="full">`;
   return `<input id="uf-mod" list="u-mods" placeholder="Module" required>${mods}<input id="uf-topic" placeholder="${k === 'due' ? 'What? (Coursework 2, Final exam…)' : 'Topic (e.g. Week 3: turbulence models)'}" required>
     ${k === 'due' ? `<select id="uf-dtype"><option>Coursework</option><option>Exam</option><option>Quiz</option><option>Presentation</option></select>` : `<input id="uf-mins" type="number" min="5" step="5" placeholder="Minutes needed">`}
-    <label>${k === 'due' ? 'Due date' : 'Study by'}<input id="uf-due" type="date"></label>`;
+    <label>${k === 'due' ? 'Due date' : 'Study by'}<input id="uf-due" type="date"></label>${k === 'due' ? `<label>Exam time (optional)<input id="uf-time" type="time"></label><p class="mute full" style="margin:0;font-size:12px">For exams I send you du'as the night before, the morning of the exam and 30 minutes before it.</p>` : ''}`;
 }
 function uSetKind(k) { uKind = k; document.querySelectorAll('#u-kind button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('u-form').innerHTML = uFormHtml(k); }
 $('u-kind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) uSetKind(b.dataset.k); });
@@ -927,7 +970,7 @@ $('u-add').addEventListener('submit', e => {
   e.preventDefault(); const v = id => ($(id) || {}).value || '';
   if (uKind === 'class') put('uni', uid(), { kind: 'class', module: v('uf-mod').trim(), type: v('uf-type'), day: +v('uf-day'), start: v('uf-start'), end: v('uf-end'), room: v('uf-room').trim(), who: v('uf-who').trim() });
   else if (uKind === 'meet') put('uni', uid(), { kind: 'meet', title: v('uf-title').trim(), date: v('uf-date'), time: v('uf-time'), place: v('uf-place').trim(), with: v('uf-with').trim(), notes: v('uf-notes').trim(), done: false });
-  else put('uni', uid(), { kind: 'study', module: v('uf-mod').trim(), topic: v('uf-topic').trim(), type: uKind === 'due' ? v('uf-dtype') : 'Study', mins: +v('uf-mins') || 0, due: v('uf-due'), done: false });
+  else put('uni', uid(), { kind: 'study', module: v('uf-mod').trim(), topic: v('uf-topic').trim(), type: uKind === 'due' ? v('uf-dtype') : 'Study', mins: +v('uf-mins') || 0, due: v('uf-due'), time: v('uf-time'), done: false });
   uSetKind(uKind);
 });
 $('u-hol-t').onclick = () => $('u-holf').classList.toggle('hide');
@@ -968,7 +1011,7 @@ function renderUni() {
   const recent = ST.filter(x => x.done && x.doneAt && daysTo(x.doneAt) >= -7);
   $('u-scount').textContent = open.length ? `${open.length} open` : '';
   const mods = [...new Set([...open, ...recent].map(x => x.module || 'Other'))].sort();
-  $('u-study').innerHTML = mods.map(m => `<div class="umod">${esc(m)}</div>` + [...open, ...recent].filter(x => (x.module || 'Other') === m).sort((a, b) => (a.done - b.done) || String(a.due || '9999').localeCompare(String(b.due || '9999'))).map(x => { const n = x.due ? daysTo(x.due) : null; const badge = x.due ? `<span class="ubadge ${!x.done && n < 0 ? 'hot' : !x.done && n <= 3 ? 'hot' : ''}">${n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : fmt(x.due)}</span>` : ''; return `<div class="ust ${x.done ? 'done' : ''}"><input type="checkbox" data-ud="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Done"><div class="tt">${esc(x.topic)}${x.mins ? ` <span class="mute" style="font-size:12px">· ${x.mins} min</span>` : ''}</div>${x.type && x.type !== 'Study' ? `<span class="ubadge ex">${esc(x.type)}</span>` : ''}${badge}<button class="ghost" data-ux="${esc(x.id)}" aria-label="Delete">✕</button></div>`; }).join('')).join('') || '<p class="mute" style="margin:0">Add topics you need to study, coursework and exams. Overdue and soon-due items turn red.</p>';
+  $('u-study').innerHTML = mods.map(m => `<div class="umod">${esc(m)}</div>` + [...open, ...recent].filter(x => (x.module || 'Other') === m).sort((a, b) => (a.done - b.done) || String(a.due || '9999').localeCompare(String(b.due || '9999'))).map(x => { const n = x.due ? daysTo(x.due) : null; const badge = x.due ? `<span class="ubadge ${!x.done && n < 0 ? 'hot' : !x.done && n <= 3 ? 'hot' : ''}">${n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : fmt(x.due)}${x.time ? ' · ' + t12(x.time) : ''}</span>` : ''; return `<div class="ust ${x.done ? 'done' : ''}"><input type="checkbox" data-ud="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Done"><div class="tt">${esc(x.topic)}${x.mins ? ` <span class="mute" style="font-size:12px">· ${x.mins} min</span>` : ''}</div>${x.type && x.type !== 'Study' ? `<span class="ubadge ex">${esc(x.type)}</span>` : ''}${badge}<button class="ghost" data-ux="${esc(x.id)}" aria-label="Delete">✕</button></div>`; }).join('')).join('') || '<p class="mute" style="margin:0">Add topics you need to study, coursework and exams. Overdue and soon-due items turn red.</p>';
   $('u-hol').innerHTML = uHols().map((h, i) => `<div class="row" style="justify-content:space-between"><span>${esc(h.name)}: ${esc(fmt(h.from))} → ${esc(fmt(h.to))}</span><button class="ghost" data-uhx="${i}" aria-label="Remove">✕</button></div>`).join('') || '<span class="mute">No holidays added.</span>';
   // Today card
   const card = $('uni-card'); if (card) {

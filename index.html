@@ -78,6 +78,36 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   #np-strip{display:none}
 }
 </style>
+<style>
+/* colourful research tabs, du'a tabs, money */
+.btabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 0 4px;scrollbar-width:none}.btabs::-webkit-scrollbar{display:none}
+.btabs button{flex:none;min-height:36px;border-radius:999px;padding:0 13px;font-size:13px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--bc) 45%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 9%,var(--panel))}
+.btabs button.on{background:var(--bc);color:#fff;border-color:var(--bc);box-shadow:0 4px 14px color-mix(in srgb,var(--bc) 35%,transparent)}
+.btabs button i{font-style:normal;font-size:11px;opacity:.8;margin-left:2px}
+.bsec .bh{color:var(--bc)}
+.bsec .bitem{border:0;border-left:4px solid var(--bc);background:color-mix(in srgb,var(--bc) 8%,var(--panel));border-radius:12px}
+.bsec .bitem:hover{background:color-mix(in srgb,var(--bc) 14%,var(--panel))}.bsec .bitem em{color:var(--bc);font-weight:600}
+.bsec .bitem .tap{font-size:11px;color:color-mix(in srgb,var(--bc) 70%,var(--mute))}
+.bprompt{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.bprompt button,.bprompt a{min-height:32px;font-size:12px;border-radius:10px;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none;border:1px solid color-mix(in srgb,var(--bc) 40%,transparent);color:var(--bc);background:var(--panel)}
+#dua-list .dua p{color:color-mix(in srgb,var(--bc) 55%,var(--ink))}#dua-list .dua b{color:var(--bc);font-weight:600}
+.im-topic{display:inline-block;font-family:Inter,sans-serif;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(90deg,#0f9d8f,#2563eb);border-radius:999px;padding:3px 12px;margin:0 0 8px 0}
+.im-topic+br{display:none}
+#v-money .kpis .panel{border:0;color:#fff}
+#v-money .kpis .panel .mute{color:rgba(255,255,255,.85)}
+#v-money .kpis .panel:nth-child(1){background:linear-gradient(135deg,#f97316,#fb923c)}
+#v-money .kpis .panel:nth-child(2){background:linear-gradient(135deg,#7c3aed,#a855f7)}
+#v-money .kpis .panel:nth-child(3){background:linear-gradient(135deg,#0e9f6e,#34d399)}
+#v-money .kpis .panel:nth-child(4){background:linear-gradient(135deg,#2563eb,#38bdf8)}
+#v-money .wal .w{border:0;color:#fff;background:linear-gradient(135deg,var(--wc),color-mix(in srgb,var(--wc) 62%,#000));box-shadow:0 6px 18px color-mix(in srgb,var(--wc) 30%,transparent)}
+#v-money .wal .w small{color:rgba(255,255,255,.85)}#v-money .wal .w .neg{color:#fecaca}#v-money .wal .w .x{color:rgba(255,255,255,.8)}
+#v-money .wal .w.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--wc)}
+#v-money #m-cats button{border-color:color-mix(in srgb,var(--cc) 40%,transparent);color:var(--cc);background:color-mix(in srgb,var(--cc) 8%,var(--panel));font-weight:500}
+#v-money #m-cats button.on{background:var(--cc);color:#fff;border-color:var(--cc)}
+.ctag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,transparent);border-radius:999px;padding:2px 9px}
+#v-money form#m-add{border-top:4px solid #f97316}#v-money .calc{border-top:4px solid #7c3aed;background:linear-gradient(180deg,color-mix(in srgb,#7c3aed 7%,var(--panel)),var(--panel))}
+#v-money .calc .res{border-radius:12px}
+#v-money .panel h2{display:flex;align-items:center;gap:8px}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -646,7 +676,7 @@ body.mp-on .view{padding-bottom:84px}
 <section class="view hide" id="v-iman">
   <div class="panel im-head">
     <div class="sec"><h2>🤍 Videos for your iman</h2><span class="mute" id="im-date"></span></div>
-    <p class="im-note" id="im-note" dir="auto"></p>
+    <div class="im-note" id="im-note" dir="auto"></div>
     <div id="im-player" class="hide"></div>
     <div class="im-grid" id="im-list"></div>
     <div class="row" style="margin-top:12px;gap:8px"><button type="button" data-imm="hosny">+ More from Mustafa Hosny</button><button type="button" data-imm="shaarawy">+ More from Al-Shaarawy</button><span class="mute" id="im-msg" style="font-size:12px"></span></div>
@@ -990,11 +1020,11 @@ body.mp-on .view{padding-bottom:84px}
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="fish3d.js?v=25"></script>
+<script type="module" src="fish3d.js?v=26"></script>
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=17" defer></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 <script src="tasbeeh.js?v=2"></script>
 </body>
 </html>
