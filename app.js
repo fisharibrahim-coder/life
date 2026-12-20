@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -195,7 +195,7 @@ function renderCountdowns() {
 }
 function taskRow([id, t]) {
   const p = S.projects[t.project], od = t.date < today() && !t.done;
-  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b>${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="--col:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
+  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b dir="auto">${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="--col:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
 }
 function renderTasks() {
   const T = Object.entries(S.tasks), td = today(), wk = addDays(td, 7);
@@ -440,7 +440,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
