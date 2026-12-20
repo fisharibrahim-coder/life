@@ -4,7 +4,7 @@
 (function(){
 const SB_URL="https://pmmfgycssyrlgqkfyqns.supabase.co";
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtbWZneWNzc3lybGdxa2Z5cW5zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzA5MjgsImV4cCI6MjExMzIwNjkyOH0.sswCFxwZg16FYcH5JxQt8KcMhALRO7co0uoHj7R5knI";
-const CK="dorra-family",CACHE="dorra-cloud-cache",PEND="dorra-cloud-pending";
+const CK="dorra-family",CACHE="dorra-cloud-cache",PEND="dorra-cloud-pending",CUR="dorra-cloud-cursor";
 const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
 function rpc(fn,body){
@@ -31,12 +31,24 @@ function open(){
     catch(e){if(e.badCode)window.dispatchEvent(new Event("dorra-badcode"))}
     finally{flushing=false}
   }
-  async function refresh(){
-    try{const rows=await rpc("dorra_all",{code});const next=new Map();
-      for(const r of rows)next.set(r.path,r.data);
-      for(const p of Object.keys(pend))next.set(p,store.get(p));
-      store=next;fromCache=false;save();notify();flush();window.dispatchEvent(new Event("dorra-synced"));
+  let cursor=ls.get(CUR,null),busy=false;
+  async function refresh(full){
+    if(busy)return;busy=true;
+    try{
+      if(full||!cursor){
+        const rows=await rpc("dorra_all",{code});const next=new Map();
+        for(const r of rows){if(!(r.data&&r.data._deleted))next.set(r.path,r.data);if(!cursor||r.updated_at>cursor)cursor=r.updated_at}
+        for(const p of Object.keys(pend))next.set(p,store.get(p));
+        store=next;
+      }else{
+        /* only what changed since the last check: keeps downloads tiny */
+        const rows=await rpc("dorra_since",{code,since:cursor});
+        for(const r of rows){if(!pend[r.path]){if(r.data&&r.data._deleted)store.delete(r.path);else store.set(r.path,r.data)}if(r.updated_at>cursor)cursor=r.updated_at}
+      }
+      if(cursor)ls.set(CUR,cursor);
+      const changed=fromCache||true;fromCache=false;save();notify();flush();window.dispatchEvent(new Event("dorra-synced"));
     }catch(e){if(e.badCode)window.dispatchEvent(new Event("dorra-badcode"))}
+    finally{busy=false}
   }
   function put(p,d){store.set(p,d);pend[p]=1;save();notify();flush();return Promise.resolve()}
   function sub(kind,path,next,err){const s={kind,path,next,err};subs.push(s);setTimeout(()=>next(kind==="doc"?docSnap(path):colSnap(path)),0);return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}}
@@ -51,7 +63,7 @@ function open(){
     onSnapshot:(n,e)=>sub("col",path,n,e),get:async()=>colSnap(path),
     where(){return this},orderBy(){return this},limit(){return this},
     add:async d=>{const r=ref(path+"/x"+Date.now().toString(36));await r.set(d);return r}}}
-  refresh();
+  refresh(true);
   setInterval(()=>{if(!document.hidden)refresh()},20000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
   addEventListener("online",refresh);
@@ -59,6 +71,6 @@ function open(){
 }
 window.DorraCloud={open,check,
   setCode:c=>ls.set(CK,c),getCode:()=>ls.get(CK,null),
-  forget:()=>{ls.del(CK);ls.del(CACHE);ls.del(PEND)},
+  forget:()=>{ls.del(CK);ls.del(CACHE);ls.del(PEND);ls.del(CUR)},
   skip:()=>ls.set("dorra-local-only","1"),skipped:()=>ls.get("dorra-local-only",null)==="1"};
 })();

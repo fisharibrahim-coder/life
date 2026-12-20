@@ -1084,10 +1084,25 @@ function renderMum(){
   <h3>Most game stars per day</h3>
   <input id="capIn" type="number" min="0" max="50" value="${+draft.gameCap||0}" style="max-width:120px" aria-label="Most game stars per day">
   <div class="row" style="justify-content:flex-start;margin-top:20px"><button class="btn" id="saveSet">Save changes</button><button class="btn alt" id="resetSet">Cancel</button></div>
+  <h3>Backup</h3>
+  <p class="note">Save all of Dorra's stars, jobs, rewards, her character and castle progress as a file. Keep it somewhere safe (Google Drive, WhatsApp to yourself).</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn" id="bkSave">⬇️ Download backup</button><label class="btn alt" style="display:inline-flex;align-items:center;cursor:pointer">⬆️ Restore backup<input type="file" id="bkIn" accept=".json,application/json" style="display:none"></label></div>
+  <p class="note" id="bkMsg"></p>
   ${window.DorraCloud?`<h3>Family sync</h3><p class="note">${DorraCloud.getCode()?"This phone is connected to the family code. Stars and progress are saved online.":"This phone is not connected. Stars are saved on this phone only."}</p><div class="row" style="justify-content:flex-start">${DorraCloud.getCode()?`<button class="btn alt" id="famOff">Disconnect this phone</button>`:`<button class="btn" id="famOn">Enter family code</button>`}</div>`:""}`;
 }
 $("mum").addEventListener("input",e=>{const f=e.target.dataset.f;if(f&&draft){const[a,i,k]=f.split(".");draft[a][+i][k]=(k==="stars"||k==="cost")?Math.max(1,+e.target.value||1):e.target.value}if(e.target.id==="capIn"&&draft)draft.gameCap=Math.max(0,+e.target.value||0)});
-$("mum").addEventListener("change",e=>{const f=e.target.dataset.f;if(f&&draft&&e.target.tagName==="SELECT"){const[a,i,k]=f.split(".");draft[a][+i][k]=e.target.value}});
+$("mum").addEventListener("change",async e=>{
+  if(e.target.id==="bkIn"&&e.target.files[0]){
+    try{const d=JSON.parse(await e.target.files[0].text());if(d.app!=="dorra-princess-world")throw 0;
+      if(d.settings)writeSettings(d.settings);
+      if(d.princess)savePrincess(d.princess);
+      if(d.progress)saveProgress(d.progress);
+      for(const k in (d.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)){S.days[k]=d.days[k];if(mode==="db")queue(()=>db.collection("days").doc(k).set({...d.days[k]}))}
+      for(const k in (d.redeems||{}))if(/^[A-Za-z0-9_-]+$/.test(k)){S.redeems[k]=d.redeems[k];if(mode==="db")queue(()=>db.collection("redeems").doc(k).set({...d.redeems[k]}))}
+      saveLocal();render();$("bkMsg").textContent="Backup restored ✓"}
+    catch(_){$("bkMsg").textContent="That file is not a Dorra backup."}
+    e.target.value="";return}
+const f=e.target.dataset.f;if(f&&draft&&e.target.tagName==="SELECT"){const[a,i,k]=f.split(".");draft[a][+i][k]=e.target.value}});
 $("mum").addEventListener("click",e=>{
   const el=e.target.closest("button");if(!el)return;
   if(el.dataset.ok){writeRedeem(el.dataset.ok,{status:"ok",decided:Date.now()});toast("Approved ✓")}
@@ -1098,6 +1113,11 @@ $("mum").addEventListener("click",e=>{
   else if(el.id==="addR"){draft.rewards.push({id:"r"+Date.now().toString(36),icon:"🎁",en:"Surprise",cost:10});renderMum()}
   else if(el.id==="saveSet"){const clean=JSON.parse(JSON.stringify(draft));writeSettings(clean);draft=null;toast("Saved ✓")}
   else if(el.id==="resetSet"){draft=null;renderMum()}
+  else if(el.id==="bkSave"){
+    const data={app:"dorra-princess-world",version:1,saved:new Date().toISOString(),settings:S.settings,days:S.days,redeems:S.redeems,princess:S.princess,progress:S.progress};
+    const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download=`Dorra backup ${dk()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    $("bkMsg").textContent="Backup saved ✓"}
   else if(el.id==="famOn"){showSetup()}
   else if(el.id==="famOff"){DorraCloud.forget();DorraCloud.skip();location.reload()}
 });
