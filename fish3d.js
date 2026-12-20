@@ -15,7 +15,7 @@ const std = (c, r = .5, m = 0, extra = {}) => new THREE.MeshStandardMaterial({ c
 const glossy = (c, extra = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .28, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, ...extra });
 const glow = (c, i = 2.2) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: .4 });
 function mesh(g, m, x = 0, y = 0, z = 0, parent) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (parent || scene).add(o); return o; }
-function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 /* ---------- textures ---------- */
 const woodTex = (base, dark, planks) => canvasTex(1024, 1024, (g, w, h) => {
@@ -141,7 +141,7 @@ function buildRoom() {
   // lights
   scene.add(new THREE.HemisphereLight(night ? '#8090c0' : '#fff6e8', night ? '#1a1410' : '#8a6a50', night ? .45 : .9));
   const sun = new THREE.DirectionalLight(night ? '#9fb3ff' : hr > 15.5 ? '#ffc890' : '#fff3df', night ? .55 : 2.2);
-  sun.position.set(1.6, 2.8, 1.8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -2; sun.shadow.camera.right = 2; sun.shadow.camera.top = 2.5; sun.shadow.camera.bottom = -1; sun.shadow.bias = -.0004; sun.shadow.radius = 4; scene.add(sun);
+  sun.position.set(1.6, 2.8, 1.8); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.camera.left = -2; sun.shadow.camera.right = 2; sun.shadow.camera.top = 2.5; sun.shadow.camera.bottom = -1; sun.shadow.bias = -.0004; sun.shadow.radius = 4; scene.add(sun);
   const fill = new THREE.PointLight('#9fb6ff', night ? 1.2 : .6, 4); fill.position.set(-1.2, 1.8, 1.2); scene.add(fill);
 }
 
@@ -162,22 +162,21 @@ function buildFishoo() {
   // neck + head
   mesh(new THREE.CylinderGeometry(.045, .045, .03, 24), SKIN, 0, 1.195, 0, body);
   const head = new THREE.Group(); head.position.set(0, 1.31, 0); body.add(head); F.head = head;
-  mesh(new THREE.CylinderGeometry(.12, .12, .19, 48), SKIN, 0, 0, 0, head);
-  mesh(new THREE.SphereGeometry(.12, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), SKIN, 0, .095, 0, head).scale.y = .18;
-  mesh(new THREE.SphereGeometry(.12, 48, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), SKIN, 0, -.095, 0, head).scale.y = .18;
-  // printed face
-  const R = .1205;
-  const onFace = (o, x, y) => { const a = Math.asin(x / R); o.position.set(x, y, Math.cos(a) * R); o.rotation.y = a; return o; };
-  F.eyes = [-.042, .042].map(x => { const e = onFace(mesh(new THREE.CircleGeometry(.014, 24), INK, 0, 0, 0, head), x, .025); e.scale.y = 1.25; e.userData.x = x; e.castShadow = false; return e; });
-  F.shine = [-.038, .046].map(x => { const s = onFace(mesh(new THREE.CircleGeometry(.0045, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, 0, 0, head), x, .031); s.position.z += .0008; s.userData.x = x; return s; });
-  F.brows = [-.045, .045].map(x => { const b = onFace(mesh(new THREE.BoxGeometry(.034, .007, .002), INK, 0, 0, 0, head), x, .058); b.rotation.z = x < 0 ? .12 : -.12; b.userData.z = b.rotation.z; return b; });
-  F.cheeks = [];
-  // moustache, smile, open mouth, beard
-  const mu = onFace(mesh(new THREE.CapsuleGeometry(.011, .07, 6, 16), BEARD, 0, 0, 0, head), 0, -.022); mu.rotation.z = Math.PI / 2; mu.scale.z = .5;
-  F.smile = onFace(mesh(new THREE.TorusGeometry(.026, .0035, 8, 32, Math.PI), INK, 0, 0, 0, head), 0, -.032); F.smile.rotation.z = Math.PI; F.smile.castShadow = false;
-  const mouth = onFace(mesh(new THREE.CircleGeometry(.017, 24), new THREE.MeshBasicMaterial({ color: '#5a1418' }), 0, 0, 0, head), 0, -.046); mouth.position.z += .002; mouth.visible = false; F.bars = [mouth];
-  const beard = mesh(new THREE.CylinderGeometry(.128, .118, .085, 48, 1, true, -Math.PI * .62, Math.PI * 1.24), BEARD, 0, -.058, 0, head); beard.material = BEARD.clone(); beard.material.side = THREE.DoubleSide;
-  const chin = mesh(new THREE.SphereGeometry(.07, 32, 16), BEARD, 0, -.11, .07, head); chin.scale.set(1.25, .85, .7);
+  mesh(new THREE.CylinderGeometry(.12, .12, .19, 128), SKIN, 0, 0, 0, head);
+  mesh(new THREE.SphereGeometry(.12, 128, 24, 0, Math.PI * 2, 0, Math.PI / 2), SKIN, 0, .095, 0, head).scale.y = .18;
+  mesh(new THREE.SphereGeometry(.12, 128, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), SKIN, 0, -.095, 0, head).scale.y = .18;
+  // printed face (redrawn when he blinks, talks or changes mood) – crisp like a real printed toy face
+  const fc = document.createElement('canvas'); fc.width = 2048; fc.height = 1024; F.fctx = fc.getContext('2d');
+  F.ftex = new THREE.CanvasTexture(fc); F.ftex.colorSpace = THREE.SRGBColorSpace; F.ftex.anisotropy = 16;
+  const face = mesh(new THREE.CylinderGeometry(.1208, .1208, .17, 128, 1, true, -Math.PI * .45, Math.PI * .9), new THREE.MeshPhysicalMaterial({ map: F.ftex, transparent: true, roughness: .32, clearcoat: .7, clearcoatRoughness: .18 }), 0, 0, 0, head);
+  face.castShadow = false; F.faceKey = '';
+  F.eyes = []; F.shine = []; F.brows = null; F.cheeks = [];
+  F.smile = new THREE.Object3D(); F.bars = [new THREE.Object3D()];
+  // moustache (two curved strands) and a sculpted beard that wraps the jaw
+  // (moustache is part of the printed face)
+  const beard = mesh(new THREE.SphereGeometry(.128, 96, 48, Math.PI / 2 - 1.95, 3.9, Math.PI * .56, Math.PI * .4), BEARD, 0, -.018, .004, head);
+  beard.scale.set(1.02, 1.35, 1.03); beard.material = BEARD.clone(); beard.material.side = THREE.DoubleSide;
+  const tuft = mesh(new THREE.SphereGeometry(.06, 48, 24), BEARD, 0, -.135, .07, head); tuft.scale.set(1.05, .9, .62);
   // Azhari imama: red cap wrapped in white cloth
   mesh(new THREE.CylinderGeometry(.108, .118, .11, 48), RED, 0, .16, 0, head);
   mesh(new THREE.CylinderGeometry(.103, .108, .012, 48), RED, 0, .218, 0, head);
@@ -207,6 +206,56 @@ function buildFishoo() {
   F.dots = [0, 1, 2].map(i => { const d = mesh(new THREE.SphereGeometry(.014, 16, 12), glow('#8e74ff', 2.4), 0, 0, 0, head); d.visible = false; return d; });
 }
 
+function drawFace(open, mood, mouth) {
+  const key = `${open.toFixed(1)}|${mood}|${mouth}`; if (key === F.faceKey) return; F.faceKey = key;
+  const g = F.fctx, W = 2048, H = 1024; g.clearRect(0, 0, W, H);
+  const cx = W / 2, ey = H * .33, ink = '#141414';
+  g.fillStyle = ink; g.strokeStyle = ink; g.lineCap = 'round'; g.lineJoin = 'round';
+  // thick eyebrows
+  for (const s of [-1, 1]) {
+    const lift = mood === 'think' ? (s > 0 ? -80 : -20) : mood === 'happy' || mood === 'listen' ? -40 : 0;
+    g.save(); g.translate(cx + s * 250, ey - 175 + lift); g.rotate(s * (mood === 'think' && s > 0 ? -.22 : .1));
+    g.beginPath(); g.ellipse(0, 0, 120, 30, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  // eyes: black ovals with a white glint, or happy arcs
+  for (const s of [-1, 1]) {
+    const x = cx + s * 240 + (mood === 'think' ? 20 : 0), y = ey + (mood === 'think' ? -20 : 0);
+    if (mood === 'happy') { g.lineWidth = 40; g.beginPath(); g.arc(x, y + 45, 72, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); continue; }
+    const ry = Math.max(8, 86 * open * (mood === 'listen' ? 1.12 : 1));
+    g.beginPath(); g.ellipse(x, y, 64 * (mood === 'listen' ? 1.1 : 1), ry, 0, 0, Math.PI * 2); g.fill();
+    if (open > .5) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + 20, y - 30, 19, 23, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = ink; }
+  }
+  // moustache: two soft curls
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, H * .555); g.bezierCurveTo(cx + s * 120, H * .5, cx + s * 260, H * .55, cx + s * 300, H * .64); g.bezierCurveTo(cx + s * 230, H * .615, cx + s * 120, H * .62, cx, H * .6); g.fill(); }
+  // mouth just under it, above the beard
+  const my = H * .70;
+  if (mouth > 0) { g.fillStyle = '#5b1419'; g.beginPath(); g.ellipse(cx, my, 80 + mouth * 10, 16 + mouth * 20, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 16; g.stroke(); g.fillStyle = '#fff'; g.fillRect(cx - 50, my - 18 - mouth * 12, 100, 13); }
+  else { g.lineWidth = 26; g.beginPath(); g.arc(cx, my - 90, mood === 'happy' ? 140 : 115, Math.PI * .27, Math.PI * .73); g.stroke(); }
+  F.ftex.needsUpdate = true;
+}
+/* what he says when you open his office or tap him: Egyptian Arabic, a light joke, and always الحمد لله */
+const LINES = [
+  'صباح الفل يا ابراهيم! قول الحمد لله إنك صحيت وأنا لسه بشحن 😄',
+  'أنا شيخ ليجو… لو وقعت مني حتة بركّبها تاني. قول الحمد لله على الصحة 🤍',
+  'الواد اللي بيأجل الشغل لبكرة… بكرة بيأجله لبعده 😅 يلا نخلص النهارده، والحمد لله',
+  'قولي الحمد لله ٣ مرات وأنا أعملك أحلى خطة لليوم 💪',
+  'المهندس الشاطر بيحسب كل حاجة… حتى عدد مرات «الحمد لله» النهارده 😄',
+  'عارف إيه الفرق بيني وبينك؟ أنا مبنامش، بس إنت لازم تنام بدري 😴 الحمد لله على النعمة',
+  'شاي بالنعناع ولا قهوة؟ أنا بشرب كهربا ⚡ الحمد لله على كل حال',
+  'لو المذاكرة كانت فول وطعمية كنت خلصتها في دقيقتين 😂 الحمد لله، يلا نذاكر',
+  'يا باشمهندس، الروبوت بتاعك TIKAH هيغير مني لما يشوفني 😎 قول الحمد لله',
+  'متنساش: «الحمد لله» بتملا الميزان 🤍',
+  'الدنيا زحمة بره؟ أهو أنا قاعد في المكتب مستريح… الحمد لله على المكيف 😄',
+  'أنا مش بنسى أي حاجة… غير مكان النضارة بتاعتي 🤓 قول الحمد لله',
+];
+let lineI = Math.floor(Math.random() * LINES.length), bubbleT = 0;
+function say(text, ms = 5500) {
+  const b = document.getElementById('fish-bubble'); if (!b) return;
+  b.textContent = text; b.classList.add('on'); clearTimeout(bubbleT);
+  setState('talk'); setTimeout(() => { if (state === 'talk') setState('idle'); }, Math.min(4000, 900 + text.length * 40));
+  bubbleT = setTimeout(() => b.classList.remove('on'), ms);
+}
+function nextLine() { lineI = (lineI + 1) % LINES.length; return LINES[lineI]; }
 /* ---------- animation ---------- */
 function setState(s) { state = s; stateT = 0; if (s === 'happy') waveT = 0; }
 function frame() {
@@ -228,13 +277,8 @@ function frame() {
   blinkAt -= dt; let open = 1;
   if (blinkAt < 0) { const k = -blinkAt / .14; open = k < .5 ? 1 - k * 2 : (k - .5) * 2; if (k >= 1) blinkAt = 2.5 + Math.random() * 3.5; }
   const big = state === 'listen' ? 1.25 : state === 'happy' ? .55 : 1;
-  F.eyes.forEach(e => { e.scale.y = Math.max(.08, open) * 1.25 * (state === 'happy' ? .45 : state === 'listen' ? 1.15 : 1); e.scale.x = state === 'listen' ? 1.15 : 1; e.position.y = .025 + look.y * .006 + (state === 'think' ? .006 : 0); });
-  F.shine.forEach(s => { s.visible = open > .5 && state !== 'happy'; s.position.y = .031 + (state === 'think' ? .006 : 0); });
-  if (F.brows) F.brows.forEach((b, i) => { const up = state === 'think' ? (i ? .016 : .004) : state === 'happy' || state === 'listen' ? .008 : 0; b.position.y = .058 + up; b.rotation.z = b.userData.z * (state === 'think' && i ? -1 : 1); });
-  // mouth
   const talking = state === 'talk';
-  F.smile.visible = !talking; F.bars.forEach((b, i) => { b.visible = talking; mouthLvl += ((talking ? .4 + Math.random() * .9 : 0) - mouthLvl) * .3; b.scale.y = talking ? .25 + Math.abs(Math.sin(t * 13 + i * 1.7)) * (.5 + Math.random() * .7) : 1; b.scale.x = talking ? .9 + Math.sin(t * 7) * .15 : 1; });
-  F.smile.scale.set(state === 'happy' ? 1.3 : 1, state === 'happy' ? 1.4 : 1, 1);
+  drawFace(Math.round(Math.max(.08, open) * 5) / 5, state === 'talk' ? 'idle' : state, talking ? 1 + Math.floor(Math.abs(Math.sin(t * 11)) * 2.99) : 0);
   // antenna, ears, chest
   const busy = state === 'think' ? 4 : 1.2;
   F.heart.material.emissiveIntensity = .6 + Math.sin(t * 2.4) * .3;
@@ -250,7 +294,7 @@ function frame() {
   // steam, clock, camera parallax
   if (F.steam) F.steam.forEach(s => { s.userData.p = (s.userData.p + dt * .25) % 1; const p = s.userData.p; s.position.set(Math.sin(p * 9 + t) * .012, .12 + p * .22, 0); s.scale.setScalar(.6 + p * 1.6); s.material.opacity = .22 * (1 - p); });
   const hr = cairoHour(); if (F.hourH) { F.hourH.rotation.z = -(hr % 12) / 12 * 6.283; F.minH.rotation.z = -(hr % 1) * 6.283; }
-  if (!PORTRAIT) { camera.position.x = look.x * .12; camera.position.y = 1.3 + look.y * .06; camera.lookAt(0, 1.12, -.45); }
+  if (!PORTRAIT) { camera.position.x = look.x * .12; camera.position.y = 1.26 + look.y * .05; camera.lookAt(0, 1.13, -.45); }
   renderer.render(scene, camera);
 }
 
@@ -259,14 +303,14 @@ function init() {
   host = document.getElementById('fish3d'); if (!host || built) return;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: PORTRAIT, powerPreference: 'high-performance', preserveDrawingBuffer: PORTRAIT }); } catch (e) { return; }
   built = true;
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(PORTRAIT ? 2 : 3, (devicePixelRatio || 1) * (PORTRAIT ? 1 : 1.25)));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement); host.classList.add('on');
   scene = new THREE.Scene(); clock = new THREE.Clock();
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture; scene.environmentIntensity = .55;
   camera = new THREE.PerspectiveCamera(PORTRAIT ? 22 : 37, 1, .05, 30);
-  if (PORTRAIT) { camera.position.set(.22, 1.38, 1.6); camera.lookAt(0, 1.33, -.5); } else camera.position.set(0, 1.3, 1.85);
+  if (PORTRAIT) { camera.position.set(.2, 1.36, 1.45); camera.lookAt(0, 1.31, -.5); } else camera.position.set(0, 1.26, 1.5);
   if (PORTRAIT) { scene.add(new THREE.HemisphereLight('#ffffff', '#b9b0e8', 1.3)); const k = new THREE.DirectionalLight('#fff4e6', 2.4); k.position.set(1, 2.5, 2.5); scene.add(k); const r = new THREE.DirectionalLight('#a58cff', 1.6); r.position.set(-2, 1.5, -1); scene.add(r); }
   else buildRoom();
   buildFishoo();
@@ -274,13 +318,13 @@ function init() {
   new ResizeObserver(fit).observe(host); fit();
   host.addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); lookT.set(((e.clientX - r.left) / r.width - .5) * 2, -((e.clientY - r.top) / r.height - .5) * 2); });
   host.addEventListener('pointerleave', () => lookT.set(0, 0));
-  host.addEventListener('click', () => { setState('happy'); const s = document.getElementById('fish-state'); if (s) s.textContent = 'Hi Ibrahim! 👋'; setTimeout(() => { if (s && state !== 'think') s.textContent = 'At his desk'; }, 2600); });
+  host.addEventListener('click', () => { setState('happy'); setTimeout(() => say(nextLine()), 700); });
   document.fonts && document.fonts.ready.then(() => { if (F.basmala) { F.basmala.material.map = basmala(); F.basmala.material.needsUpdate = true; } });
   setState('happy');
 }
 function visible() { return PORTRAIT || (location.hash === '#office' && !document.hidden); }
-function sync() { if (visible()) { init(); if (built && !running) { running = true; clock.getDelta(); frame(); } } else running = false; }
+function sync() { if (visible()) { init(); if (built && !running) { running = true; clock.getDelta(); frame(); if (!PORTRAIT) setTimeout(() => { setState('happy'); setTimeout(() => say(nextLine()), 900); }, 300); } } else running = false; }
 addEventListener('hashchange', sync); document.addEventListener('visibilitychange', sync);
 addEventListener('fishoo', e => { const s = e.detail; if (s === 'idle' && state === 'happy') return; setState(s); });
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', sync); else sync();
-window.FISH3D = { set: setState, get state() { return state; } };
+window.FISH3D = { set: setState, say, get state() { return state; } };
