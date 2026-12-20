@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -440,7 +440,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -748,6 +748,74 @@ $('w-add').addEventListener('submit', e => { e.preventDefault(); const n = $('w-
 $('i-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('i-amt').value, to = $('i-to').value; if (!(a > 0) || !to) return; put('income', uid(), { amount: a, to, note: $('i-note').value.trim(), date: today() }); e.target.reset(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Remove?'; return; } const w = S.wallets[b.dataset.wx]; if (w) put('wallets', b.dataset.wx, { ...w, archived: true }); });
 
+
+/* ================= iman: Mustafa Hosny & Al-Shaarawy picks, du'as ================= */
+const DUAS = [
+  ['رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire', 'Al-Baqarah 2:201'],
+  ['اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', 'O Allah, You pardon and love to pardon, so pardon me', 'At-Tirmidhi'],
+  ['يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 'O Turner of hearts, keep my heart firm on Your religion', 'At-Tirmidhi'],
+  ['اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى', 'O Allah, I ask You for guidance, piety, chastity and contentment', 'Muslim'],
+  ['اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', 'O Allah, help me to remember You, thank You and worship You well', 'Abu Dawud'],
+  ['اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا', 'O Allah, I ask You for beneficial knowledge, good provision and accepted deeds', 'Ibn Majah'],
+  ['رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي', 'My Lord, open my chest and make my task easy for me', 'Taha 20:25–26'],
+  ['رَبِّ زِدْنِي عِلْمًا', 'My Lord, increase me in knowledge', 'Taha 20:114'],
+  ['لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ', 'There is no god but You, glory be to You; I have been of the wrongdoers', 'Al-Anbiya 21:87'],
+  ['حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 'Allah is enough for me; there is no god but Him; in Him I trust, and He is Lord of the Mighty Throne', 'At-Tawbah 9:129'],
+  ['رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا', 'My Lord, have mercy on my parents as they raised me when I was small', 'Al-Isra 17:24'],
+  ['اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ', 'O Allah, let what is halal suffice me over what is haram, and make me rich by Your grace above all others', 'At-Tirmidhi'],
+  ['رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Our Lord, grant us from our spouses and children comfort for our eyes, and make us leaders of the righteous', 'Al-Furqan 25:74'],
+  ['رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ', 'Our Lord, accept this from us; You are the All-Hearing, the All-Knowing', 'Al-Baqarah 2:127'],
+];
+const imPlaying = { id: null };
+function renderIman() {
+  if (!$('v-iman')) return;
+  const I = S.iman || {}, W = I.watched || {}, dates = Object.keys(I).filter(k => /^\d{4}-/.test(k)).sort(), rec = dates.length ? I[dates[dates.length - 1]] : null;
+  $('im-date').textContent = rec ? (rec.date === today() ? 'Today' : fmt(rec.date)) : '';
+  $('im-note').textContent = rec && rec.note ? rec.note : (rec ? '' : 'Young Fishoo is choosing your first videos…');
+  const V = rec ? rec.videos || [] : [];
+  $('im-list').innerHTML = V.map(v => `<div class="imv ${W[v.id] ? 'seen' : ''}"><div class="th" data-imp="${esc(v.id)}" style="background-image:url(https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg)"><i>▶</i><span>${esc(v.len || '')}</span></div><div class="bd"><span class="sh">${v.sheikh === 'hosny' ? 'Mustafa Hosny' : 'Sheikh Al-Shaarawy'}</span><b dir="rtl">${esc(v.title)}</b>${v.why ? `<span class="why">${esc(v.why)}</span>` : ''}</div><div class="ft"><button type="button" data-imp="${esc(v.id)}">▶ Watch</button><button type="button" data-imw="${esc(v.id)}">${W[v.id] ? '✓ Watched' : 'Mark watched'}</button><a class="btn" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`).join('') || '<p class="mute">Tap a button below and Fishoo will pick videos now.</p>';
+  const all = dates.flatMap(d => I[d].videos || []), seen = Object.entries(W).sort((a, b) => String(b[1]).localeCompare(String(a[1])));
+  $('im-wcount').textContent = seen.length ? seen.length + ' videos' : '';
+  $('im-watched').innerHTML = seen.slice(0, 8).map(([id, d]) => { const v = all.find(x => x.id === id) || { title: id }; return `<div class="mydua"><span dir="rtl" style="font-size:15px">${esc(v.title)}</span><small class="mute">${esc(fmt(d))}</small></div>`; }).join('') || '<p class="mute" style="margin:0">Nothing yet. Watch one tonight 🤍</p>';
+  $('dua-list').innerHTML = DUAS.map(d => `<div class="dua"><p lang="ar" dir="rtl">${d[0]}</p><small>${esc(d[1])} · ${esc(d[2])}</small></div>`).join('');
+  const my = ((I.duas || {}).list || []);
+  $('mydua-list').innerHTML = my.map((t, i) => `<div class="mydua"><span dir="auto">${esc(t)}</span><button class="ghost" data-mydx="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="mute" style="margin:0 0 6px">Write what you want to ask Allah for. Fishoo reminds you to say them in the last hour before Maghrib on Friday.</p>';
+}
+document.addEventListener('click', async e => {
+  const p = e.target.closest('[data-imp]'); if (p) { const id = p.dataset.imp; imPlaying.id = id; const pl = $('im-player'); pl.classList.remove('hide'); pl.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; pl.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const w = e.target.closest('[data-imw]'); if (w) { const W = { ...((S.iman || {}).watched || {}) }; if (W[w.dataset.imw]) delete W[w.dataset.imw]; else { W[w.dataset.imw] = today(); dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' })); } put('iman', 'watched', W); return; }
+  const x = e.target.closest('[data-mydx]'); if (x) { const L = [...(((S.iman || {}).duas || {}).list || [])]; L.splice(+x.dataset.mydx, 1); put('iman', 'duas', { list: L }); return; }
+  const m = e.target.closest('[data-imm]'); if (m) {
+    if (!user) return; m.disabled = true; $('im-msg').textContent = 'Fishoo is searching…';
+    try { const { data } = await sb.auth.getSession(); const r = await fetch(SB_URL + '/functions/v1/iman', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sheikh: m.dataset.imm }) }); const j = await r.json(); if (!j.ok) throw 0; await pull(); $('im-msg').textContent = `✓ ${j.picks} new videos added`; }
+    catch (err) { $('im-msg').textContent = "Couldn't search right now, try again in a minute."; }
+    m.disabled = false;
+  }
+});
+$('mydua-add').addEventListener('submit', e => { e.preventDefault(); const t = $('mydua-in').value.trim(); if (!t) return; put('iman', 'duas', { list: [...(((S.iman || {}).duas || {}).list || []), t] }); e.target.reset(); });
+
+/* ================= Friday: Jumu'ah, Al-Kahf, salawat, the last hour ================= */
+function friDate() {
+  const now = new Date(), td = today(), wd = parse(td).getDay();
+  if (wd === 5) { const mg = times(td).find(x => x.k === 'maghrib').t; return now < mg ? td : null; }
+  if (wd === 4) { const mg = times(td).find(x => x.k === 'maghrib').t; return now >= mg ? addDays(td, 1) : null; }
+  return null;
+}
+const FRI = [['Ghusl', 'غُسل الجمعة والطيب', 'Shower, wear clean clothes and perfume'], ['Early', 'التبكير إلى صلاة الجمعة', ''], ['Kahf', 'قراءة سورة الكهف', 'From Thursday Maghrib until Friday Maghrib'], ['Salawat', 'الإكثار من الصلاة على النبي ﷺ', 'Aim for 100 or more'], ['DuaHour', 'الدعاء في آخر ساعة قبل المغرب', '']];
+function renderFriday() {
+  const el = $('fri-card'); if (!el) return; const fd = friDate(); el.classList.toggle('hide', !fd); if (!fd) return;
+  const T = times(fd), dh = T.find(x => x.k === 'dhuhr').t, mg = T.find(x => x.k === 'maghrib').t, done = (S.prayed[fd] || {}), sal = ((S.tasbeeh || {})[fd] || {}).by || {};
+  const sub = { Early: `Jumu'ah ${hm12(dh)} · be at the mosque early`, DuaHour: `From ${hm12(new Date(mg - 36e5))} until Maghrib ${hm12(mg)}` };
+  const btn = { Kahf: '<button type="button" data-frk>📖 Read</button>', Salawat: `<button type="button" data-frs>📿 ${sal.salat || 0}</button>`, DuaHour: '<button type="button" data-frd>🤲 Du\'as</button>' };
+  el.innerHTML = `<div class="sec"><h2>${fd === today() ? 'جمعة مباركة 🤍' : 'غدًا الجمعة 🕌'}</h2><span class="mute">${FRI.filter(f => done[f[0]]).length}/${FRI.length}</span></div>` + FRI.map(([k, ar, en]) => `<div class="fr"><input type="checkbox" data-frx="${k}" ${done[k] ? 'checked' : ''} aria-label="${esc(ar)}"><div class="tt"><b dir="rtl" style="font-family:Amiri,serif;font-size:17px">${esc(ar).replace('ﷺ', '<span class="saw">ﷺ</span>')}</b><small>${esc(sub[k] || en)}</small></div>${btn[k] || ''}</div>`).join('');
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-frx]'); if (x) { const fd = friDate(); if (!fd) return; put('prayed', fd, { ...(S.prayed[fd] || {}), [x.dataset.frx]: x.checked }); return; }
+  if (e.target.closest('[data-frk]')) { window.QURAN && window.QURAN.open(293); return; }
+  if (e.target.closest('[data-frs]')) { window.TASBEEH && window.TASBEEH.go('salat', 100); return; }
+  if (e.target.closest('[data-frd]')) { location.hash = '#iman'; setTimeout(() => $('mydua-list').scrollIntoView({ behavior: 'smooth' }), 200); }
+});
+setInterval(() => { try { renderFriday(); } catch (e) { } }, 60000);
 
 /* ================= study sheet: explain · plan · quiz any research item ================= */
 let curBrief = null, bsItem = null, bsMode = 'explain', bsBusy = {};

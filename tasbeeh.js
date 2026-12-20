@@ -210,5 +210,5 @@
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
   rebuild(); ui(); sync();
-  window.TASBEEH = { refresh: stats, tap };
+  window.TASBEEH = { refresh: stats, tap, go: (id, n) => { location.hash = '#tasbeeh'; const i = DHIKR.findIndex(d => d.id === id); if (i < 0) return; st.mode = 'one'; if (n) st.targets[id] = n; pick(i); } };
 })();

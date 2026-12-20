@@ -89,6 +89,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#hifz" data-v="hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#adhkar" data-v="adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#tasbeeh" data-v="tasbeeh" style="--k:var(--quran)"><i></i>Tasbeeh</a>
+  <a href="#iman" data-v="iman" style="--k:var(--pray)"><i></i>Iman & du'a</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#uni" data-v="uni" style="--k:var(--uni)"><i></i>University</a>
@@ -209,6 +210,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
       <div class="panel"><div class="sec"><h2>Prayers</h2><a href="#prayer">Times →</a></div><div class="prayrow" id="pray-mini"></div></div>
       <div class="panel kh" id="kh-card"></div>
       <div class="panel hzt" id="hz-card"></div>
+      <div class="panel hide fri" id="fri-card"></div>
       <div class="panel hide" id="uni-card"></div>
       <div class="panel" id="study-card"></div>
     </div>
@@ -641,6 +643,47 @@ body.mp-on .view{padding-bottom:84px}
   <div id="qs-trans"></div>
   <div class="ctl"><button id="qs-next" type="button">‹ Next word</button><button id="qs-play" type="button">▶ Listen</button><button id="qs-rep" type="button">🔁 Repeat ×5 (hifz)</button><button id="qs-prev" type="button">Previous ›</button></div>
 </div>
+<section class="view hide" id="v-iman">
+  <div class="panel im-head">
+    <div class="sec"><h2>🤍 Videos for your iman</h2><span class="mute" id="im-date"></span></div>
+    <p class="im-note" id="im-note" dir="auto"></p>
+    <div id="im-player" class="hide"></div>
+    <div class="im-grid" id="im-list"></div>
+    <div class="row" style="margin-top:12px;gap:8px"><button type="button" data-imm="hosny">+ More from Mustafa Hosny</button><button type="button" data-imm="shaarawy">+ More from Al-Shaarawy</button><span class="mute" id="im-msg" style="font-size:12px"></span></div>
+    <p class="mute" style="font-size:12px;margin:10px 0 0">Young Fishoo picks new videos every day at 4 PM from the official channels of Mustafa Hosny and Sheikh Al-Shaarawy, based on how your week is going (prayers, adhkar, Quran).</p>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <div class="sec"><h2>أدعية · Du'as to say</h2><span class="mute">from the Quran & Sunnah</span></div>
+      <div id="dua-list"></div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <div class="sec"><h2>My du'as</h2><span class="mute">for the last hour of Friday</span></div>
+        <div id="mydua-list"></div>
+        <form class="gadd" id="mydua-add" style="grid-template-columns:minmax(0,1fr) auto"><input id="mydua-in" placeholder="What do you want to ask Allah for? (Arabic or English)" dir="auto" autocomplete="off"><button class="pri">Add</button></form>
+      </div>
+      <div class="panel"><div class="sec"><h2>Watched</h2><span class="mute" id="im-wcount"></span></div><div id="im-watched"></div></div>
+    </div>
+  </div>
+</section>
+<style>
+.im-note{font-family:Amiri,serif;font-size:18px;margin:0 0 10px;color:var(--ink)}
+.im-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.imv{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--panel)}
+.imv .th{position:relative;aspect-ratio:16/9;background:#0b2b1f center/cover no-repeat;cursor:pointer}
+.imv .th span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;padding:1px 6px;border-radius:6px}
+.imv .th i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:40px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5);opacity:.9}
+.imv .bd{padding:10px 12px;display:grid;gap:6px;flex:1}.imv b{font-family:Amiri,serif;font-size:17px;line-height:1.4}.imv .why{font-size:13px;color:var(--mute)}
+.imv .sh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--pray)}
+.imv .ft{display:flex;gap:6px;padding:0 12px 12px}.imv .ft button,.imv .ft a{min-height:34px;font-size:13px;padding:0 10px;border-radius:10px}.imv.seen{opacity:.6}.imv .ft a{display:inline-flex;align-items:center;border:1px solid var(--line);text-decoration:none;color:inherit;margin-left:auto}
+#im-player{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#000}#im-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dua{padding:10px 0;border-bottom:1px solid var(--line)}.dua:last-child{border:0}.dua p{margin:0;font-family:"Amiri Quran",Amiri,serif;font-size:20px;line-height:1.9;text-align:right}.dua small{display:block;color:var(--mute);font-size:12px}
+.mydua{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mydua span{flex:1;font-family:Amiri,serif;font-size:17px}
+.fri{background:linear-gradient(135deg,color-mix(in srgb,var(--pray) 12%,var(--panel)),var(--panel))}.fri h2{font-family:Amiri,serif}.saw{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;font-weight:400}
+.fri .fr{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.fri .fr:last-child{border:0}.fri .fr .tt{flex:1}.fri .fr small{display:block;color:var(--mute);font-size:12px}.fri .fr button{min-height:32px;font-size:12px;padding:0 10px}
+</style>
+
 <section class="view hide" id="v-tasbeeh">
 <div class="tsb" id="tsb">
   <div class="tsb-head">
@@ -937,6 +980,7 @@ body.mp-on .view{padding-bottom:84px}
   <a href="#hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
   <a href="#adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#tasbeeh" style="--k:var(--quran)"><i></i>Tasbeeh 📿</a>
+  <a href="#iman" style="--k:var(--pray)"><i></i>Iman 🤍</a>
   <a href="#projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#uni" style="--k:var(--uni)"><i></i>University</a>
@@ -946,11 +990,11 @@ body.mp-on .view{padding-bottom:84px}
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="fish3d.js?v=24"></script>
+<script type="module" src="fish3d.js?v=25"></script>
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=17" defer></script>
-<script src="app.js?v=24"></script>
-<script src="tasbeeh.js?v=1"></script>
+<script src="app.js?v=25"></script>
+<script src="tasbeeh.js?v=2"></script>
 </body>
 </html>
