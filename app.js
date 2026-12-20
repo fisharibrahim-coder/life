@@ -941,7 +941,7 @@ $('mydua-add').addEventListener('submit', e => { e.preventDefault(); const t = $
 async function duaUrl(text) {
   // recorded once in one calm voice, then kept on this device forever
   const key = 'https://dua.local/' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('') + '.wav';
-  let c = null; try { c = await caches.open('dua-audio-v1'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
+  let c = null; try { c = await caches.open('dua-audio-v2'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
   const { data } = await sb.auth.getSession();
   let j = null;
   for (let a = 0; a < 2 && !(j && j.audio); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text, mode: 'dua' }) }); j = await r.json().catch(() => ({})); }

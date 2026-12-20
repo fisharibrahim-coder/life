@@ -1,4 +1,4 @@
-const CACHE = 'life-v28';
+const CACHE = 'life-v29';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js', './player.js', './quran.js', './adhkar.js', './fish3d.js', './tasbeeh.js', './vendor/three/three.module.min.js', './vendor/three/RoomEnvironment.js', './vendor/three/RoundedBoxGeometry.js', './icons/fishoo.png',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -6,7 +6,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'quran-v1' && k !== 'dua-audio-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'quran-v1' && k !== 'dua-audio-v2').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
