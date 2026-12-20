@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fafaf8,#111212);--panel:light-dark(#ffffff,#18191a);--soft:light-dark(#f1f0ec,#222324);
 --line:light-dark(#e8e7e2,#2a2b2d);--ink:light-dark(#161616,#ededea);--mute:light-dark(#7a7a75,#8e8f8a);
---today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--files:#64748b;--money:#0e9f6e;--quran:#c9a227;--bad:#d9412b;--tab:var(--today)}
+--today:#e0a800;--proj:#ef6c1a;--learn:#2f7cf6;--hifz:#1f9d55;--pray:#0f9d8f;--fish:#7c5cff;--files:#64748b;--money:#0e9f6e;--quran:#c9a227;--uni:#d6336c;--bad:#d9412b;--tab:var(--today)}
 [data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}[data-theme=auto]{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -90,6 +90,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#adhkar" data-v="adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
+  <a href="#uni" data-v="uni" style="--k:var(--uni)"><i></i>University</a>
   <a href="#money" data-v="money" style="--k:var(--money)"><i></i>Money</a>
   <a href="#files" data-v="files" style="--k:var(--files)"><i></i>My files</a>
   <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo's office</a>
@@ -207,6 +208,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
       <div class="panel"><div class="sec"><h2>Prayers</h2><a href="#prayer">Times →</a></div><div class="prayrow" id="pray-mini"></div></div>
       <div class="panel kh" id="kh-card"></div>
       <div class="panel hzt" id="hz-card"></div>
+      <div class="panel hide" id="uni-card"></div>
       <div class="panel" id="study-card"></div>
     </div>
   </div>
@@ -638,6 +640,61 @@ body.mp-on .view{padding-bottom:84px}
   <div id="qs-trans"></div>
   <div class="ctl"><button id="qs-next" type="button">‹ Next word</button><button id="qs-play" type="button">▶ Listen</button><button id="qs-rep" type="button">🔁 Repeat ×5 (hifz)</button><button id="qs-prev" type="button">Previous ›</button></div>
 </div>
+<section class="view hide" id="v-uni">
+  <div class="panel" id="u-next"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="stack">
+      <div class="panel">
+        <div class="sec"><h2>Weekly timetable</h2><span class="mute">lectures · tutorials · labs</span></div>
+        <div id="u-week"></div>
+      </div>
+      <div class="panel">
+        <div class="sec"><h2>Meetings</h2><span class="mute">supervisor, group, office hours</span></div>
+        <div id="u-meet"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <form class="panel" id="u-add">
+        <div class="sec"><h2>Add</h2><span class="mute">or tell Fishoo "I have a CFD lecture every Sunday at 10"</span></div>
+        <div class="seg" id="u-kind">
+          <button type="button" data-k="class" class="on">Lecture / class</button><button type="button" data-k="meet">Meeting</button><button type="button" data-k="study">To study</button><button type="button" data-k="due">Deadline / exam</button>
+        </div>
+        <div class="uform" id="u-form"></div>
+        <button class="pri" style="width:100%;margin-top:8px">Save</button>
+      </form>
+      <div class="panel">
+        <div class="sec"><h2>What to study</h2><span class="mute" id="u-scount"></span></div>
+        <div id="u-study"></div>
+      </div>
+      <div class="panel">
+        <div class="sec"><h2>Term & holidays</h2><button type="button" class="ghost" id="u-hol-t">Edit</button></div>
+        <div id="u-hol"></div>
+        <form class="uform hide" id="u-holf" style="margin-top:8px">
+          <input id="u-h-name" placeholder="Name (Winter holiday)" class="full"><label>From<input id="u-h-from" type="date"></label><label>To<input id="u-h-to" type="date"></label>
+          <button class="full">Add holiday</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.seg button{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px}.seg button.on{background:var(--uni);border-color:var(--uni);color:#fff}
+.uform{display:grid;grid-template-columns:1fr 1fr;gap:8px}.uform .full{grid-column:1/-1}.uform label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.uweek{display:grid;gap:8px}.uday{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}.uday>b{font-size:13px;color:var(--mute);padding-top:8px}.uday.today>b{color:var(--uni)}
+.ucls{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--uc,var(--uni));border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.ucls .tt{flex:1;min-width:0}.ucls small{color:var(--mute);display:block;font-size:12px}.ucls time{font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;white-space:nowrap}
+.umod{font-size:12px;font-weight:600;color:var(--uni);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.ust{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.ust:last-child{border:0}.ust .tt{flex:1}.ust.done .tt{opacity:.45;text-decoration:line-through}
+.ubadge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}.ubadge.hot{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}.ubadge.ex{background:color-mix(in srgb,var(--uni) 14%,transparent);color:var(--uni)}
+.unext{display:flex;gap:14px;align-items:center}.unext .ic{font-size:30px}.unext b{font-size:18px;display:block}
+.wal .w{cursor:pointer}.wal .w.sel{border-color:var(--money);box-shadow:0 0 0 2px color-mix(in srgb,var(--money) 25%,transparent)}
+#w-edit{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+#w-edit h3{margin:0;font-size:15px}.we-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}.we-row.two{grid-template-columns:1fr auto}
+.we-row>span.row{flex-wrap:nowrap}.we-row>span.row button{flex:1;white-space:nowrap}.we-quick{display:flex;gap:6px;flex-wrap:wrap}.we-quick button{min-height:34px;padding:0 12px}
+.we-hist{font-size:13px}.we-hist div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}.we-hist .p{color:var(--money)}.we-hist .m{color:var(--bad)}
+@media(max-width:560px){.we-row{grid-template-columns:1fr 1fr}.we-row>button,.we-row>span.row{grid-column:1/-1}}
+</style>
+
 <section class="view hide" id="v-money">
   <div class="kpis">
     <div class="panel"><div class="mute">Spent today</div><b id="k-today">0</b><span class="mute">EGP</span></div>
@@ -649,7 +706,9 @@ body.mp-on .view{padding-bottom:84px}
     <div class="stack">
       <div class="panel">
         <div class="sec"><h2>My wallets</h2><button type="button" class="ghost" id="w-toggle">+ Wallet / income</button></div>
+        <p class="mute" style="margin:-4px 0 8px;font-size:12px">Tap a wallet to add, take out, move money or fix its balance.</p>
         <div class="wal" id="w-list"></div>
+        <div id="w-edit" class="hide"></div>
         <div id="w-forms" class="hide">
           <form class="wform" id="w-add">
             <input id="w-name" placeholder="Wallet name (Savings, Weekly money, Salary, Cash…)" class="full" autocomplete="off">
@@ -800,16 +859,17 @@ body.mp-on .view{padding-bottom:84px}
   <a href="#adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" style="--k:var(--learn)"><i></i>Learning</a>
+  <a href="#uni" style="--k:var(--uni)"><i></i>University</a>
   <a href="#files" style="--k:var(--files)"><i></i>My files</a>
 </div></div>
 
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="fish3d.js?v=21"></script>
+<script type="module" src="fish3d.js?v=22"></script>
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=17" defer></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

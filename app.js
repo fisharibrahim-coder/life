@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,7 +62,7 @@ async function pull() {
     const n = {}; COLS.forEach(c => n[c] = {});
     for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
     for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
-    S = n; save(); render(); try { applyRefills(); applySubs(); } catch (e) { }
+    S = n; save(); render(); try { applyRefills(); applySubs(); if (!S.uni.settings) put('uni', 'settings', { holidays: [{ name: 'Winter holiday', from: '2026-12-18', to: '2027-01-17' }] }); } catch (e) { }
   } catch (e) { }
   status();
 }
@@ -216,13 +216,16 @@ function renderBrief() {
   const el = $('brief'); if (!el) return;
   const ids = Object.keys(S.briefs || {}).sort(), b = ids.length ? S.briefs[ids[ids.length - 1]] : null;
   const head = `<div class="sec"><h2>🔎 Fishoo's research</h2><button class="ghost" id="brief-run">Research now</button></div>`;
-  if (!b) { el.innerHTML = head + '<p class="mute">Every morning at 9:05 Young Fishoo reads the newest AI news and picks courses for you. Tap “Research now” for the first one.</p>'; return; }
+  if (!b) { el.innerHTML = head + '<p class="mute">Every morning at 9:05 Young Fishoo reads the newest AI news, papers and videos, picks courses and thinks of ideas for El Temsah. Tap “Research now” for the first one.</p>'; return; }
   const day = b.date === today() ? 'Today' : new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   el.innerHTML = head + `<p class="mute" style="margin:2px 0 10px">${esc(day)} · ${esc(b.summary)}</p>
     <h3 class="bh">AI you can use</h3>${(b.ai || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}</a>`).join('') || '<p class="mute">No picks today.</p>'}
     <h3 class="bh">Courses for you</h3>${(b.courses || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em></a>`).join('') || '<p class="mute">No new courses today.</p>'}
+    ${(b.temsah || []).length ? `<h3 class="bh">Ideas for El Temsah</h3>${b.temsah.map(x => `<div class="bitem"><b>🏭 ${esc(x.title)}</b><span>${esc(x.what)}</span>${x.how ? `<span class="mute" style="font-size:13px">How: ${esc(x.how)}</span>` : ''}<em>${esc([x.effort && x.effort + ' effort', x.payoff].filter(Boolean).join(' · '))}</em></div>`).join('')}` : ''}
+    ${(b.papers || []).length ? `<h3 class="bh">Papers to read</h3>${b.papers.map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>📄 ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc([x.where, x.year, x.cites ? x.cites + ' citations' : ''].filter(Boolean).join(' · '))} · free to read</em></a>`).join('')}` : ''}
+    ${(b.videos || []).length ? `<h3 class="bh">Videos to watch</h3>${b.videos.map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>▶️ ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc(x.channel)}${x.date ? ' · ' + esc(fmt(x.date)) : ''}</em></a>`).join('')}` : ''}
     ${b.tryThis ? `<div class="btry"><b>🧪 Try this week</b><span>${esc(b.tryThis)}</span></div>` : ''}
-    <div class="mute" style="font-size:11px;margin-top:8px">News from Hacker News · course pages checked live</div>`;
+    <div class="mute" style="font-size:11px;margin-top:8px">News from Hacker News · papers from OpenAlex · videos from YouTube · course pages checked live · El Temsah ideas are Fishoo's own suggestions</div>`;
 }
 document.addEventListener('click', async e => {
   if (!e.target.closest('#brief-run')) return;
@@ -437,7 +440,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -697,7 +700,7 @@ document.addEventListener('click', e => {
 
 
 /* ================= wallets + smart deduction ================= */
-const walletList = () => Object.entries(S.wallets).filter(([, w]) => !w.archived).map(([id, w]) => ({ id, ...w })).sort((a, b) => (a.protect - b.protect) || ((a.order || 0) - (b.order || 0)) || String(a.name).localeCompare(b.name));
+const walletList = () => Object.entries(S.wallets).filter(([, w]) => !w.archived).map(([id, w]) => ({ id, ...w })).sort((a, b) => (!!a.protect - !!b.protect) || ((a.order || 0) - (b.order || 0)) || String(a.name).localeCompare(b.name));
 function balances() {
   const b = {}; for (const [id, w] of Object.entries(S.wallets)) b[id] = +w.start || 0;
   for (const x of Object.values(S.income)) if (b[x.to] !== undefined) b[x.to] += +x.amount || 0;
@@ -732,7 +735,9 @@ $('w-every').onchange = fillDay; fillDay();
 $('w-toggle').onclick = () => $('w-forms').classList.toggle('hide');
 function renderWallets() {
   const W = walletList(), b = balances();
-  $('w-list').innerHTML = W.map(w => `<div class="w"><small>${esc(w.name)}${w.protect ? ' 🔒' : ''}</small><b class="${b[w.id] < 0 ? 'neg' : ''}">${egp(b[w.id])}</b><small>${w.every ? `+${egp(w.refill)} ${w.every === 'week' ? 'every ' + WD[+w.day || 0] : 'on day ' + (w.day || 1)}` : 'EGP'}</small><button class="ghost x" data-wx="${esc(w.id)}" aria-label="Remove wallet">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No wallets yet. Tap “+ Wallet / income” and add e.g. Weekly money (refills every Saturday) and Savings 🔒.</p>';
+  $('w-list').innerHTML = W.map(w => `<div class="w ${wSel === w.id ? 'sel' : ''}" data-w="${esc(w.id)}" role="button" tabindex="0"><small>${esc(w.name)}${w.protect ? ' 🔒' : ''}</small><b class="${b[w.id] < 0 ? 'neg' : ''}">${egp(b[w.id])}</b><small>${w.every ? `+${egp(w.refill)} ${w.every === 'week' ? 'every ' + WD[+w.day || 0] : 'on day ' + (w.day || 1)}` : 'EGP'}</small><button class="ghost x" data-wx="${esc(w.id)}" aria-label="Remove wallet">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No wallets yet. Tap “+ Wallet / income” and add e.g. Weekly money (refills every Saturday) and Savings 🔒.</p>';
+  if (W.length) $('w-list').insertAdjacentHTML('beforeend', '');
+  renderWalletEdit();
   const opts = W.map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.protect ? ' 🔒' : ''}</option>`).join('');
   const keep = $('m-from').value; $('m-from').innerHTML = '<option value="auto">Paid from: Auto (smart)</option>' + W.map(w => `<option value="${esc(w.id)}">Paid from: ${esc(w.name)}</option>`).join(''); if ([...$('m-from').options].some(o => o.value === keep)) $('m-from').value = keep;
   const k2 = $('i-to').value; $('i-to').innerHTML = opts; if (k2) $('i-to').value = k2;
@@ -742,6 +747,131 @@ function renderWallets() {
 $('w-add').addEventListener('submit', e => { e.preventDefault(); const n = $('w-name').value.trim(); if (!n) return; const id = uid(); put('wallets', id, { name: n, start: +$('w-start').value || 0, every: $('w-every').value, refill: +$('w-refill').value || 0, day: $('w-day').value, protect: $('w-protect').checked, created: today(), order: Object.keys(S.wallets).length }); e.target.reset(); fillDay(); });
 $('i-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('i-amt').value, to = $('i-to').value; if (!(a > 0) || !to) return; put('income', uid(), { amount: a, to, note: $('i-note').value.trim(), date: today() }); e.target.reset(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Remove?'; return; } const w = S.wallets[b.dataset.wx]; if (w) put('wallets', b.dataset.wx, { ...w, archived: true }); });
+
+/* ================= university: timetable, meetings, what to study ================= */
+const UDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const UTYPES = { Lecture: '#d6336c', Tutorial: '#7c5cff', Lab: '#0f9d8f', Seminar: '#ef6c1a', Other: '#64748b' };
+const t12 = t => { if (!/^\d{2}:\d{2}$/.test(t || '')) return t || ''; let [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+const uAll = k => Object.entries(S.uni || {}).filter(([id, x]) => id !== 'settings' && x && x.kind === k).map(([id, x]) => ({ id, ...x }));
+const uHols = () => ((S.uni || {}).settings || {}).holidays || [];
+const uHolOn = d => uHols().find(h => h.from <= d && d <= h.to);
+const uMods = () => [...new Set([...uAll('class'), ...uAll('study')].map(x => x.module).filter(Boolean))].sort();
+let uKind = 'class';
+function uFormHtml(k) {
+  const mods = `<datalist id="u-mods">${uMods().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
+  if (k === 'class') return `<input id="uf-mod" list="u-mods" placeholder="Module (e.g. KH6002ME CFD)" class="full" required>${mods}
+    <select id="uf-type">${Object.keys(UTYPES).map(t => `<option>${t}</option>`).join('')}</select>
+    <select id="uf-day">${UDAYS.map((d, i) => `<option value="${i}">${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]}</option>`).join('')}</select>
+    <label>Starts<input id="uf-start" type="time" value="09:00" required></label><label>Ends<input id="uf-end" type="time" value="11:00"></label>
+    <input id="uf-room" placeholder="Room (e.g. B204)"><input id="uf-who" placeholder="Lecturer / TA">`;
+  if (k === 'meet') return `<input id="uf-title" placeholder="What? (e.g. TIKAH meeting with Dr. Sameh)" class="full" required>
+    <label>Date<input id="uf-date" type="date" value="${today()}" required></label><label>Time<input id="uf-time" type="time" value="10:00" required></label>
+    <input id="uf-place" placeholder="Where? (office, Teams…)"><input id="uf-with" placeholder="With who?">
+    <input id="uf-notes" placeholder="What to bring / prepare" class="full">`;
+  return `<input id="uf-mod" list="u-mods" placeholder="Module" required>${mods}<input id="uf-topic" placeholder="${k === 'due' ? 'What? (Coursework 2, Final exam…)' : 'Topic (e.g. Week 3: turbulence models)'}" required>
+    ${k === 'due' ? `<select id="uf-dtype"><option>Coursework</option><option>Exam</option><option>Quiz</option><option>Presentation</option></select>` : `<input id="uf-mins" type="number" min="5" step="5" placeholder="Minutes needed">`}
+    <label>${k === 'due' ? 'Due date' : 'Study by'}<input id="uf-due" type="date"></label>`;
+}
+function uSetKind(k) { uKind = k; document.querySelectorAll('#u-kind button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('u-form').innerHTML = uFormHtml(k); }
+$('u-kind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) uSetKind(b.dataset.k); });
+uSetKind('class');
+$('u-add').addEventListener('submit', e => {
+  e.preventDefault(); const v = id => ($(id) || {}).value || '';
+  if (uKind === 'class') put('uni', uid(), { kind: 'class', module: v('uf-mod').trim(), type: v('uf-type'), day: +v('uf-day'), start: v('uf-start'), end: v('uf-end'), room: v('uf-room').trim(), who: v('uf-who').trim() });
+  else if (uKind === 'meet') put('uni', uid(), { kind: 'meet', title: v('uf-title').trim(), date: v('uf-date'), time: v('uf-time'), place: v('uf-place').trim(), with: v('uf-with').trim(), notes: v('uf-notes').trim(), done: false });
+  else put('uni', uid(), { kind: 'study', module: v('uf-mod').trim(), topic: v('uf-topic').trim(), type: uKind === 'due' ? v('uf-dtype') : 'Study', mins: +v('uf-mins') || 0, due: v('uf-due'), done: false });
+  uSetKind(uKind);
+});
+$('u-hol-t').onclick = () => $('u-holf').classList.toggle('hide');
+$('u-holf').addEventListener('submit', e => { e.preventDefault(); const f = $('u-h-from').value, t = $('u-h-to').value; if (!f || !t) return; const st = { ...((S.uni || {}).settings || {}) }; st.holidays = [...(st.holidays || []), { name: $('u-h-name').value.trim() || 'Holiday', from: f, to: t }]; put('uni', 'settings', st); e.target.reset(); });
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-ux]'); if (x) { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Delete?'; return; } del('uni', x.dataset.ux); return; }
+  const d = e.target.closest('[data-ud]'); if (d) { const it = S.uni[d.dataset.ud]; if (it) put('uni', d.dataset.ud, { ...it, done: !it.done, doneAt: !it.done ? today() : '' }); return; }
+  const h = e.target.closest('[data-uhx]'); if (h) { const st = { ...((S.uni || {}).settings || {}) }; st.holidays = (st.holidays || []).filter((_, i) => i !== +h.dataset.uhx); put('uni', 'settings', st); }
+});
+function uNext() {
+  const now = new Date(), td = today(), hm = now.toTimeString().slice(0, 5), out = [];
+  for (let i = 0; i < 70; i++) {
+    const d = addDays(td, i); if (uHolOn(d)) continue; const wd = parse(d).getDay();
+    for (const c of uAll('class')) if (+c.day === wd && (i > 0 || (c.end || c.start) > hm)) out.push({ d, t: c.start, ic: '🎓', title: `${c.module} · ${c.type}`, sub: [t12(c.start) + (c.end ? '–' + t12(c.end) : ''), c.room, c.who].filter(Boolean).join(' · ') });
+  }
+  for (const m of uAll('meet')) if (!m.done && (m.date > td || (m.date === td && m.time >= hm))) out.push({ d: m.date, t: m.time, ic: '🤝', title: m.title, sub: [t12(m.time), m.place, m.with].filter(Boolean).join(' · ') });
+  return out.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+}
+const uDayTxt = d => { const n = daysTo(d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); };
+function renderUni() {
+  if (!$('v-uni')) return;
+  const td = today(), hol = uHolOn(td), nx = uNext();
+  // next up
+  let nh = '';
+  if (hol) { const back = addDays(hol.to, 1); nh = `<div class="unext"><span class="ic">🏖️</span><div><b>${esc(hol.name)} until ${esc(fmt(hol.to))}</b><span class="mute">University starts again ${esc(uDayTxt(back))}${(fc => fc ? ` · first class: ${esc(fc.title)}, ${esc(uDayTxt(fc.d))} at ${esc(t12(fc.t))}` : ' · add your new timetable below so I can remind you')(nx.find(x => x.ic === '🎓' && x.d >= back))}${nx[0] && nx[0].ic === '🤝' ? `<br>Before that: ${esc(nx[0].title)} · ${esc(uDayTxt(nx[0].d))} ${esc(t12(nx[0].t))}` : ''}</span></div></div>`; }
+  else if (nx[0]) nh = `<div class="unext"><span class="ic">${nx[0].ic}</span><div><span class="mute">Next · ${esc(uDayTxt(nx[0].d))}</span><b>${esc(nx[0].title)}</b><span class="mute">${esc(nx[0].sub)}</span></div></div>`;
+  else nh = `<div class="unext"><span class="ic">🎓</span><div><b>Nothing scheduled yet</b><span class="mute">Add your lectures, tutorials and meetings. I'll remind you 15 minutes before each one.</span></div></div>`;
+  $('u-next').innerHTML = nh;
+  // weekly timetable
+  const C = uAll('class'), wd = parse(td).getDay();
+  const days = [0, 1, 2, 3, 4, 5, 6].filter(i => i <= 4 || C.some(c => +c.day === i));
+  $('u-week').innerHTML = C.length ? `<div class="uweek">${days.map(i => { const L = C.filter(c => +c.day === i).sort((a, b) => a.start.localeCompare(b.start)); return `<div class="uday ${i === wd && !hol ? 'today' : ''}"><b>${UDAYS[i]}</b><div>${L.map(c => `<div class="ucls" style="--uc:${UTYPES[c.type] || UTYPES.Other}"><time>${esc(t12(c.start))}</time><div class="tt"><b>${esc(c.module)}</b><small>${esc([c.type, c.end && 'until ' + t12(c.end), c.room, c.who].filter(Boolean).join(' · '))}</small></div><button class="ghost" data-ux="${esc(c.id)}" aria-label="Delete">✕</button></div>`).join('') || '<span class="mute" style="font-size:13px;line-height:36px">Free</span>'}</div></div>`; }).join('')}</div>` : '<p class="mute" style="margin:0">No classes yet. Add each lecture and tutorial once and it repeats every week.</p>';
+  // meetings
+  const M = uAll('meet').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), up = M.filter(m => !m.done && m.date >= td), old = M.filter(m => m.done || m.date < td).slice(-3).reverse();
+  $('u-meet').innerHTML = (up.map(m => `<div class="ucls" style="--uc:var(--fish)"><time>${esc(t12(m.time))}</time><div class="tt"><b>${esc(m.title)}</b><small>${esc([uDayTxt(m.date), m.place, m.with].filter(Boolean).join(' · '))}</small>${m.notes ? `<small>📝 ${esc(m.notes)}</small>` : ''}</div><button class="ghost" data-ud="${esc(m.id)}" title="Done">✓</button><button class="ghost" data-ux="${esc(m.id)}" aria-label="Delete">✕</button></div>`).join('') || '<p class="mute" style="margin:0 0 6px">No upcoming meetings.</p>') + (old.length ? `<div class="mute" style="font-size:12px;margin-top:6px">Past: ${old.map(m => esc(m.title) + ' (' + esc(fmt(m.date)) + ')').join(' · ')}</div>` : '');
+  // study list grouped by module
+  const ST = uAll('study'), open = ST.filter(x => !x.done);
+  const recent = ST.filter(x => x.done && x.doneAt && daysTo(x.doneAt) >= -7);
+  $('u-scount').textContent = open.length ? `${open.length} open` : '';
+  const mods = [...new Set([...open, ...recent].map(x => x.module || 'Other'))].sort();
+  $('u-study').innerHTML = mods.map(m => `<div class="umod">${esc(m)}</div>` + [...open, ...recent].filter(x => (x.module || 'Other') === m).sort((a, b) => (a.done - b.done) || String(a.due || '9999').localeCompare(String(b.due || '9999'))).map(x => { const n = x.due ? daysTo(x.due) : null; const badge = x.due ? `<span class="ubadge ${!x.done && n < 0 ? 'hot' : !x.done && n <= 3 ? 'hot' : ''}">${n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : fmt(x.due)}</span>` : ''; return `<div class="ust ${x.done ? 'done' : ''}"><input type="checkbox" data-ud="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Done"><div class="tt">${esc(x.topic)}${x.mins ? ` <span class="mute" style="font-size:12px">· ${x.mins} min</span>` : ''}</div>${x.type && x.type !== 'Study' ? `<span class="ubadge ex">${esc(x.type)}</span>` : ''}${badge}<button class="ghost" data-ux="${esc(x.id)}" aria-label="Delete">✕</button></div>`; }).join('')).join('') || '<p class="mute" style="margin:0">Add topics you need to study, coursework and exams. Overdue and soon-due items turn red.</p>';
+  $('u-hol').innerHTML = uHols().map((h, i) => `<div class="row" style="justify-content:space-between"><span>${esc(h.name)}: ${esc(fmt(h.from))} → ${esc(fmt(h.to))}</span><button class="ghost" data-uhx="${i}" aria-label="Remove">✕</button></div>`).join('') || '<span class="mute">No holidays added.</span>';
+  // Today card
+  const card = $('uni-card'); if (card) {
+    const tdItems = nx.filter(x => x.d === td), dueSoon = open.filter(x => x.due && daysTo(x.due) <= 2).sort((a, b) => a.due.localeCompare(b.due));
+    card.classList.toggle('hide', !tdItems.length && !dueSoon.length);
+    card.innerHTML = `<div class="sec"><h2>University</h2><a href="#uni" class="mute">All</a></div>` + tdItems.map(x => `<div class="ucls"><time>${esc(t12(x.t))}</time><div class="tt"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div></div>`).join('') + dueSoon.map(x => `<div class="ust"><input type="checkbox" data-ud="${esc(x.id)}" aria-label="Done"><div class="tt">${esc(x.module)}: ${esc(x.topic)}</div><span class="ubadge hot">${daysTo(x.due) < 0 ? 'overdue' : daysTo(x.due) === 0 ? 'today' : daysTo(x.due) === 1 ? 'tomorrow' : fmt(x.due)}</span></div>`).join('');
+  }
+}
+
+/* ================= wallet editor: tap a wallet to change it ================= */
+let wSel = null;
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-wx]')) return;
+  const w = e.target.closest('#w-list .w[data-w]'); if (!w) return;
+  wSel = wSel === w.dataset.w ? null : w.dataset.w; renderWallets();
+});
+function renderWalletEdit() {
+  const box = $('w-edit'); if (!box) return;
+  const w = wSel && S.wallets[wSel]; if (!w || w.archived) { box.classList.add('hide'); wSel = null; return; }
+  const b = balances(), others = walletList().filter(x => x.id !== wSel);
+  const hist = [...Object.values(S.income).filter(x => x.to === wSel).map(x => ({ d: x.date || '', a: +x.amount || 0, n: x.note || (x.amount < 0 ? 'Taken out' : 'Added') })), ...Object.values(S.spend).flatMap(x => (x.from || []).filter(f => f.w === wSel).map(f => ({ d: x.date || '', a: -(+f.a || 0), n: x.note || x.cat || 'Spending' })))].sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 6);
+  box.classList.remove('hide');
+  box.innerHTML = `<div class="sec" style="margin:0"><h3>✏️ ${esc(w.name)} · ${egp(b[wSel])} EGP</h3><button type="button" class="ghost" id="we-close">Close</button></div>
+    <div class="we-quick">${[50, 100, 200, 500].map(a => `<button type="button" data-wq="${a}">+${a}</button>`).join('')}${[50, 100, 200].map(a => `<button type="button" data-wq="-${a}">−${a}</button>`).join('')}</div>
+    <div class="we-row"><input id="we-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount EGP"><input id="we-note" placeholder="Note (optional)"><span class="row" style="gap:6px"><button type="button" id="we-plus">+ Add</button><button type="button" id="we-minus">− Take out</button></span></div>
+    <div class="we-row"><input id="we-bal" type="number" inputmode="decimal" step="0.01" placeholder="I actually have… EGP"><span class="mute" style="font-size:12px">Fixes the balance to the real amount</span><button type="button" id="we-set">Set balance</button></div>
+    ${others.length ? `<div class="we-row"><input id="we-mv" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Move EGP"><select id="we-to">${others.map(o => `<option value="${esc(o.id)}">to ${esc(o.name)}</option>`).join('')}</select><button type="button" id="we-move">Move</button></div>` : ''}
+    <details><summary class="mute" style="cursor:pointer">Name, refill & protection</summary>
+      <div class="wform" style="margin-top:10px"><input id="we-name" value="${esc(w.name)}" class="full" aria-label="Wallet name">
+      <select id="we-every"><option value="">No automatic refill</option><option value="week" ${w.every === 'week' ? 'selected' : ''}>Refills every week</option><option value="month" ${w.every === 'month' ? 'selected' : ''}>Refills every month</option></select>
+      <input id="we-refill" type="number" step="0.01" value="${+w.refill || ''}" placeholder="Refill amount EGP">
+      <select id="we-day"></select>
+      <label class="row full"><input type="checkbox" id="we-protect" ${w.protect ? 'checked' : ''}> <span>Protect it (only used when the others are empty)</span></label>
+      <button type="button" class="pri full" id="we-save">Save changes</button></div></details>
+    ${hist.length ? `<div class="we-hist"><div class="mute" style="border:0">Last movements</div>${hist.map(h => `<div><span>${esc(fmt(h.d))} · ${esc(h.n)}</span><b class="${h.a >= 0 ? 'p' : 'm'}">${h.a >= 0 ? '+' : '−'}${egp(Math.abs(h.a))}</b></div>`).join('')}</div>` : ''}`;
+  const fillWeDay = () => { const e = $('we-every').value; $('we-day').innerHTML = e === 'week' ? WD.map((d, i) => `<option value="${i}" ${String(w.day ?? 6) === String(i) ? 'selected' : ''}>on ${d}</option>`).join('') : e === 'month' ? Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${String(w.day) === String(i + 1) ? 'selected' : ''}>on day ${i + 1}</option>`).join('') : '<option value="">—</option>'; };
+  $('we-every').onchange = fillWeDay; fillWeDay();
+}
+const wMove = (to, a, note) => put('income', uid(), { amount: Math.round(a * 100) / 100, to, note, date: today(), adj: true });
+document.addEventListener('click', e => {
+  if (!wSel || !e.target.closest('#w-edit')) return;
+  const id = e.target.id, q = e.target.closest('[data-wq]'), w = S.wallets[wSel]; if (!w) return;
+  const amt = +($('we-amt') || {}).value, note = (($('we-note') || {}).value || '').trim();
+  if (id === 'we-close') { wSel = null; renderWallets(); }
+  else if (q) { const a = +q.dataset.wq; wMove(wSel, a, a > 0 ? 'Added' : 'Taken out'); }
+  else if (id === 'we-plus' && amt > 0) wMove(wSel, amt, note || 'Added');
+  else if (id === 'we-minus' && amt > 0) wMove(wSel, -amt, note || 'Taken out');
+  else if (id === 'we-set') { const v = ($('we-bal') || {}).value; if (v === '') return; const diff = +v - balances()[wSel]; if (Math.abs(diff) >= 0.01) wMove(wSel, diff, 'Balance corrected'); }
+  else if (id === 'we-move') { const a = +$('we-mv').value, to = $('we-to').value; if (!(a > 0) || !S.wallets[to]) return; wMove(wSel, -a, 'Moved to ' + S.wallets[to].name); wMove(to, a, 'Moved from ' + w.name); }
+  else if (id === 'we-save') { const n = $('we-name').value.trim() || w.name; put('wallets', wSel, { ...w, name: n, every: $('we-every').value, refill: +$('we-refill').value || 0, day: $('we-day').value, protect: $('we-protect').checked }); }
+});
 // automatic refills (weekly money, salary): one income per period, same id on every device
 function periodsDue(w) {
   if (!w.every || !(+w.refill > 0)) return [];
