@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'] };
 
 const $ = i => document.getElementById(i);
@@ -211,6 +211,66 @@ function renderTasks() {
 }
 const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, current: '', newTime: '', revTime: '' };
 function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
+/* ================= morning routine: wake time + must-do list ================= */
+const RT_SUGGEST = [['Wake up · du‘a of waking', 2], ['Wudu, brush teeth & miswak', 8], ['Fajr sunnah + Fajr', 12], ['أذكار الصباح', 10], ['Quran · khatm portion', 15], ['Drink 2 glasses of water', 2], ['Make the bed', 3], ['Shower & get dressed', 15], ['Breakfast', 15], ['Plan the day with Fishoo', 5]];
+const rtSet = () => (S.routine || {}).settings || null;
+function wakeTime(dateStr) {
+  const st = rtSet(); if (!st) return null;
+  if (st.mode === 'fajr') { const f = times(dateStr).find(x => x.k === 'fajr').t; return new Date(f.getTime() - (+st.before || 20) * 60000); }
+  const [y, m, d] = dateStr.split('-').map(Number), [h, mi] = String(st.wake || '05:00').split(':').map(Number); return new Date(y, m - 1, d, h, mi);
+}
+const hm = d => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+function rtDay() { return (S.routine || {})[today()] || {}; }
+function rtPut(day) { put('routine', today(), day); }
+function renderRoutine() {
+  const el = $('rt-card'), st = rtSet();
+  if (!st || !(st.items || []).length) {
+    el.innerHTML = `<div class="sec"><h2>Morning routine · must do</h2></div><p class="mute" style="margin:4px 0 10px">Set the time you must wake up and the things you do every morning. I'll wake you, then remind you until the list is done.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-rt="suggest">Use a suggested routine</button><button data-rt="fishoo">🤖 Plan it with Fishoo</button></div>`;
+    return;
+  }
+  const w = wakeTime(today()), day = rtDay(), items = st.items, doneN = items.filter(i => (day.done || {})[i.id]).length;
+  let t = w.getTime(); const rows = items.map((i, k) => { const at = new Date(t); t += (+i.min || 5) * 60000; const ok = (day.done || {})[i.id]; return `<label class="rt-i${ok ? ' ok' : ''}"><input type="checkbox" data-rti="${i.id}" ${ok ? 'checked' : ''}><span class="rt-t">${hm(at)}</span><span class="rt-n">${esc(i.t)}</span><span class="mute">${i.min}m</span></label>`; }).join('');
+  const bed = new Date(w.getTime() - ((+st.sleep || 7) * 60 + 30) * 60000);
+  el.innerHTML = `<div class="sec"><h2>Morning routine · must do</h2><span class="mute">${doneN}/${items.length}</span></div>
+    <div class="rt-wake"><div><b>⏰ ${hm(w)}</b><span class="mute"> wake up${st.mode === 'fajr' ? ` · ${st.before || 20} min before Fajr` : ''}</span><div class="mute" style="font-size:12px">Bed by ${hm(bed)} for ${st.sleep || 7} h sleep · ends ~${hm(new Date(t))}</div></div>
+    <button class="${day.awake ? 'on' : 'pri'}" data-rt="awake">${day.awake ? '✓ Up at ' + esc(day.awake) : "I'm up"}</button></div>
+    <div class="khbar"><i style="width:${doneN / items.length * 100}%"></i></div>
+    <div class="rt-list">${rows}</div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ghost" data-rt="edit">Edit routine</button><button class="ghost" data-rt="fishoo">🤖 Improve with Fishoo</button></div>`;
+}
+function renderRoutineEdit() {
+  const st = rtSet() || { mode: 'fajr', before: 20, wake: '05:00', sleep: 7, items: [] };
+  $('rt-edit').innerHTML = `<div class="sec"><h2>Edit morning routine</h2><button class="ghost" data-rt="close">Done</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 12px">
+      <select id="rt-mode" style="width:auto"><option value="fajr" ${st.mode === 'fajr' ? 'selected' : ''}>Wake before Fajr</option><option value="fixed" ${st.mode !== 'fajr' ? 'selected' : ''}>Fixed time</option></select>
+      <input id="rt-before" type="number" min="0" max="120" value="${st.before || 20}" style="width:80px;${st.mode === 'fajr' ? '' : 'display:none'}" title="minutes before Fajr">
+      <input id="rt-wake" type="time" value="${st.wake || '05:00'}" style="width:auto;${st.mode === 'fajr' ? 'display:none' : ''}">
+      <label class="mute" style="display:flex;gap:6px;align-items:center">Sleep <input id="rt-sleep" type="number" min="4" max="10" step=".5" value="${st.sleep || 7}" style="width:70px"> h</label></div>
+    <div class="rt-ed">${(st.items || []).map((i, k) => `<div class="row" style="gap:6px"><input value="${esc(i.t)}" data-rtt="${k}"><input type="number" min="1" max="120" value="${i.min}" data-rtm="${k}" style="width:70px"><button class="ghost" data-rtup="${k}" title="Move up">↑</button><button class="ghost" data-rtdel="${k}" title="Remove">✕</button></div>`).join('')}</div>
+    <form id="rt-add" class="row" style="gap:6px;margin-top:8px"><input id="rt-new" placeholder="Add a must-do… e.g. Brush teeth"><input id="rt-newm" type="number" min="1" max="120" value="5" style="width:70px"><button>Add</button></form>`;
+}
+function rtSave(ch) { const st = { mode: 'fajr', before: 20, wake: '05:00', sleep: 7, items: [], ...(rtSet() || {}), ...ch }; put('routine', 'settings', st); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rt]'); if (b) {
+    const a = b.dataset.rt;
+    if (a === 'suggest') rtSave({ items: RT_SUGGEST.map(([t, min]) => ({ id: uid(), t, min })) });
+    if (a === 'fishoo') { location.hash = '#office'; setTimeout(() => askFishoo(rtSet() ? 'Look at my morning routine and wake-up time and help me make it better. Ask me what you need, then update it.' : 'Help me build my morning routine: when should I wake up and what must I do every morning (like brushing my teeth)? Ask me a few questions first, then set it up.'), 200); }
+    if (a === 'awake') { const d = rtDay(); rtPut({ ...d, awake: d.awake ? '' : new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }); }
+    if (a === 'edit') { $('rt-edit').classList.remove('hide'); renderRoutineEdit(); $('rt-edit').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (a === 'close') $('rt-edit').classList.add('hide');
+  }
+  const up = e.target.closest('[data-rtup]'); if (up) { const k = +up.dataset.rtup, it = [...rtSet().items]; if (k > 0) { [it[k - 1], it[k]] = [it[k], it[k - 1]]; rtSave({ items: it }); renderRoutineEdit(); } }
+  const del = e.target.closest('[data-rtdel]'); if (del) { const it = [...rtSet().items]; it.splice(+del.dataset.rtdel, 1); rtSave({ items: it }); renderRoutineEdit(); }
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-rti]'); if (c) { const d = rtDay(); rtPut({ ...d, awake: d.awake || new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), done: { ...(d.done || {}), [c.dataset.rti]: c.checked } }); }
+  const t = e.target.closest('[data-rtt],[data-rtm]'); if (t) { const it = rtSet().items.map(x => ({ ...x })); if (t.dataset.rtt) it[+t.dataset.rtt].t = t.value.trim() || it[+t.dataset.rtt].t; else it[+t.dataset.rtm].min = Math.max(1, +t.value || 5); rtSave({ items: it }); }
+  if (e.target.id === 'rt-mode') { rtSave({ mode: e.target.value }); renderRoutineEdit(); }
+  if (e.target.id === 'rt-before') rtSave({ before: Math.max(0, +e.target.value || 0) });
+  if (e.target.id === 'rt-wake') rtSave({ wake: e.target.value || '05:00' });
+  if (e.target.id === 'rt-sleep') rtSave({ sleep: Math.max(4, +e.target.value || 7) });
+});
+document.addEventListener('submit', e => { if (e.target.id !== 'rt-add') return; e.preventDefault(); const t = $('rt-new').value.trim(); if (!t) return; rtSave({ items: [...((rtSet() || {}).items || []), { id: uid(), t, min: Math.max(1, +$('rt-newm').value || 5) }] }); renderRoutineEdit(); });
 /* ================= ختمة: monthly khatm ================= */
 const KH_SLOTS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 const khKey = () => today().slice(0, 7);
@@ -349,7 +409,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderKhatm(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {

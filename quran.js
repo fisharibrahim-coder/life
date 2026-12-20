@@ -50,7 +50,7 @@ function pageHTML(p, side) {
     <div class="q-pf"><span>${arNum(p)}</span></div></div>
     ${isMem ? '<div class="q-seal"><b>حفظ</b><small>محفوظة</small></div>' : ''}</div>`;
 }
-const BACK = () => `<div class="q-page paperback" style="width:${W}px;height:${H}px"></div>`;
+const BACK = (front) => `<div class="q-page paperback" style="width:${W}px;height:${H}px">${front ? `<div class="q-thru">${front}</div>` : ''}</div>`;
 
 /* ---------- book layout ---------- */
 const right = () => dbl ? (page % 2 ? page : page - 1) : page; // in a spread the odd page is on the right
@@ -93,34 +93,55 @@ async function show(p) {
 }
 
 /* ---------- a leaf that bends while it turns ---------- */
-const N = 7;
+const N = 14;
+let tiltY = 0; // where the page is held (-1 top … 1 bottom) – tilts the turn like pulling a corner
 function makeLeaf(slot, hinge, front, back) {
   // hinge 'R': the leaf lies left of the spine and turns over to the right (forward in an Arabic mushaf)
   // hinge 'L': the leaf lies right of the spine and turns over to the left (backward)
   const s = W / N, root = document.createElement('div'); root.className = 'q-leaf';
-  root.style.cssText = `left:${slot.offsetLeft}px;top:0;width:${W}px;height:${H}px`;
+  root.style.cssText = `left:${slot.offsetLeft}px;top:0;width:${W}px;height:${H}px;transform-origin:${hinge === 'R' ? 'right' : 'left'} center`;
   let parent = root; const strips = [];
   for (let k = 0; k < N; k++) {
     const st = document.createElement('div'); st.className = 'q-strip';
-    st.style.cssText = `width:${s}px;height:${H}px;${hinge === 'R' ? (k ? 'right:100%' : 'right:0') : (k ? 'left:100%' : 'left:0')};transform-origin:${hinge === 'R' ? 'right' : 'left'} center`;
+    st.style.cssText = `width:${s + .6}px;height:${H}px;${hinge === 'R' ? (k ? 'right:calc(100% - .6px)' : 'right:0') : (k ? 'left:calc(100% - .6px)' : 'left:0')};transform-origin:${hinge === 'R' ? 'right' : 'left'} center`;
     const fo = hinge === 'R' ? -(W - (k + 1) * s) : -(k * s), bo = hinge === 'R' ? -(k * s) : -(W - (k + 1) * s);
-    st.innerHTML = `<div class="q-face f"><div style="position:absolute;top:0;left:${fo}px">${front}</div><i></i></div><div class="q-face b"><div style="position:absolute;top:0;left:${bo}px">${back}</div><i></i></div>`;
+    st.innerHTML = `<div class="q-face f"><div style="position:absolute;top:0;left:${fo}px">${front}</div><i></i><b></b></div><div class="q-face b"><div style="position:absolute;top:0;left:${bo}px">${back}</div><i></i><b></b></div>`;
     parent.appendChild(st); strips.push(st); parent = st;
   }
   $('q-b2').appendChild(root);
-  const sign = hinge === 'R' ? 1 : -1;
+  const sign = hinge === 'R' ? 1 : -1, b2 = $('q-b2');
+  b2.style.setProperty('--hs', hinge === 'R' ? 'left' : 'right');
   return {
     root, set(t) { // t: 0 = flat where it started, 1 = fully turned over
-      const th = 180 * t, bend = 46 / (N - 1) * Math.sin(Math.PI * t);
+      const th = 180 * t, wave = Math.sin(Math.PI * t), curl = 78 * wave;
+      root.style.transform = `translateZ(${(wave * W * .07).toFixed(1)}px) rotateZ(${(sign * tiltY * 5 * wave).toFixed(2)}deg) rotateX(${(-tiltY * 6 * wave).toFixed(2)}deg)`;
+      let acc = th;
       strips.forEach((st, k) => {
-        const a = k ? bend : th; st.style.transform = `rotateY(${sign * a}deg)`;
-        const abs = (th + k * bend) * Math.PI / 180, c = Math.cos(abs);
-        st.children[0].style.setProperty('--d', ((1 - c) / 2 * .55).toFixed(3));
-        st.children[1].style.setProperty('--d', ((1 + c) / 2 * .55).toFixed(3));
+        const rel = k ? curl * 2 * k / (N * (N - 1)) : th; if (k) acc += rel;
+        st.style.transform = `rotateY(${(sign * rel).toFixed(2)}deg)`;
+        const a = acc * Math.PI / 180, c = Math.cos(a), sh = Math.pow(Math.abs(Math.sin(2 * a)), 3) * .32 * wave;
+        st.children[0].style.setProperty('--d', ((1 - c) / 2 * .6).toFixed(3)); st.children[0].style.setProperty('--g', sh.toFixed(3));
+        st.children[1].style.setProperty('--d', ((1 + c) / 2 * .6).toFixed(3)); st.children[1].style.setProperty('--g', sh.toFixed(3));
       });
-      $('q-b2').style.setProperty('--cast', (Math.sin(Math.PI * t) * .5).toFixed(3));
+      b2.style.setProperty('--cast', (wave * .55).toFixed(3));
+      b2.style.setProperty('--edge', (Math.max(0, Math.cos(th * Math.PI / 180)) * 100).toFixed(1) + '%');
     }
   };
+}
+/* soft paper sound */
+let actx = null;
+function rustle() {
+  if (localStorage.getItem('q-snd') === '0') return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const len = .42, buf = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const x = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.6)), 2) * (1 - x) * (.6 + .4 * Math.random()); }
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = .7;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const g = actx.createGain(); g.gain.value = .28;
+    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(actx.destination); src.start();
+  } catch (e) { }
 }
 function anim(leaf, a, b, ms) {
   return new Promise(res => {
@@ -137,10 +158,10 @@ async function prepare(dir) {
   if (!dbl) {
     if (dir > 0) {
       await ensure([r, r + 1]); const old = sR.innerHTML;
-      sR.innerHTML = pageHTML(r + 1, 'R'); const lf = makeLeaf(sR, 'R', pageHTML(r, 'R'), BACK()); lf.set(0);
+      sR.innerHTML = pageHTML(r + 1, 'R'); const fr = pageHTML(r, 'R'), lf = makeLeaf(sR, 'R', fr, BACK(fr)); lf.set(0);
       return { lf, from: 0, to: 1, done() { page = r + 1; lf.root.remove(); paint(); after(); }, undo() { sR.innerHTML = old; lf.root.remove(); hilite(); } };
     }
-    await ensure([r - 1]); const lf = makeLeaf(sR, 'R', pageHTML(r - 1, 'R'), BACK()); lf.set(1);
+    await ensure([r - 1]); const fr = pageHTML(r - 1, 'R'), lf = makeLeaf(sR, 'R', fr, BACK(fr)); lf.set(1);
     return { lf, from: 1, to: 0, done() { page = r - 1; lf.root.remove(); paint(); after(); }, undo() { lf.root.remove(); } };
   }
   if (dir > 0) {
@@ -154,7 +175,8 @@ async function prepare(dir) {
 }
 async function turn(dir) {
   if (busy) return; busy = true;
-  try { const c = await prepare(dir); if (c) { await anim(c.lf, c.from, c.to, 900); c.done(); } } catch (e) { $('q-status').textContent = 'Could not load the next page. Check your internet.'; }
+  tiltY = .35;
+  try { const c = await prepare(dir); if (c) { rustle(); await anim(c.lf, c.from, c.to, 1000); c.done(); } } catch (e) { $('q-status').textContent = 'Could not load the next page. Check your internet.'; }
   $('q-b2').style.setProperty('--cast', 0); busy = false;
 }
 
@@ -163,7 +185,7 @@ let drag = null, suppress = 0;
 $('q-b2').addEventListener('pointerdown', e => { if (busy || e.button) return; drag = { x: e.clientX, y: e.clientY, t: performance.now(), c: null, dir: 0, moved: false, p: 0 }; });
 addEventListener('pointermove', e => {
   const d = drag; if (!d) return; const dx = e.clientX - d.x;
-  if (!d.dir) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return; d.dir = dx > 0 ? 1 : -1; d.moved = true; busy = true; d.ready = prepare(d.dir).then(c => { d.c = c; if (c) c.lf.set(c.from + (c.to - c.from) * d.p); }).catch(() => { d.c = null; }); return; }
+  if (!d.dir) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return; d.dir = dx > 0 ? 1 : -1; d.moved = true; busy = true; { const r = $('q-b2').getBoundingClientRect(); tiltY = Math.max(-1, Math.min(1, ((d.y - r.top) / r.height - .5) * 2)); } rustle(); d.ready = prepare(d.dir).then(c => { d.c = c; if (c) c.lf.set(c.from + (c.to - c.from) * d.p); }).catch(() => { d.c = null; }); return; }
   d.p = Math.max(0, Math.min(1, Math.abs(dx) / (W * (dbl ? 1.6 : 1.15))));
   if (d.c) d.c.lf.set(d.c.from + (d.c.to - d.c.from) * d.p);
 });
@@ -298,6 +320,7 @@ $('q-juz').addEventListener('change', e => show(L().JUZ_S[e.target.value - 1]));
 $('q-mem').onclick = () => { const M = mem(), ps = shown().filter(p => p <= 604), on = !ps.every(p => M.pages.has(p)); if (dbl && ps.length > 1) { for (const p of ps) L().memTogglePage(p, on); } else L().memTogglePage(right(), on); };
 $('q-msur').onclick = () => { const r = right(), ch = cache[r]?.[0] ? +cache[r][0].verse_key.split(':')[0] : 1; L().memToggleSurah(ch); };
 $('q-play').onclick = listen;
+{ const sb = $('q-snd'), sync = () => { const on = localStorage.getItem('q-snd') !== '0'; sb.textContent = on ? '🔈 Page sound' : '🔇 Page sound'; sb.classList.toggle('on', on); }; sb.onclick = () => { localStorage.setItem('q-snd', localStorage.getItem('q-snd') === '0' ? '1' : '0'); sync(); if (localStorage.getItem('q-snd') !== '0') rustle(); }; sync(); }
 $('q-kh').onclick = () => { const p = dbl ? Math.min(604, right() + 1) : right(); if (!L().khStats()) { alert('Start this month\'s khatm first (the card above the mushaf).'); return; } L().khUpTo(p); };
 $('q-repeat').onclick = () => { repeatSurah = !repeatSurah; btns(); };
 $('q-rec').onchange = () => { localStorage.setItem('q-rec', $('q-rec').value); if (window.PLAYER.owner === 'quran') { window.PLAYER.stop(); listen(); } };

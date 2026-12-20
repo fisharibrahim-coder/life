@@ -145,50 +145,66 @@ function buildRoom() {
   const fill = new THREE.PointLight('#9fb6ff', night ? 1.2 : .6, 4); fill.position.set(-1.2, 1.8, 1.2); scene.add(fill);
 }
 
-/* ---------- Young Fishoo ---------- */
+/* ---------- Young Fishoo: a toy-brick style sheikh ---------- */
+function trapezoid(wTop, wBot, h, d) { const g = new THREE.BoxGeometry(wBot, h, d, 1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * wTop / wBot); g.computeVertexNormals(); return g; }
 function buildFishoo() {
-  const W = glossy('#f4f6fb'), accent = glossy('#7c5cff', { roughness: .2 }), dark = std('#1f2433', .4, .6);
-  const root = new THREE.Group(); root.position.set(0, 0, -.52); scene.add(root); F.root = root;
+  const plastic = (c, extra = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .18, ...extra });
+  const SKIN = plastic('#f6c419'), ROBE = plastic('#1f2b4a'), WHITE = plastic('#f6f3ec'), RED = plastic('#b3262b'), BEARD = plastic('#2a2522'), INK = new THREE.MeshBasicMaterial({ color: '#141414' }), GOLD = plastic('#d4a531', { metalness: .6, roughness: .25 });
+  const root = new THREE.Group(); root.position.set(0, 0, -.5); scene.add(root); F.root = root;
   const body = new THREE.Group(); root.add(body); F.body = body;
-  const torso = mesh(new THREE.CapsuleGeometry(.2, .2, 8, 32), W, 0, 1.0, 0, body); torso.scale.set(1.12, 1, .82);
-  // chest panel with a pulsing ring
-  const chest = mesh(new RoundedBoxGeometry(.15, .1, .02, 4, .01), std('#101425', .15, .3), 0, 1.04, .165, body);
-  F.heart = mesh(new THREE.TorusGeometry(.026, .006, 12, 40), glow('#8e74ff', 2.5), 0, 1.04, .177, body);
-  mesh(new THREE.CircleGeometry(.012, 24), glow('#36e2ff', 1.8), 0, 1.04, .177, body);
-  // collar / neck
-  mesh(new THREE.TorusGeometry(.12, .025, 12, 40), accent, 0, 1.21, 0, body).rotation.x = Math.PI / 2;
-  mesh(new THREE.CylinderGeometry(.06, .07, .08, 24), dark, 0, 1.25, 0, body);
-  // head
-  const head = new THREE.Group(); head.position.set(0, 1.45, 0); body.add(head); F.head = head;
-  const shell = mesh(new THREE.SphereGeometry(.2, 64, 48), W, 0, 0, 0, head); shell.scale.set(1.25, 1.02, 1.05);
-  const visor = mesh(new THREE.SphereGeometry(.2, 64, 48, Math.PI / 2 - 1.08, 2.16, Math.PI / 2 - .72, 1.42),
-    new THREE.MeshPhysicalMaterial({ color: '#070a18', roughness: .06, metalness: .2, clearcoat: 1, clearcoatRoughness: .03 }), 0, -.008, .014, head);
-  visor.scale.set(1.2, .9, 1.06); visor.castShadow = false;
-  const eyeM = glow('#5ef0ff', 3.2);
-  F.eyes = [-.075, .075].map(x => { const e = mesh(new THREE.CapsuleGeometry(.024, .03, 6, 20), eyeM, x, .025, .214, head); e.scale.z = .35; e.castShadow = false; return e; });
-  F.shine = [-.062, .088].map(x => { const s = mesh(new THREE.CircleGeometry(.007, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }), x, .045, .225, head); return s; });
-  F.cheeks = [-.135, .135].map(x => { const c = mesh(new THREE.CircleGeometry(.02, 24), new THREE.MeshBasicMaterial({ color: '#ff7aa8', transparent: true, opacity: .45, depthWrite: false }), x, -.035, .197, head); c.rotation.y = x > 0 ? .55 : -.55; return c; });
-  F.smile = mesh(new THREE.TorusGeometry(.04, .007, 8, 32, Math.PI), glow('#5ef0ff', 2.6), 0, -.035, .214, head); F.smile.rotation.z = Math.PI; F.smile.castShadow = false;
-  F.bars = []; for (let i = 0; i < 5; i++) { const b = mesh(new THREE.BoxGeometry(.011, .03, .004), glow('#5ef0ff', 2.6), (i - 2) * .02, -.05, .212, head); b.visible = false; b.castShadow = false; F.bars.push(b); }
-  // ears
-  for (const s of [-1, 1]) { const ear = mesh(new THREE.CylinderGeometry(.055, .055, .05, 32), W, s * .255, 0, 0, head); ear.rotation.z = Math.PI / 2; const ring = mesh(new THREE.TorusGeometry(.04, .008, 10, 32), glow('#8e74ff', 2), s * .282, 0, 0, head); ring.rotation.y = Math.PI / 2; (F.earRings ||= []).push(ring); }
-  // antenna
-  mesh(new THREE.CylinderGeometry(.006, .008, .11, 12), dark, 0, .24, 0, head);
-  F.tip = mesh(new THREE.SphereGeometry(.022, 20, 16), glow('#8e74ff', 3), 0, .305, 0, head);
-  // arms (shoulder pivot) resting on the desk
+  // torso: the classic trapezoid, a navy kaftan open over a white thobe with gold trim
+  mesh(trapezoid(.27, .36, .32, .17), ROBE, 0, 1.02, 0, body);
+  const front = mesh(trapezoid(.06, .1, .318, .005), WHITE, 0, 1.02, .087, body); front.castShadow = false;
+  for (const s of [-1, 1]) { const tr = mesh(new THREE.BoxGeometry(.008, .32, .004), GOLD, s * .042, 1.02, .089, body); tr.rotation.z = s * .07; tr.castShadow = false; }
+  for (let i = 0; i < 3; i++) mesh(new THREE.CylinderGeometry(.007, .007, .004, 12), GOLD, 0, 1.1 - i * .06, .091, body).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(.38, .06, .18), ROBE, 0, .84, 0, body); // hips (behind the desk)
+  F.heart = mesh(new THREE.TorusGeometry(.012, .004, 8, 24), glow('#ffd36b', .8), .085, 1.12, .089, body); // small gold pin
+  // neck + head
+  mesh(new THREE.CylinderGeometry(.045, .045, .03, 24), SKIN, 0, 1.195, 0, body);
+  const head = new THREE.Group(); head.position.set(0, 1.31, 0); body.add(head); F.head = head;
+  mesh(new THREE.CylinderGeometry(.12, .12, .19, 48), SKIN, 0, 0, 0, head);
+  mesh(new THREE.SphereGeometry(.12, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), SKIN, 0, .095, 0, head).scale.y = .18;
+  mesh(new THREE.SphereGeometry(.12, 48, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), SKIN, 0, -.095, 0, head).scale.y = .18;
+  // printed face
+  const R = .1205;
+  const onFace = (o, x, y) => { const a = Math.asin(x / R); o.position.set(x, y, Math.cos(a) * R); o.rotation.y = a; return o; };
+  F.eyes = [-.042, .042].map(x => { const e = onFace(mesh(new THREE.CircleGeometry(.014, 24), INK, 0, 0, 0, head), x, .025); e.scale.y = 1.25; e.userData.x = x; e.castShadow = false; return e; });
+  F.shine = [-.038, .046].map(x => { const s = onFace(mesh(new THREE.CircleGeometry(.0045, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0, 0, 0, head), x, .031); s.position.z += .0008; s.userData.x = x; return s; });
+  F.brows = [-.045, .045].map(x => { const b = onFace(mesh(new THREE.BoxGeometry(.034, .007, .002), INK, 0, 0, 0, head), x, .058); b.rotation.z = x < 0 ? .12 : -.12; b.userData.z = b.rotation.z; return b; });
+  F.cheeks = [];
+  // moustache, smile, open mouth, beard
+  const mu = onFace(mesh(new THREE.CapsuleGeometry(.011, .07, 6, 16), BEARD, 0, 0, 0, head), 0, -.022); mu.rotation.z = Math.PI / 2; mu.scale.z = .5;
+  F.smile = onFace(mesh(new THREE.TorusGeometry(.026, .0035, 8, 32, Math.PI), INK, 0, 0, 0, head), 0, -.032); F.smile.rotation.z = Math.PI; F.smile.castShadow = false;
+  const mouth = onFace(mesh(new THREE.CircleGeometry(.017, 24), new THREE.MeshBasicMaterial({ color: '#5a1418' }), 0, 0, 0, head), 0, -.046); mouth.position.z += .002; mouth.visible = false; F.bars = [mouth];
+  const beard = mesh(new THREE.CylinderGeometry(.128, .118, .085, 48, 1, true, -Math.PI * .62, Math.PI * 1.24), BEARD, 0, -.058, 0, head); beard.material = BEARD.clone(); beard.material.side = THREE.DoubleSide;
+  const chin = mesh(new THREE.SphereGeometry(.07, 32, 16), BEARD, 0, -.11, .07, head); chin.scale.set(1.25, .85, .7);
+  // Azhari imama: red cap wrapped in white cloth
+  mesh(new THREE.CylinderGeometry(.108, .118, .11, 48), RED, 0, .16, 0, head);
+  mesh(new THREE.CylinderGeometry(.103, .108, .012, 48), RED, 0, .218, 0, head);
+  const wrap = new THREE.Group(); wrap.position.y = .125; head.add(wrap);
+  for (let i = 0; i < 3; i++) { const t = mesh(new THREE.TorusGeometry(.124 - i * .004, .026, 16, 64), WHITE, 0, i * .03, 0, wrap); t.rotation.x = Math.PI / 2 + (i % 2 ? .1 : -.08); t.rotation.y = i * .4; }
+  F.tip = mesh(new THREE.SphereGeometry(.004, 6, 4), RED, 0, .23, 0, head); // (kept for the animation loop)
+  F.earRings = [];
+  // arms with C-shaped hands resting on the desk
   F.arms = [-1, 1].map(s => {
-    const sh = new THREE.Group(); sh.position.set(s * .25, 1.13, 0); body.add(sh);
-    mesh(new THREE.SphereGeometry(.055, 24, 16), accent, 0, 0, 0, sh);
-    const up = new THREE.Group(); sh.add(up); up.rotation.set(-.55, 0, s * .32);
-    mesh(new THREE.CapsuleGeometry(.04, .17, 6, 16), W, 0, -.12, 0, up);
-    const el = new THREE.Group(); el.position.y = -.24; up.add(el); el.rotation.x = -1.05;
-    mesh(new THREE.SphereGeometry(.042, 16, 12), dark, 0, 0, 0, el);
-    mesh(new THREE.CapsuleGeometry(.036, .14, 6, 16), W, 0, -.1, 0, el);
-    const hand = mesh(new THREE.SphereGeometry(.05, 24, 16), glossy('#e9ecf4'), 0, -.2, 0, el); hand.scale.set(1, .85, 1.1);
+    const sh = new THREE.Group(); sh.position.set(s * .165, 1.135, 0); body.add(sh);
+    mesh(new THREE.SphereGeometry(.05, 24, 16), ROBE, 0, 0, 0, sh);
+    const up = new THREE.Group(); sh.add(up); up.rotation.set(-.55, 0, s * .2);
+    mesh(new THREE.CylinderGeometry(.045, .05, .2, 24), ROBE, 0, -.1, 0, up);
+    const el = new THREE.Group(); el.position.y = -.2; up.add(el); el.rotation.x = -1.05;
+    mesh(new THREE.SphereGeometry(.05, 20, 14), ROBE, 0, 0, 0, el);
+    mesh(new THREE.CylinderGeometry(.05, .052, .12, 24), ROBE, 0, -.06, 0, el);
+    mesh(new THREE.CylinderGeometry(.053, .053, .025, 24), WHITE, 0, -.125, 0, el); // white cuff
+    mesh(new THREE.CylinderGeometry(.018, .018, .04, 16), SKIN, 0, -.15, 0, el);
+    const hand = mesh(new THREE.TorusGeometry(.032, .017, 14, 32, Math.PI * 1.55), SKIN, 0, -.195, 0, el); hand.rotation.set(0, Math.PI / 2, Math.PI * 1.22);
     return { sh, up, el, s };
   });
-  // thinking dots
-  F.dots = [0, 1, 2].map(i => { const d = mesh(new THREE.SphereGeometry(.018, 16, 12), glow('#8e74ff', 2.4), 0, 0, 0, head); d.visible = false; return d; });
+  // prayer beads (misbaha) on the desk
+  const mb = new THREE.Group(); mb.position.set(-.22, .78, .14); scene.add(mb);
+  const bead = plastic('#6b3f1f', { clearcoat: 1 });
+  for (let i = 0; i < 33; i++) { const a = i / 33 * Math.PI * 2; mesh(new THREE.SphereGeometry(.009, 12, 8), bead, Math.cos(a) * .07, .009, Math.sin(a) * .045, mb); }
+  mesh(new THREE.CylinderGeometry(.006, .01, .03, 12), GOLD, .085, .012, 0, mb).rotation.z = Math.PI / 2;
+  F.dots = [0, 1, 2].map(i => { const d = mesh(new THREE.SphereGeometry(.014, 16, 12), glow('#8e74ff', 2.4), 0, 0, 0, head); d.visible = false; return d; });
 }
 
 /* ---------- animation ---------- */
@@ -212,23 +228,21 @@ function frame() {
   blinkAt -= dt; let open = 1;
   if (blinkAt < 0) { const k = -blinkAt / .14; open = k < .5 ? 1 - k * 2 : (k - .5) * 2; if (k >= 1) blinkAt = 2.5 + Math.random() * 3.5; }
   const big = state === 'listen' ? 1.25 : state === 'happy' ? .55 : 1;
-  F.eyes.forEach((e, i) => { e.scale.y = Math.max(.08, open) * big; e.position.x = (i ? .075 : -.075) + look.x * .02; e.position.y = .025 + look.y * .015 + (state === 'think' ? .018 : 0); });
-  F.shine.forEach((s, i) => { s.visible = open > .5 && state !== 'happy'; s.position.x = (i ? .088 : -.062) + look.x * .02; });
+  F.eyes.forEach(e => { e.scale.y = Math.max(.08, open) * 1.25 * (state === 'happy' ? .45 : state === 'listen' ? 1.15 : 1); e.scale.x = state === 'listen' ? 1.15 : 1; e.position.y = .025 + look.y * .006 + (state === 'think' ? .006 : 0); });
+  F.shine.forEach(s => { s.visible = open > .5 && state !== 'happy'; s.position.y = .031 + (state === 'think' ? .006 : 0); });
+  if (F.brows) F.brows.forEach((b, i) => { const up = state === 'think' ? (i ? .016 : .004) : state === 'happy' || state === 'listen' ? .008 : 0; b.position.y = .058 + up; b.rotation.z = b.userData.z * (state === 'think' && i ? -1 : 1); });
   // mouth
   const talking = state === 'talk';
-  F.smile.visible = !talking; F.bars.forEach((b, i) => { b.visible = talking; mouthLvl += ((talking ? .4 + Math.random() * .9 : 0) - mouthLvl) * .3; b.scale.y = talking ? .4 + Math.abs(Math.sin(t * 14 + i * 1.7)) * (.6 + Math.random() * 1.2) : 1; });
-  F.smile.scale.set(state === 'happy' ? 1.25 : 1, state === 'happy' ? 1.3 : 1, 1);
-  F.cheeks.forEach(c => c.material.opacity = state === 'happy' ? .75 : .4);
+  F.smile.visible = !talking; F.bars.forEach((b, i) => { b.visible = talking; mouthLvl += ((talking ? .4 + Math.random() * .9 : 0) - mouthLvl) * .3; b.scale.y = talking ? .25 + Math.abs(Math.sin(t * 13 + i * 1.7)) * (.5 + Math.random() * .7) : 1; b.scale.x = talking ? .9 + Math.sin(t * 7) * .15 : 1; });
+  F.smile.scale.set(state === 'happy' ? 1.3 : 1, state === 'happy' ? 1.4 : 1, 1);
   // antenna, ears, chest
   const busy = state === 'think' ? 4 : 1.2;
-  F.tip.material.emissiveIntensity = 2 + Math.sin(t * busy * 2) * 1.2;
-  F.earRings.forEach(r => r.material.emissiveIntensity = 1.4 + Math.sin(t * busy * 2 + 1) * .8);
-  F.heart.material.emissiveIntensity = 2 + Math.sin(t * 2.4) * 1; F.heart.rotation.z = t * (state === 'think' ? 3 : .6);
-  F.dots.forEach((d, i) => { d.visible = state === 'think'; const a = t * 3 + i * 2.1; d.position.set(.24 + Math.cos(a) * .05, .26 + i * .06 + Math.sin(a) * .02, .05); d.scale.setScalar(.7 + Math.sin(t * 5 + i) * .3); });
+  F.heart.material.emissiveIntensity = .6 + Math.sin(t * 2.4) * .3;
+  F.dots.forEach((d, i) => { d.visible = state === 'think'; const a = t * 3 + i * 2.1; d.position.set(.19 + Math.cos(a) * .04, .28 + i * .05 + Math.sin(a) * .02, .05); d.scale.setScalar(.7 + Math.sin(t * 5 + i) * .3); });
   // arms: rest on desk; right arm waves when happy
   F.arms.forEach(({ sh, up, el, s }) => {
-    let ux = -.55 + Math.sin(t * 1.6 + s) * .015, uz = s * .32, ex = -1.05;
-    if (state === 'think' && s > 0) { ux = -1.55; uz = .45; ex = -1.9; } // hand on chin
+    let ux = -.55 + Math.sin(t * 1.6 + s) * .015, uz = s * .2, ex = -1.05;
+    if (state === 'think' && s > 0) { ux = -1.35 + Math.sin(t * 2.2) * .06; uz = .55; ex = -1.75; } // hand strokes the beard
     if (waveT >= 0 && s > 0) { const w = waveT; ux = -.2; uz = 2.5; ex = -.5 + Math.sin(w * 12) * .55; }
     up.rotation.x += (ux - up.rotation.x) * .12; up.rotation.z += (uz - up.rotation.z) * .12; el.rotation.x += (ex - el.rotation.x) * .15;
   });
@@ -236,7 +250,7 @@ function frame() {
   // steam, clock, camera parallax
   if (F.steam) F.steam.forEach(s => { s.userData.p = (s.userData.p + dt * .25) % 1; const p = s.userData.p; s.position.set(Math.sin(p * 9 + t) * .012, .12 + p * .22, 0); s.scale.setScalar(.6 + p * 1.6); s.material.opacity = .22 * (1 - p); });
   const hr = cairoHour(); if (F.hourH) { F.hourH.rotation.z = -(hr % 12) / 12 * 6.283; F.minH.rotation.z = -(hr % 1) * 6.283; }
-  if (!PORTRAIT) { camera.position.x = look.x * .12; camera.position.y = 1.4 + look.y * .06; camera.lookAt(0, 1.2, -.45); }
+  if (!PORTRAIT) { camera.position.x = look.x * .12; camera.position.y = 1.3 + look.y * .06; camera.lookAt(0, 1.12, -.45); }
   renderer.render(scene, camera);
 }
 
@@ -252,7 +266,7 @@ function init() {
   scene = new THREE.Scene(); clock = new THREE.Clock();
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture; scene.environmentIntensity = .55;
   camera = new THREE.PerspectiveCamera(PORTRAIT ? 22 : 37, 1, .05, 30);
-  if (PORTRAIT) { camera.position.set(.25, 1.5, 1.75); camera.lookAt(0, 1.43, -.52); } else camera.position.set(0, 1.4, 2.25);
+  if (PORTRAIT) { camera.position.set(.22, 1.38, 1.6); camera.lookAt(0, 1.33, -.5); } else camera.position.set(0, 1.3, 1.85);
   if (PORTRAIT) { scene.add(new THREE.HemisphereLight('#ffffff', '#b9b0e8', 1.3)); const k = new THREE.DirectionalLight('#fff4e6', 2.4); k.position.set(1, 2.5, 2.5); scene.add(k); const r = new THREE.DirectionalLight('#a58cff', 1.6); r.position.set(-2, 1.5, -1); scene.add(r); }
   else buildRoom();
   buildFishoo();
