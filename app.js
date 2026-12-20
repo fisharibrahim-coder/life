@@ -550,7 +550,13 @@ function fishTalk(t) { if (!t) return; dispatchEvent(new CustomEvent('fishoo', {
 /* Fishoo's real voice (Gemini TTS); falls back to the phone's voice if offline */
 const voiceName = 'Achird'; // Young Fishoo has one voice, always the same
 const vAudio = new Audio(); vAudio.preload = 'auto';
-let vUnlocked = false, vCache = new Map(), vSeq = 0;
+let vUnlocked = false, vCache = new Map(), vSeq = 0, pendingVoice = null;
+// iPhone only lets a page play sound after a tap: unlock the player on the first tap, and play anything that was waiting
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => {
+  if (pendingVoice) { vAudio.src = pendingVoice; pendingVoice = null; vAudio.play().catch(() => { }); return; }
+  if (vUnlocked) return; vUnlocked = true;
+  vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().then(() => vAudio.pause()).catch(() => { vUnlocked = false; });
+}, { capture: true, passive: true }));
 addEventListener('pointerdown', () => { if (vUnlocked) return; vUnlocked = true; try { vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(() => { }); } catch (e) { } }, { capture: true });
 vAudio.onplay = () => dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' }));
 vAudio.onended = vAudio.onpause = () => { if (!vAudio.src.startsWith('data:')) dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })); };
@@ -567,24 +573,39 @@ function synthSpeak(t) {
     speechSynthesis.speak(u);
   } catch (e) { }
 }
+function voiceNote(msg) {
+  let n = document.getElementById('voice-note');
+  if (!n) { n = document.createElement('div'); n.id = 'voice-note'; n.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9999;background:#1f2937;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .4s'; document.body.appendChild(n); }
+  n.textContent = msg; n.style.opacity = '1'; clearTimeout(n._t); n._t = setTimeout(() => { n.style.opacity = '0'; }, 6000);
+}
+const VOICE_LIMIT = "🔇 Fishoo's free voice is used up for today. It comes back at 10:00 AM Cairo time; until then he answers in text.";
+let voiceOutUntil = 0;
+async function voiceKey(t) { return 'https://fishoo.local/' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(voiceName + '|' + t)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('') + '.wav'; }
 async function speak(t, force) {
   if ((!speakOn && !force) || !t) return;
   const my = ++vSeq; try { speechSynthesis.cancel(); } catch (e) { } vAudio.pause();
   if (user && navigator.onLine) {
     try {
       const k = voiceName + '|' + t; let url = vCache.get(k);
+      let c = null, ck = null;
+      if (!url) { try { c = await caches.open('fishoo-voice-v1'); ck = await voiceKey(t); const hit = await c.match(ck); if (hit) { url = URL.createObjectURL(await hit.blob()); vCache.set(k, url); } } catch (e) { } }
       if (!url) {
+        if (Date.now() < voiceOutUntil) { fishTalk(t); return; }
         dispatchEvent(new CustomEvent('fishoo', { detail: 'think' }));
         const { data } = await sb.auth.getSession();
         let j = null;
-        for (let a = 0; a < 2 && !(j && j.audio); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text: t }) }); j = await r.json().catch(() => ({})); }
+        for (let a = 0; a < 2 && !(j && j.audio) && !(j && j.quota); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text: t }) }); j = await r.json().catch(() => ({})); }
+        if (j && j.quota) { voiceOutUntil = Date.now() + 30 * 60e3; voiceNote(VOICE_LIMIT); throw new Error('quota'); }
         if (!j.audio) throw new Error(j.error || 'no audio');
-        const bin = Uint8Array.from(atob(j.audio), c => c.charCodeAt(0));
-        url = URL.createObjectURL(new Blob([bin], { type: 'audio/wav' })); vCache.set(k, url);
+        const blob = new Blob([Uint8Array.from(atob(j.audio), ch => ch.charCodeAt(0))], { type: 'audio/wav' });
+        url = URL.createObjectURL(blob); vCache.set(k, url);
+        if (t.length < 400) try { c = c || await caches.open('fishoo-voice-v1'); await c.put(ck || await voiceKey(t), new Response(blob, { headers: { 'Content-Type': 'audio/wav' } })); } catch (e) { } // short lines are saved, so repeated phrases cost nothing
         if (vCache.size > 30) { const f = vCache.keys().next().value; URL.revokeObjectURL(vCache.get(f)); vCache.delete(f); }
       }
       if (my !== vSeq) return;
-      vAudio.src = url; await vAudio.play(); return;
+      vAudio.src = url;
+      try { await vAudio.play(); } catch (e) { voiceNote('🔈 Tap anywhere once so Fishoo can talk (your phone blocks sound until you tap).'); pendingVoice = url; fishTalk(t); return; }
+      return;
     } catch (e) { if (my !== vSeq) return; }
   }
   fishTalk(t); // no other voice: if his voice can't load, he just shows the text
@@ -944,7 +965,8 @@ async function duaUrl(text) {
   let c = null; try { c = await caches.open('dua-audio-v2'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
   const { data } = await sb.auth.getSession();
   let j = null;
-  for (let a = 0; a < 2 && !(j && j.audio); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text, mode: 'dua' }) }); j = await r.json().catch(() => ({})); }
+  for (let a = 0; a < 2 && !(j && j.audio) && !(j && j.quota); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text, mode: 'dua' }) }); j = await r.json().catch(() => ({})); }
+  if (j && j.quota) voiceNote("🔇 The free recitation voice is used up for today. Du'as you already played still work; new ones come back at 10:00 AM Cairo time.");
   if (!j || !j.audio) throw new Error((j && j.error) || 'no audio');
   const blob = new Blob([Uint8Array.from(atob(j.audio), ch => ch.charCodeAt(0))], { type: 'audio/wav' });
   try { c && await c.put(key, new Response(blob, { headers: { 'Content-Type': 'audio/wav' } })); } catch (e) { }
