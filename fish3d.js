@@ -58,6 +58,26 @@ const screenTex = () => canvasTex(512, 320, (g, w, h) => {
   g.globalAlpha = 1;
 });
 
+/* ---------- his notebook page and paper stack ---------- */
+function clearPage() {
+  const g = F.pctx; g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, 512, 700);
+  g.strokeStyle = 'rgba(80,120,200,.35)'; g.lineWidth = 2; for (let y = 80; y < 690; y += 42) { g.beginPath(); g.moveTo(24, y); g.lineTo(488, y); g.stroke(); }
+  g.strokeStyle = 'rgba(220,80,80,.45)'; g.beginPath(); g.moveTo(62, 0); g.lineTo(62, 700); g.stroke();
+  g.fillStyle = '#1d3b6e'; g.font = '600 30px Inter, sans-serif'; g.fillText('Plan · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), 74, 60);
+  F.pen = { x: 74, line: 0 }; F.ptex.needsUpdate = true;
+}
+function scribble() {
+  const g = F.pctx, y = 116 + F.pen.line * 42; if (y > 680) return true;
+  const w = 14 + Math.random() * 30; g.strokeStyle = '#22325a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
+  for (let x = 0; x <= w; x += 3) { const yy = y - 6 + Math.sin((F.pen.x + x) * .45) * 5 + (Math.random() - .5) * 3; x ? g.lineTo(F.pen.x + x, yy) : g.moveTo(F.pen.x + x, yy); }
+  g.stroke(); F.pen.x += w + (Math.random() < .25 ? 14 : 4);
+  if (F.pen.x > 470 || Math.random() < .03) { F.pen.line++; F.pen.x = 74 + (Math.random() < .3 ? 24 : 0); }
+  F.ptex.needsUpdate = true; return false;
+}
+function addSheet() {
+  if (F.sheets >= 12) return;
+  const sh = mesh(new THREE.BoxGeometry(.2, .0025, .27), std('#fbf8ef', .9), 0, F.sheets * .0028 + .0013, 0, F.stack); sh.rotation.y = (Math.random() - .5) * .25; F.sheets++;
+}
 /* ---------- the room ---------- */
 function buildRoom() {
   const hr = cairoHour(), night = hr < 5.3 || hr > 18.5;
@@ -103,7 +123,7 @@ function buildRoom() {
   const leafM = std('#2f8f4e', .6, 0, { side: THREE.DoubleSide });
   for (let i = 0; i < 14; i++) { const l = mesh(new THREE.SphereGeometry(.13, 12, 8), leafM, 0, .55 + Math.random() * .5, 0, pl); l.scale.set(.35, 1.2, .12); const a = i / 14 * 6.283; l.position.x = Math.cos(a) * .12; l.position.z = Math.sin(a) * .12; l.rotation.z = Math.cos(a) * .6; l.rotation.x = Math.sin(a) * .6; }
   // chair back behind Fishoo
-  mesh(new RoundedBoxGeometry(.62, .7, .08, 4, .04), std('#2b2f3a', .55), 0, 1.0, -.78).rotation.x = -.08;
+  F.chair = mesh(new RoundedBoxGeometry(.62, .7, .08, 4, .04), std('#2b2f3a', .55), 0, 1.0, -.78); F.chair.rotation.x = -.08;
   // desk
   const deskT = woodTex('#8a5a32', '50,25,8', 3);
   mesh(new RoundedBoxGeometry(1.7, .05, .78, 4, .012), std('#ffffff', .45, 0, { map: deskT }), 0, .75, -.15);
@@ -119,16 +139,31 @@ function buildRoom() {
   F.screen = mesh(new THREE.PlaneGeometry(.33, .21), new THREE.MeshBasicMaterial({ map: screenTex() }), 0, .12, -.007, lid); F.screen.rotation.y = Math.PI;
   mesh(new THREE.CircleGeometry(.025, 32), glow('#7c5cff', 1.2), 0, .13, .0065, lid);
   // mug with steam
-  const mg = new THREE.Group(); mg.position.set(-.42, .775, .02); scene.add(mg);
+  const mg = new THREE.Group(); mg.position.set(-.42, .775, .02); scene.add(mg); F.mug = mg;
   mesh(new THREE.CylinderGeometry(.045, .04, .1, 32), glossy('#f5a524'), 0, .05, 0, mg);
   mesh(new THREE.CylinderGeometry(.04, .04, .005, 32), std('#3b2314', .2), 0, .095, 0, mg);
   mesh(new THREE.TorusGeometry(.028, .009, 12, 24), glossy('#f5a524'), .05, .05, 0, mg).rotation.y = 0;
   F.steam = []; const stM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .25, depthWrite: false });
   for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), stM.clone()); s.position.set(0, .12, 0); s.userData.p = i / 6; mg.add(s); F.steam.push(s); }
   // notebook + pen
-  const nb = mesh(new RoundedBoxGeometry(.22, .012, .3, 2, .004), std('#2f4a7a', .7), -.12, .78, .06); nb.rotation.y = .25;
-  mesh(new THREE.BoxGeometry(.2, .004, .28), std('#fbf8ef', .9), -.12, .787, .06).rotation.y = .25;
-  const pen = mesh(new THREE.CylinderGeometry(.005, .005, .15, 12), glossy('#1a1a1a'), -.03, .795, .07); pen.rotation.z = Math.PI / 2; pen.rotation.y = .9;
+  const nbg = new THREE.Group(); nbg.position.set(-.13, .776, -.2); nbg.rotation.y = .15; scene.add(nbg);
+  mesh(new RoundedBoxGeometry(.22, .012, .3, 2, .004), std('#2f4a7a', .7), 0, .004, 0, nbg);
+  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 700; F.pctx = pc.getContext('2d'); F.ptex = new THREE.CanvasTexture(pc); F.ptex.colorSpace = THREE.SRGBColorSpace;
+  F.page = mesh(new THREE.PlaneGeometry(.2, .28), new THREE.MeshStandardMaterial({ map: F.ptex, roughness: .9 }), 0, .0112, 0, nbg); F.page.rotation.x = -Math.PI / 2; F.page.castShadow = false;
+  F.pen = { x: 40, line: 0 }; clearPage();
+  F.deskPen = mesh(new THREE.CylinderGeometry(.005, .005, .15, 12), glossy('#1a1a1a'), .02, .785, -.12); F.deskPen.rotation.z = Math.PI / 2; F.deskPen.rotation.y = .9;
+  F.stack = new THREE.Group(); F.stack.position.set(.2, .776, .1); scene.add(F.stack); F.sheets = 0;
+  for (let i = 0; i < 3; i++) addSheet();
+  // coffee corner: a small cabinet with a coffee machine
+  const cc = new THREE.Group(); cc.position.set(-.9, 0, -1.2); scene.add(cc);
+  mesh(new RoundedBoxGeometry(.56, .8, .42, 3, .015), std('#8a5a32', .5, 0, { map: woodTex('#8a5a32', '50,25,8', 2) }), 0, .4, 0, cc);
+  mesh(new THREE.BoxGeometry(.5, .01, .01), std('#5a3a1e', .6), 0, .55, .212, cc);
+  mesh(new RoundedBoxGeometry(.22, .3, .22, 3, .02), glossy('#1f2229', { metalness: .3 }), .06, .95, -.03, cc);
+  mesh(new THREE.BoxGeometry(.12, .03, .1), std('#9aa0a8', .3, .9), .06, .86, .06, cc);
+  mesh(new THREE.CylinderGeometry(.012, .012, .04, 12), std('#9aa0a8', .3, .9), .06, 1.0, .07, cc);
+  F.cmLight = mesh(new THREE.SphereGeometry(.012, 12, 8), glow('#3dff8f', .2), .14, 1.04, .085, cc);
+  mesh(new RoundedBoxGeometry(.1, .1, .06, 2, .01), glossy('#c9ccd3', { metalness: .6 }), -.13, .86, 0, cc); // sugar tin
+  F.cmSteam = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.016, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })); m.position.set(.06, .9, .08); m.userData.p = i / 5; cc.add(m); F.cmSteam.push(m); }
   // desk lamp
   const lm = new THREE.Group(); lm.position.set(-.7, .775, -.35); scene.add(lm);
   const lampM = glossy('#2b2f3a', { metalness: .4 });
@@ -174,6 +209,7 @@ function buildFishoo() {
   F.tag = mesh(new THREE.PlaneGeometry(.118, .044), new THREE.MeshPhysicalMaterial({ map: tag, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), .098, 1.08, .0882, body); F.tag.castShadow = false;
   F.tag.rotation.z = -.04;
   mesh(new THREE.BoxGeometry(.38, .06, .18), ROBE, 0, .84, 0, body); // hips (behind the desk)
+  F.legs = [-1, 1].map(sx => { const g = new THREE.Group(); g.position.set(sx * .092, .81, 0); body.add(g); mesh(new THREE.BoxGeometry(.175, .56, .17), ROBE, 0, -.28, 0, g); mesh(new RoundedBoxGeometry(.18, .06, .24, 2, .02), plastic('#111318'), 0, -.57, .03, g); g.visible = false; return g; });
   F.heart = mesh(new THREE.BoxGeometry(.03, .004, .004), glow('#ffd36b', .5), 0, 1.07, .093, body); // gold tie clip
   // neck + head
   mesh(new THREE.CylinderGeometry(.045, .045, .03, 24), SKIN, 0, 1.195, 0, body);
@@ -213,6 +249,9 @@ function buildFishoo() {
     mesh(new THREE.CylinderGeometry(.053, .053, .025, 24), WHITE, 0, -.125, 0, el); // white cuff
     mesh(new THREE.CylinderGeometry(.018, .018, .04, 16), SKIN, 0, -.15, 0, el);
     const hand = mesh(new THREE.TorusGeometry(.032, .017, 14, 32, Math.PI * 1.55), SKIN, 0, -.195, 0, el); hand.rotation.set(0, Math.PI / 2, Math.PI * 1.22);
+    let extra = null;
+    if (s < 0) { extra = mesh(new THREE.CylinderGeometry(.006, .004, .13, 12), plastic('#1a1a1a'), 0, -.24, .02, el); extra.rotation.x = .55; extra.visible = false; F.hpen = extra; }
+    else { const m = new THREE.Group(); m.position.set(0, -.2, .045); el.add(m); mesh(new THREE.CylinderGeometry(.04, .036, .09, 24), plastic('#f5a524'), 0, 0, 0, m); mesh(new THREE.CylinderGeometry(.035, .035, .004, 24), plastic('#3b2314'), 0, .044, 0, m); m.rotation.x = 1.05; m.visible = false; F.hmug = m; }
     return { sh, up, el, s };
   });
   // prayer beads (misbaha) on the desk
@@ -273,6 +312,31 @@ function say(text, ms = 5500) {
 function nextLine() { lineI = (lineI + 1) % LINES.length; return LINES[lineI]; }
 /* ---------- animation ---------- */
 function setState(s) { state = s; stateT = 0; if (s === 'happy') waveT = 0; }
+/* ---------- his day at the office: writing plans, coffee trips ---------- */
+let act = 'write', actT = 0, nextCoffee = 30 + Math.random() * 25, writeT = 0, scribT = 0, idleFor = 0;
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const lerp = (a, b, k) => a + (b - a) * k;
+function seat() { F.root.position.set(0, 0, -.5); F.root.rotation.y = 0; F.legs.forEach(l => { l.visible = false; l.rotation.x = 0; }); F.chair.position.z = -.78; F.mug.visible = true; F.hmug.visible = false; act = 'write'; actT = 0; }
+function coffee(dt, t) {
+  actT += dt; const T = actT, r = F.root;
+  let legsOn = true, walk = 0, holding = T > .4;
+  F.mug.visible = !holding || T > 14.2; F.hmug.visible = holding && T <= 14.2;
+  if (T < 1) { const k = ease(T); r.position.set(0, lerp(0, -.12, k), lerp(-.5, -.78, k)); F.chair.position.z = lerp(-.78, -1.02, k); r.rotation.y = 0; }
+  else if (T < 1.5) { r.rotation.y = lerp(0, -Math.PI / 2, ease((T - 1) / .5)); }
+  else if (T < 3.7) { const k = (T - 1.5) / 2.2; r.position.x = lerp(0, -.8, k); r.position.z = lerp(-.78, -.9, k); walk = 1; }
+  else if (T < 4.1) { r.rotation.y = lerp(-Math.PI / 2, -Math.PI, ease((T - 3.7) / .4)); }
+  else if (T < 8.1) { F.cmLight.material.emissiveIntensity = 2.4; }
+  else if (T < 8.6) { F.cmLight.material.emissiveIntensity = .2; r.rotation.y = lerp(-Math.PI, -Math.PI * 1.5, ease((T - 8.1) / .5)); }
+  else if (T < 10.8) { const k = (T - 8.6) / 2.2; r.position.x = lerp(-.8, 0, k); r.position.z = lerp(-.9, -.78, k); walk = 1; }
+  else if (T < 11.3) { r.rotation.y = lerp(-Math.PI * 1.5, -Math.PI * 2, ease((T - 10.8) / .5)); }
+  else if (T < 12.3) { r.rotation.y = 0; const k = ease(T - 11.3); r.position.set(0, lerp(-.12, 0, k), lerp(-.78, -.5, k)); F.chair.position.z = lerp(-1.02, -.78, k); if (T > 12.1) legsOn = false; }
+  else { legsOn = false; if (T > 12.3 && T - dt <= 12.3) say('رجعت بالقهوة ☕ يلا نكمل شغل… والحمد لله على القهوة 😄'); }
+  if (T > 15) { seat(); nextCoffee = 50 + Math.random() * 40; return; }
+  F.legs.forEach((l, i) => { l.visible = legsOn; l.rotation.x = walk ? Math.sin(t * 9 + i * Math.PI) * .5 : 0; });
+  F.body.position.y += walk ? Math.abs(Math.sin(t * 9)) * .012 : 0;
+  F.cmSteam.forEach(m => { const on = T > 4.1 && T < 8.4; m.userData.p = (m.userData.p + dt * .5) % 1; const p = m.userData.p; m.position.y = .9 + p * .15; m.material.opacity = on ? .3 * (1 - p) : 0; });
+  return { walk, sip: T > 12.3 && T < 14.2, pour: T > 4.1 && T < 8.1 };
+}
 function frame() {
   if (!running) return;
   requestAnimationFrame(frame);
@@ -282,11 +346,22 @@ function frame() {
   // breathing + body sway
   F.body.position.y = Math.sin(t * 1.6) * .006 + (state === 'happy' ? Math.abs(Math.sin(stateT * 7)) * .03 * Math.max(0, 1 - stateT / 1.4) : 0);
   F.body.rotation.y = look.x * .12;
+  let actPose = {};
+  if (state !== 'idle' && act === 'coffee') seat();
+  if (state === 'idle' && !PORTRAIT && F.chair) {
+    idleFor += dt;
+    if (act === 'write' && idleFor > nextCoffee) { act = 'coffee'; actT = 0; idleFor = 0; }
+    if (act === 'coffee') actPose = coffee(dt, t) || {};
+    else { writeT += dt; const cyc = writeT % 14; if (cyc < 10) { actPose = { write: true }; scribT += dt; if (scribT > .14) { scribT = 0; if (scribble()) { addSheet(); clearPage(); } } } }
+  } else idleFor = 0;
+  if (F.hpen) { F.hpen.visible = !!actPose.write; F.deskPen.visible = !actPose.write; }
+  if (actPose.write || act === 'coffee') F.body.rotation.y = 0;
   const h = F.head;
   let tx = -look.y * .28, ty = look.x * .45, tz = 0;
   if (state === 'think') { tx = -.18 + Math.sin(t * 1.3) * .04; ty = .25 + Math.sin(t * .9) * .08; tz = .16; }
   if (state === 'listen') { tx = .05; tz = -.08; }
   if (state === 'talk') { tx += Math.sin(t * 3.1) * .04; tz = Math.sin(t * 2.3) * .05; }
+  if (actPose.write) { tx = .38 + Math.sin(t * 1.7) * .03; ty = -.12; tz = .04; }
   h.rotation.x += (tx - h.rotation.x) * .1; h.rotation.y += (ty - h.rotation.y) * .1; h.rotation.z += (tz - h.rotation.z) * .1;
   // eyes: blink, look, mood
   blinkAt -= dt; let open = 1;
@@ -303,6 +378,9 @@ function frame() {
     let ux = -.55 + Math.sin(t * 1.6 + s) * .015, uz = s * .2, ex = -1.05;
     if (state === 'think' && s > 0) { ux = -1.35 + Math.sin(t * 2.2) * .06; uz = .55; ex = -1.75; } // hand strokes the beard
     if (waveT >= 0 && s > 0) { const w = waveT; ux = -.2; uz = 2.5; ex = -.5 + Math.sin(w * 12) * .55; }
+    if (actPose.write && s < 0) { ux = -.3 + Math.sin(t * 6) * .04; uz = -.08 + Math.sin(t * 3.3) * .05; ex = -.95 + Math.sin(t * 8) * .06; }
+    if (actPose.walk) { ux = s > 0 ? -.7 : Math.sin(t * 9) * .45; uz = s * .12; ex = s > 0 ? -.9 : -.3; }
+    if (act === 'coffee' && s > 0 && !actPose.walk) { ux = actPose.pour ? -1.1 : actPose.sip ? -1.25 + Math.sin(t * 2) * .1 : -.7; uz = actPose.sip ? .5 : .15; ex = actPose.sip ? -1.9 : -.9; }
     up.rotation.x += (ux - up.rotation.x) * .12; up.rotation.z += (uz - up.rotation.z) * .12; el.rotation.x += (ex - el.rotation.x) * .15;
   });
   if (waveT >= 0) { waveT += dt; if (waveT > 2.2) waveT = -1; }
@@ -342,4 +420,4 @@ function sync() { if (visible()) { init(); if (built && !running) { running = tr
 addEventListener('hashchange', sync); document.addEventListener('visibilitychange', sync);
 addEventListener('fishoo', e => { const s = e.detail; if (s === 'idle' && state === 'happy') return; setState(s); });
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', sync); else sync();
-window.FISH3D = { set: setState, say, get state() { return state; } };
+window.FISH3D = { set: setState, say, coffee: () => { idleFor = 1e9; }, get state() { return state; } };

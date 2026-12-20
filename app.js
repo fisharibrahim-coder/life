@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'] };
 
 const $ = i => document.getElementById(i);
@@ -211,6 +211,27 @@ function renderTasks() {
 }
 const hz = () => S.hifz.settings || { pagesDone: 0, newLines: 5, revPages: 5, current: '', newTime: '', revTime: '' };
 function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (l.new || l.rev))) d = addDays(d, -1); while (true) { const x = S.hifzlog[d]; if (x && (x.new || x.rev)) { n++; d = addDays(d, -1); } else break; } return n; }
+/* ================= Fishoo's research: AI updates + course picks ================= */
+function renderBrief() {
+  const el = $('brief'); if (!el) return;
+  const ids = Object.keys(S.briefs || {}).sort(), b = ids.length ? S.briefs[ids[ids.length - 1]] : null;
+  const head = `<div class="sec"><h2>🔎 Fishoo's research</h2><button class="ghost" id="brief-run">Research now</button></div>`;
+  if (!b) { el.innerHTML = head + '<p class="mute">Every morning at 9:05 Young Fishoo reads the newest AI news and picks courses for you. Tap “Research now” for the first one.</p>'; return; }
+  const day = b.date === today() ? 'Today' : new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  el.innerHTML = head + `<p class="mute" style="margin:2px 0 10px">${esc(day)} · ${esc(b.summary)}</p>
+    <h3 class="bh">AI you can use</h3>${(b.ai || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}</a>`).join('') || '<p class="mute">No picks today.</p>'}
+    <h3 class="bh">Courses for you</h3>${(b.courses || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em></a>`).join('') || '<p class="mute">No new courses today.</p>'}
+    ${b.tryThis ? `<div class="btry"><b>🧪 Try this week</b><span>${esc(b.tryThis)}</span></div>` : ''}
+    <div class="mute" style="font-size:11px;margin-top:8px">News from Hacker News · course pages checked live</div>`;
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#brief-run')) return;
+  const btn = e.target.closest('#brief-run'); if (!user) return; btn.disabled = true; btn.textContent = 'Researching…';
+  dispatchEvent(new CustomEvent('fishoo', { detail: 'think' }));
+  try { const { data } = await sb.auth.getSession(); const r = await fetch(SB_URL + '/functions/v1/research', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: '{}' }); const j = await r.json(); if (j.error) throw new Error(j.error); await pull(); dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' })); }
+  catch (err) { btn.textContent = 'Try again later'; dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })); return; }
+  btn.disabled = false; btn.textContent = 'Research now';
+});
 /* ================= morning routine: wake time + must-do list ================= */
 const RT_SUGGEST = [['Wake up · du‘a of waking', 2], ['Wudu, brush teeth & miswak', 8], ['Fajr sunnah + Fajr', 12], ['أذكار الصباح', 10], ['Quran · khatm portion', 15], ['Drink 2 glasses of water', 2], ['Make the bed', 3], ['Shower & get dressed', 15], ['Breakfast', 15], ['Plan the day with Fishoo', 5]];
 const rtSet = () => (S.routine || {}).settings || null;
@@ -228,12 +249,17 @@ function renderRoutine() {
     el.innerHTML = `<div class="sec"><h2>Morning routine · must do</h2></div><p class="mute" style="margin:4px 0 10px">Set the time you must wake up and the things you do every morning. I'll wake you, then remind you until the list is done.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-rt="suggest">Use a suggested routine</button><button data-rt="fishoo">🤖 Plan it with Fishoo</button></div>`;
     return;
   }
-  const w = wakeTime(today()), day = rtDay(), items = st.items, doneN = items.filter(i => (day.done || {})[i.id]).length;
-  let t = w.getTime(); const rows = items.map((i, k) => { const at = new Date(t); t += (+i.min || 5) * 60000; const ok = (day.done || {})[i.id]; return `<label class="rt-i${ok ? ' ok' : ''}"><input type="checkbox" data-rti="${i.id}" ${ok ? 'checked' : ''}><span class="rt-t">${hm(at)}</span><span class="rt-n">${esc(i.t)}</span><span class="mute">${i.min}m</span></label>`; }).join('');
+  let showD = today(), label = '';
+  const totalMin = st.items.reduce((a, i) => a + (+i.min || 5), 0);
+  if (st.start && today() < st.start) { showD = st.start; label = st.start === addDays(today(), 1) ? 'Starts tomorrow' : 'Starts ' + st.start; }
+  else { const w0 = wakeTime(today()), d0 = rtDay(); if (Date.now() > w0.getTime() + (totalMin + 60) * 60000 && !d0.awake) { showD = addDays(today(), 1); label = 'Tomorrow'; } }
+  const future = showD !== today();
+  const w = wakeTime(showD), day = future ? {} : rtDay(), items = st.items, doneN = items.filter(i => (day.done || {})[i.id]).length;
+  let t = w.getTime(); const rows = items.map((i, k) => { const at = new Date(t); t += (+i.min || 5) * 60000; const ok = (day.done || {})[i.id]; return `<label class="rt-i${ok ? ' ok' : ''}"><input type="checkbox" data-rti="${i.id}" ${ok ? 'checked' : ''} ${future ? 'disabled' : ''}><span class="rt-t">${hm(at)}</span><span class="rt-n">${esc(i.t)}</span><span class="mute">${i.min}m</span></label>`; }).join('');
   const bed = new Date(w.getTime() - ((+st.sleep || 7) * 60 + 30) * 60000);
-  el.innerHTML = `<div class="sec"><h2>Morning routine · must do</h2><span class="mute">${doneN}/${items.length}</span></div>
+  el.innerHTML = `<div class="sec"><h2>Morning routine · must do</h2><span class="mute">${label ? `<b class="rt-lbl">${label}</b>` : `${doneN}/${items.length}`}</span></div>
     <div class="rt-wake"><div><b>⏰ ${hm(w)}</b><span class="mute"> wake up${st.mode === 'fajr' ? ` · ${st.before || 20} min before Fajr` : ''}</span><div class="mute" style="font-size:12px">Bed by ${hm(bed)} for ${st.sleep || 7} h sleep · ends ~${hm(new Date(t))}</div></div>
-    <button class="${day.awake ? 'on' : 'pri'}" data-rt="awake">${day.awake ? '✓ Up at ' + esc(day.awake) : "I'm up"}</button></div>
+    ${future ? '' : `<button class="${day.awake ? 'on' : 'pri'}" data-rt="awake">${day.awake ? '✓ Up at ' + esc(day.awake) : "I'm up"}</button>`}</div>
     <div class="khbar"><i style="width:${doneN / items.length * 100}%"></i></div>
     <div class="rt-list">${rows}</div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ghost" data-rt="edit">Edit routine</button><button class="ghost" data-rt="fishoo">🤖 Improve with Fishoo</button></div>`;
@@ -245,7 +271,8 @@ function renderRoutineEdit() {
       <select id="rt-mode" style="width:auto"><option value="fajr" ${st.mode === 'fajr' ? 'selected' : ''}>Wake before Fajr</option><option value="fixed" ${st.mode !== 'fajr' ? 'selected' : ''}>Fixed time</option></select>
       <input id="rt-before" type="number" min="0" max="120" value="${st.before || 20}" style="width:80px;${st.mode === 'fajr' ? '' : 'display:none'}" title="minutes before Fajr">
       <input id="rt-wake" type="time" value="${st.wake || '05:00'}" style="width:auto;${st.mode === 'fajr' ? 'display:none' : ''}">
-      <label class="mute" style="display:flex;gap:6px;align-items:center">Sleep <input id="rt-sleep" type="number" min="4" max="10" step=".5" value="${st.sleep || 7}" style="width:70px"> h</label></div>
+      <label class="mute" style="display:flex;gap:6px;align-items:center">Sleep <input id="rt-sleep" type="number" min="4" max="10" step=".5" value="${st.sleep || 7}" style="width:70px"> h</label>
+      <label class="mute" style="display:flex;gap:6px;align-items:center">Start from <input id="rt-start" type="date" value="${st.start || ''}" style="width:auto"></label></div>
     <div class="rt-ed">${(st.items || []).map((i, k) => `<div class="row" style="gap:6px"><input value="${esc(i.t)}" data-rtt="${k}"><input type="number" min="1" max="120" value="${i.min}" data-rtm="${k}" style="width:70px"><button class="ghost" data-rtup="${k}" title="Move up">↑</button><button class="ghost" data-rtdel="${k}" title="Remove">✕</button></div>`).join('')}</div>
     <form id="rt-add" class="row" style="gap:6px;margin-top:8px"><input id="rt-new" placeholder="Add a must-do… e.g. Brush teeth"><input id="rt-newm" type="number" min="1" max="120" value="5" style="width:70px"><button>Add</button></form>`;
 }
@@ -253,7 +280,7 @@ function rtSave(ch) { const st = { mode: 'fajr', before: 20, wake: '05:00', slee
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (b) {
     const a = b.dataset.rt;
-    if (a === 'suggest') rtSave({ items: RT_SUGGEST.map(([t, min]) => ({ id: uid(), t, min })) });
+    if (a === 'suggest') rtSave({ start: addDays(today(), 1), items: RT_SUGGEST.map(([t, min]) => ({ id: uid(), t, min })) });
     if (a === 'fishoo') { location.hash = '#office'; setTimeout(() => askFishoo(rtSet() ? 'Look at my morning routine and wake-up time and help me make it better. Ask me what you need, then update it.' : 'Help me build my morning routine: when should I wake up and what must I do every morning (like brushing my teeth)? Ask me a few questions first, then set it up.'), 200); }
     if (a === 'awake') { const d = rtDay(); rtPut({ ...d, awake: d.awake ? '' : new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }); }
     if (a === 'edit') { $('rt-edit').classList.remove('hide'); renderRoutineEdit(); $('rt-edit').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -269,6 +296,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'rt-before') rtSave({ before: Math.max(0, +e.target.value || 0) });
   if (e.target.id === 'rt-wake') rtSave({ wake: e.target.value || '05:00' });
   if (e.target.id === 'rt-sleep') rtSave({ sleep: Math.max(4, +e.target.value || 7) });
+  if (e.target.id === 'rt-start') rtSave({ start: e.target.value || '' });
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'rt-add') return; e.preventDefault(); const t = $('rt-new').value.trim(); if (!t) return; rtSave({ items: [...((rtSet() || {}).items || []), { id: uid(), t, min: Math.max(1, +$('rt-newm').value || 5) }] }); renderRoutineEdit(); });
 /* ================= ختمة: monthly khatm ================= */
@@ -409,7 +437,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {

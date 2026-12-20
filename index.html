@@ -164,6 +164,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .rt-i{display:grid;grid-template-columns:auto 66px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .rt-i:last-child{border:0}.rt-t{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.rt-i.ok .rt-n{text-decoration:line-through;color:var(--mute)}
 .rt-ed{display:grid;gap:6px}
+.rt-lbl{color:var(--hifz);font-weight:600}
 .rt-ed .row,#rt-add{display:grid!important;grid-template-columns:minmax(0,1fr) 64px auto auto;gap:6px;align-items:center}
 #rt-add{grid-template-columns:minmax(0,1fr) 64px auto}.rt-ed button,#rt-edit .ghost{min-height:36px;padding:0 10px}
 </style>
@@ -774,6 +775,13 @@ body.mp-on .view{padding-bottom:84px}
       <form id="chat-form"><input id="chat-in" placeholder="Ask or tell Fishoo… (Arabic or English)" autocomplete="off"><button class="pri">Send</button></form>
     </div>
   </div>
+  <div class="panel" id="brief" style="margin-top:14px"></div>
+<style>
+.bh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:12px 0 6px;font-weight:600}
+.bitem{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:inherit;text-decoration:none}
+.bitem:hover{border-color:var(--fish)}.bitem b{font-weight:600}.bitem span{font-size:14px}.bitem em{font-style:normal;font-size:12px;color:var(--fish)}
+.btry{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--fish) 9%,transparent);margin-top:6px}
+</style>
 </section>
 </main>
 </div>
@@ -798,10 +806,10 @@ body.mp-on .view{padding-bottom:84px}
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="fish3d.js?v=20"></script>
+<script type="module" src="fish3d.js?v=21"></script>
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=17" defer></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
