@@ -120,6 +120,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <a href="#adhkar" data-v="adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#tasbeeh" data-v="tasbeeh" style="--k:var(--quran)"><i></i>Tasbeeh</a>
   <a href="#iman" data-v="iman" style="--k:var(--pray)"><i></i>Iman & du'a</a>
+  <a href="#taharah" data-v="taharah" style="--k:#0ea5e9"><i></i>Taharah 🛡️</a>
   <a href="#projects" data-v="projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" data-v="learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#uni" data-v="uni" style="--k:var(--uni)"><i></i>University</a>
@@ -211,7 +212,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
     <button class="pri">Ask</button>
   </form>
   <div id="ask-out" dir="auto"></div>
-  <div class="opts"><div class="row" style="gap:6px"><button type="button" id="ask-lang">Voice: عربي</button><button type="button" id="ask-speak">🔊 Read answers: on</button><button type="button" class="ghost" data-voice>🎙 Fishoo voice</button></div><a href="#office" class="mute" style="font-size:12px;text-decoration:none">Full chat →</a></div>
+  <div class="opts"><div class="row" style="gap:6px"><button type="button" id="ask-lang">Voice: عربي</button><button type="button" id="ask-speak">🔊 Read answers: on</button><button type="button" class="fstyle" data-fstyle>😄 Friendly</button><button type="button" class="ghost" data-voice>🎙 Fishoo voice</button></div><a href="#office" class="mute" style="font-size:12px;text-decoration:none">Full chat →</a></div>
 </div>
   <div class="cd" id="countdowns"></div>
   <div class="grid2">
@@ -241,6 +242,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
       <div class="panel kh" id="kh-card"></div>
       <div class="panel hzt" id="hz-card"></div>
       <div class="panel hide fri" id="fri-card"></div>
+      <div class="panel hide fast" id="fast-card"></div>
       <div class="panel hide" id="uni-card"></div>
       <div class="panel" id="study-card"></div>
     </div>
@@ -673,6 +675,38 @@ body.mp-on .view{padding-bottom:84px}
   <div id="qs-trans"></div>
   <div class="ctl"><button id="qs-next" type="button">‹ Next word</button><button id="qs-play" type="button">▶ Listen</button><button id="qs-rep" type="button">🔁 Repeat ×5 (hifz)</button><button id="qs-prev" type="button">Previous ›</button></div>
 </div>
+<section class="view hide" id="v-taharah">
+  <div class="th-hero" id="th-hero"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="stack">
+      <div class="panel th-sos" id="th-sos"></div>
+      <div class="panel"><div class="sec"><h2>Last 30 days</h2><span class="mute" id="th-best"></span></div><div class="th-days" id="th-days"></div></div>
+    </div>
+    <div class="stack">
+      <div class="panel th-q" id="th-q"></div>
+      <div class="panel"><div class="sec"><h2>🛡️ What helps</h2></div><ul class="th-tips" id="th-tips"></ul></div>
+    </div>
+  </div>
+</section>
+<style>
+.th-hero{border-radius:22px;padding:22px 18px;color:#fff;background:radial-gradient(120% 90% at 20% 0%,#38bdf8 0%,#0284c7 45%,#075985 100%);box-shadow:0 10px 30px rgba(2,132,199,.25)}
+.th-hero .top{display:flex;align-items:center;gap:18px}
+.th-ring{position:relative;width:118px;height:118px;flex:none}.th-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.th-ring circle{fill:none;stroke-width:9}.th-ring .bg{stroke:rgba(255,255,255,.22)}.th-ring .fg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.th-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;font-weight:700;padding-bottom:12px}.th-ring small{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:12px;opacity:.85}
+.th-hero h2{margin:0;font-size:20px}.th-hero p{margin:4px 0 0;opacity:.9;font-size:14px}
+.th-bar{height:14px;border-radius:999px;background:rgba(255,255,255,.25);margin:16px 0 6px;overflow:hidden}.th-bar i{display:block;height:100%;background:linear-gradient(90deg,#fef08a,#fff);border-radius:999px}
+.th-ms{display:flex;justify-content:space-between;font-size:12px;opacity:.9}
+.th-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.th-btns button{min-height:42px;border-radius:12px;font-weight:600;border:0;padding:0 14px}
+.th-btns .sos{background:#fff;color:#0369a1}.th-btns .slip{background:rgba(255,255,255,.18);color:#fff}
+.th-days{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.th-days i{aspect-ratio:1;border-radius:6px;background:var(--soft)}.th-days i.c{background:#38bdf8}.th-days i.s{background:#f87171}.th-days i.t{outline:2px solid #0284c7;outline-offset:1px}
+.th-q blockquote{margin:0 0 12px;padding:10px 12px;border-right:4px solid #0ea5e9;background:color-mix(in srgb,#0ea5e9 8%,var(--panel));border-radius:10px}
+.th-q blockquote p{margin:0;font-family:"Amiri Quran",Amiri,serif;font-size:19px;line-height:1.9;text-align:right}.th-q blockquote small{color:var(--mute)}
+.th-tips{margin:0;padding-left:18px;line-height:1.7}
+.th-sos{border-top:4px solid #0ea5e9}.th-timer{font-size:40px;font-weight:700;color:#0284c7;font-variant-numeric:tabular-nums}
+.th-steps{display:grid;gap:6px;margin:10px 0}.th-steps label{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.fast{background:linear-gradient(135deg,color-mix(in srgb,#f59e0b 14%,var(--panel)),var(--panel))}.fast h2{font-family:Amiri,serif}
+</style>
+
 <section class="view hide" id="v-iman">
   <div class="panel im-head">
     <div class="sec"><h2>🤍 Videos for your iman</h2><span class="mute" id="im-date"></span></div>
@@ -684,7 +718,7 @@ body.mp-on .view{padding-bottom:84px}
   </div>
   <div class="grid2" style="margin-top:14px">
     <div class="panel">
-      <div class="sec"><h2>أدعية · Du'as to say</h2><span class="mute">from the Quran & Sunnah</span></div>
+      <div class="sec"><h2>أدعية · Du'as to say</h2><button type="button" class="pri" id="dua-playall" style="min-height:36px">▶ Play all</button></div>
       <div id="dua-list"></div>
     </div>
     <div class="stack">
@@ -711,7 +745,7 @@ body.mp-on .view{padding-bottom:84px}
 .dua{padding:10px 0;border-bottom:1px solid var(--line)}.dua:last-child{border:0}.dua p{margin:0;font-family:"Amiri Quran",Amiri,serif;font-size:20px;line-height:1.9;text-align:right}.dua small{display:block;color:var(--mute);font-size:12px}
 .mydua{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mydua span{flex:1;font-family:Amiri,serif;font-size:17px}
 .fri{background:linear-gradient(135deg,color-mix(in srgb,var(--pray) 12%,var(--panel)),var(--panel))}.fri h2{font-family:Amiri,serif}.saw{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;font-weight:400}
-.fri .fr{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.fri .fr:last-child{border:0}.fri .fr .tt{flex:1}.fri .fr small{display:block;color:var(--mute);font-size:12px}.fri .fr button{min-height:32px;font-size:12px;padding:0 10px}
+:is(.fri,.fast) .fr{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}:is(.fri,.fast) .fr:last-child{border:0}:is(.fri,.fast) .fr .tt{flex:1}:is(.fri,.fast) .fr small{display:block;color:var(--mute);font-size:12px}:is(.fri,.fast) .fr button{min-height:32px;font-size:12px;padding:0 10px}
 </style>
 
 <section class="view hide" id="v-tasbeeh">
@@ -757,6 +791,8 @@ body.mp-on .view{padding-bottom:84px}
 .tsb-bar button.on{background:#d9b260;color:#0f3b2c;border-color:#d9b260;font-weight:600}
 #tsb-tg{display:inline-flex;gap:6px}#tsb-tg.hide{display:none}
 .tsb-stats{position:relative;margin-top:12px;font-size:13px;color:rgba(241,226,184,.8);cursor:default}.tsb-stats b{color:#ffe7a6}.tsb-stats button{min-height:28px;padding:0 10px;font-size:12px;margin-left:4px}
+.fstyle{min-height:32px;border-radius:999px;padding:0 12px;font-size:12px;font-weight:600;border:1.5px solid #f59e0b;color:#b45309;background:color-mix(in srgb,#f59e0b 10%,var(--panel))}.fstyle.pro{border-color:#334155;color:#fff;background:#334155}
+.duap{min-height:26px;padding:0 8px;font-size:12px;color:var(--bc)}
 .tsb-hint{position:relative;margin-top:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(241,226,184,.4)}
 @media(max-width:700px){#v-tasbeeh{margin:-6px -4px 0}.tsb{border-radius:18px}}
 </style>
@@ -823,9 +859,37 @@ body.mp-on .view{padding-bottom:84px}
     <div class="panel"><div class="mute">Budget left</div><b id="k-left">—</b><span class="mute" id="k-leftsub">set a budget below</span></div>
     <div class="panel"><div class="mute">Saved in goals</div><b id="k-saved">0</b><span class="mute">EGP</span></div>
   </div>
-  <div class="grid2">
-    <div class="stack">
-      <div class="panel">
+  <div class="mtabs" id="mtabs"><button type="button" data-mtab="home" class="on" style="--bc:#0e9f6e">🏠 Overview</button><button type="button" data-mtab="add" style="--bc:#f97316">➕ Add</button><button type="button" data-mtab="wal" style="--bc:#2563eb">💳 Wallets</button><button type="button" data-mtab="bills" style="--bc:#7c3aed">📅 Bills</button><button type="button" data-mtab="goals" style="--bc:#db2777">🎯 Goals</button></div>
+  <div class="mgrid" id="mgrid">
+    <div class="panel budcard" data-mt="home" id="m-budcard"></div>
+      <div class="panel" data-mt="home"><div class="sec"><h2>This month</h2><span class="mute" id="m-mname"></span></div><div id="m-list"></div></div>
+      <div class="panel" data-mt="home"><div class="sec"><h2>By category</h2></div><div id="m-cbars"></div><div id="m-forbars" style="margin-top:10px"></div>
+        
+      </div>
+      <form class="panel" data-mt="add" id="m-add">
+        <div class="sec"><h2>Add spending</h2><span class="mute">or tell Fishoo "I paid 120 for lunch"</span></div>
+        <div class="madd2">
+          <input id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="EGP" aria-label="Amount in EGP">
+          <input id="m-note" placeholder="What for? (optional)" autocomplete="off">
+          <input id="m-date" type="date" aria-label="Date">
+          <button class="pri">Add</button>
+          <select id="m-from" aria-label="Paid from" style="grid-column:1/-1"></select>
+        </div>
+        <div class="cats" id="m-cats"></div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="mute" style="font-size:12px">Paid for:</span><div class="cats" id="m-for" style="margin:0"></div></div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <label class="btnl">📷 Scan bill / receipt<input type="file" id="m-scan" accept="image/*,application/pdf" class="hide"></label>
+          <label class="btnl">📎 Attach receipt<input type="file" id="m-rcpt" accept="image/*,application/pdf" class="hide"></label>
+          <span class="mute" id="m-rmsg" style="font-size:12px"></span>
+        </div>
+      </form>
+      <form class="panel calc" data-mt="add" id="c-form">
+        <div class="sec"><h2>Can I afford it?</h2><span class="mute">calculator</span></div>
+        <div class="row"><input id="c-amt" type="number" min="0" step="0.01" placeholder="Price in EGP" style="flex:1"><input id="c-what" placeholder="What is it?" style="flex:1.4" autocomplete="off"></div>
+        <div class="res" id="c-res"><span class="mute">Type a price to see which wallets it would come from and what's left.</span></div>
+        <div class="row" style="margin-top:10px"><button class="pri" id="c-pay" disabled>Buy it: take the money now</button></div>
+      </form>
+      <div class="panel" data-mt="wal">
         <div class="sec"><h2>My wallets</h2><button type="button" class="ghost" id="w-toggle">+ Wallet / income</button></div>
         <p class="mute" style="margin:-4px 0 8px;font-size:12px">Tap a wallet to add, take out, move money or fix its balance.</p>
         <div class="wal" id="w-list"></div>
@@ -848,33 +912,7 @@ body.mp-on .view{padding-bottom:84px}
           </form>
         </div>
       </div>
-      <form class="panel" id="m-add">
-        <div class="sec"><h2>Add spending</h2><span class="mute">or tell Fishoo "I paid 120 for lunch"</span></div>
-        <div class="madd2">
-          <input id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="EGP" aria-label="Amount in EGP">
-          <input id="m-note" placeholder="What for? (optional)" autocomplete="off">
-          <input id="m-date" type="date" aria-label="Date">
-          <button class="pri">Add</button>
-          <select id="m-from" aria-label="Paid from" style="grid-column:1/-1"></select>
-        </div>
-        <div class="cats" id="m-cats"></div>
-        <div class="row" style="gap:6px;margin-top:6px"><span class="mute" style="font-size:12px">Paid for:</span><div class="cats" id="m-for" style="margin:0"></div></div>
-        <div class="row" style="gap:8px;margin-top:10px">
-          <label class="btnl">📷 Scan bill / receipt<input type="file" id="m-scan" accept="image/*,application/pdf" class="hide"></label>
-          <label class="btnl">📎 Attach receipt<input type="file" id="m-rcpt" accept="image/*,application/pdf" class="hide"></label>
-          <span class="mute" id="m-rmsg" style="font-size:12px"></span>
-        </div>
-      </form>
-      <div class="panel"><div class="sec"><h2>This month</h2><span class="mute" id="m-mname"></span></div><div id="m-list"></div></div>
-    </div>
-    <div class="stack">
-      <form class="panel calc" id="c-form">
-        <div class="sec"><h2>Can I afford it?</h2><span class="mute">calculator</span></div>
-        <div class="row"><input id="c-amt" type="number" min="0" step="0.01" placeholder="Price in EGP" style="flex:1"><input id="c-what" placeholder="What is it?" style="flex:1.4" autocomplete="off"></div>
-        <div class="res" id="c-res"><span class="mute">Type a price to see which wallets it would come from and what's left.</span></div>
-        <div class="row" style="margin-top:10px"><button class="pri" id="c-pay" disabled>Buy it: take the money now</button></div>
-      </form>
-      <div class="panel">
+      <div class="panel" data-mt="bills">
         <div class="sec"><h2>Monthly payments & subscriptions</h2><span class="mute" id="s-total"></span></div>
         <div id="s-list"></div>
         <form class="gadd" id="s-add">
@@ -886,7 +924,7 @@ body.mp-on .view{padding-bottom:84px}
         </form>
         <p class="mute" style="margin:8px 0 0;font-size:12px">Each one is taken from your wallets automatically on its day, with a reminder the day before.</p>
       </div>
-      <div class="panel">
+      <div class="panel" data-mt="bills">
         <div class="sec"><h2>Want to subscribe</h2><span class="mute">reminder every 2 days</span></div>
         <div id="wish-list"></div>
         <form class="gadd" id="wish-add" style="grid-template-columns:minmax(0,1fr) 110px auto">
@@ -895,10 +933,7 @@ body.mp-on .view{padding-bottom:84px}
           <button class="pri">Add</button>
         </form>
       </div>
-      <div class="panel"><div class="sec"><h2>By category</h2></div><div id="m-cbars"></div><div id="m-forbars" style="margin-top:10px"></div>
-        <form class="row" id="m-budget" style="margin-top:12px"><input id="m-bud" type="number" min="0" placeholder="Monthly budget (EGP)" style="flex:1"><button>Save budget</button></form>
-      </div>
-      <div class="panel">
+      <div class="panel" data-mt="goals">
         <div class="sec"><h2>Savings & things to pay for</h2></div>
         <div id="g-list"></div>
         <form class="gadd" id="g-add">
@@ -909,9 +944,21 @@ body.mp-on .view{padding-bottom:84px}
           <button class="pri">Add</button>
         </form>
       </div>
-    </div>
   </div>
 </section>
+<style>
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:none;min-height:40px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--bc) 40%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 8%,var(--panel))}
+.mtabs button.on{background:var(--bc);border-color:var(--bc);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--bc) 35%,transparent)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+#mgrid>[data-mt]{display:none}#mgrid>[data-mt].mt-on{display:block}
+.budcard{border-top:4px solid #0e9f6e;background:linear-gradient(180deg,color-mix(in srgb,#0e9f6e 7%,var(--panel)),var(--panel))}
+.budcard .bsteps{display:grid;gap:12px}.budcard .bst{display:grid;gap:6px}.budcard .bst>b{font-size:14px}.budcard .bst .row input,.budcard .bst .row select{flex:1;min-width:0}
+.budcard .num{font-size:30px;font-weight:700;letter-spacing:-.02em;color:#0e9f6e;font-variant-numeric:tabular-nums}
+.budbar{height:14px;border-radius:999px;background:color-mix(in srgb,#0e9f6e 14%,var(--soft));overflow:hidden;margin:8px 0}.budbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#0e9f6e)}
+.budbar.warn i{background:linear-gradient(90deg,#f59e0b,#f97316)}.budbar.over i{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+.budstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.budstats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.budstats small{display:block;color:var(--mute);font-size:11px}.budstats b{font-size:16px;font-variant-numeric:tabular-nums}
+</style>
 <section class="view hide" id="v-files">
   <div class="fbar"><input id="f-search" type="search" placeholder="Search my files… (name, folder, tag)" autocomplete="off"><label class="pri" style="display:grid;place-items:center;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer">+ Add files<input type="file" id="f-input" multiple class="hide"></label></div>
   <div class="drop" id="f-drop">Drop files here, or tap “+ Add files”. Each file is filed into a folder automatically (ID, passport, certificates, university…) and you can change it.</div>
@@ -952,7 +999,7 @@ body.mp-on .view{padding-bottom:84px}
       <div class="cap"><div><b>Young Fishoo</b><div class="mute">Your assistant · reads your tasks, projects, courses, hifz & prayers</div></div><span class="mute" id="fish-state">At his desk</span></div>
     </div>
     <div class="panel chat">
-      <div class="sec"><h2>Talk to Fishoo</h2><span class="row" style="gap:6px"><button class="ghost" data-voice>🎙 Fishoo voice</button><button class="ghost" id="chat-clear">Clear</button></span></div>
+      <div class="sec"><h2>Talk to Fishoo</h2><span class="row" style="gap:6px"><button type="button" class="fstyle" data-fstyle>😄 Friendly</button><button class="ghost" data-voice>🎙 Young Fishoo</button><button class="ghost" id="chat-clear">Clear</button></span></div>
       <div id="chat-log"></div>
       <div class="chips" id="chips"><button type="button">Give me a business tip for today 💼</button>
         <button type="button">Plan my day around the prayers</button>
@@ -1011,6 +1058,7 @@ body.mp-on .view{padding-bottom:84px}
   <a href="#adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
   <a href="#tasbeeh" style="--k:var(--quran)"><i></i>Tasbeeh 📿</a>
   <a href="#iman" style="--k:var(--pray)"><i></i>Iman 🤍</a>
+  <a href="#taharah" style="--k:#0ea5e9"><i></i>Taharah 🛡️</a>
   <a href="#projects" style="--k:var(--proj)"><i></i>Projects</a>
   <a href="#learn" style="--k:var(--learn)"><i></i>Learning</a>
   <a href="#uni" style="--k:var(--uni)"><i></i>University</a>
@@ -1020,11 +1068,11 @@ body.mp-on .view{padding-bottom:84px}
 <script src="vendor/adhan.js?v=14"></script>
 <script src="vendor/supabase.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
-<script type="module" src="fish3d.js?v=26"></script>
+<script type="module" src="fish3d.js?v=27"></script>
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=17" defer></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 <script src="tasbeeh.js?v=2"></script>
 </body>
 </html>

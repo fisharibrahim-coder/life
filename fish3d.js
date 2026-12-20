@@ -198,16 +198,21 @@ function buildFishoo() {
     const lp = mesh(new THREE.ShapeGeometry(sh), plastic('#1c1f26'), sx * .028, 1.18, .0875, body); lp.castShadow = false;
   }
   for (let i = 0; i < 2; i++) mesh(new THREE.CylinderGeometry(.0065, .0065, .004, 16), plastic('#111'), 0, .955 - i * .04, .0875, body).rotation.x = Math.PI / 2;
-  // name tag "Young Fishoo"
-  const tag = canvasTex(512, 192, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill();
-    g.fillStyle = '#7c5cff'; g.beginPath(); g.roundRect(4, 4, w - 8, 52, [26, 26, 0, 0]); g.fill();
-    g.fillStyle = '#fff'; g.font = '700 34px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('HELLO, I AM', w / 2, 43);
-    g.fillStyle = '#1d1d1f'; g.font = '800 66px Inter, Arial, sans-serif'; g.fillText('Young Fishoo', w / 2, 128);
-    g.fillStyle = '#7c5cff'; g.font = '700 30px Amiri, serif'; g.fillText('يانج فيشو', w / 2, 170);
-  });
-  F.tag = mesh(new THREE.PlaneGeometry(.118, .044), new THREE.MeshPhysicalMaterial({ map: tag, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), .098, 1.08, .0882, body); F.tag.castShadow = false;
-  F.tag.rotation.z = -.04;
+  // name tag "Young Fishoo": high-resolution, unlit so it always reads clearly, redrawn once the fonts have loaded
+  const tc = document.createElement('canvas'); tc.width = 1024; tc.height = 384;
+  const drawTag = () => { const g = tc.getContext('2d'), w = tc.width, h = tc.height; g.clearRect(0, 0, w, h);
+    g.fillStyle = '#c9a227'; g.beginPath(); g.roundRect(0, 0, w, h, 44); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(10, 10, w - 20, h - 20, 36); g.fill();
+    g.fillStyle = '#6d4cff'; g.beginPath(); g.roundRect(10, 10, w - 20, 104, [36, 36, 0, 0]); g.fill();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff'; g.font = '700 62px Inter, "Helvetica Neue", Arial, sans-serif'; g.fillText('HELLO, I AM', w / 2, 64);
+    g.fillStyle = '#14141a'; g.font = '800 132px Inter, "Helvetica Neue", Arial, sans-serif'; g.fillText('Young Fishoo', w / 2, 196, w - 70);
+    g.fillStyle = '#6d4cff'; g.font = '700 70px Amiri, "Geeza Pro", serif'; g.fillText('يانج فيشو', w / 2, 312);
+    tagTex.needsUpdate = true; };
+  const tagTex = new THREE.CanvasTexture(tc); tagTex.colorSpace = THREE.SRGBColorSpace; tagTex.anisotropy = 16; tagTex.generateMipmaps = true; tagTex.minFilter = THREE.LinearMipmapLinearFilter;
+  drawTag(); try { document.fonts && document.fonts.ready.then(drawTag); document.fonts && document.fonts.load('800 132px Inter').then(drawTag); document.fonts && document.fonts.load('700 70px Amiri').then(drawTag); } catch (e) { }
+  F.tag = mesh(new THREE.PlaneGeometry(.132, .0495), new THREE.MeshBasicMaterial({ map: tagTex, toneMapped: false, transparent: true }), .08, 1.086, .0915, body); F.tag.castShadow = false; F.tag.receiveShadow = false;
+  F.tag.rotation.z = -.03;
   mesh(new THREE.BoxGeometry(.38, .06, .18), ROBE, 0, .84, 0, body); // hips (behind the desk)
   F.legs = [-1, 1].map(sx => { const g = new THREE.Group(); g.position.set(sx * .092, .81, 0); body.add(g); mesh(new THREE.BoxGeometry(.175, .56, .17), ROBE, 0, -.28, 0, g); mesh(new RoundedBoxGeometry(.18, .06, .24, 2, .02), plastic('#111318'), 0, -.57, .03, g); g.visible = false; return g; });
   F.heart = mesh(new THREE.BoxGeometry(.03, .004, .004), glow('#ffd36b', .5), 0, 1.07, .093, body); // gold tie clip

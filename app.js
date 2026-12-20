@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'], taharah: ['Taharah', '--learn'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -456,13 +456,14 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
   let v = (location.hash || '#today').slice(1);
   if (v === 'adhan') { v = 'prayer'; setTimeout(() => { if (audio.getAttribute('src')) { audio.currentTime = 0; audio.play().then(() => $('adhan-play').textContent = '■ Stop').catch(() => { }); } }, 300); }
   if (v.startsWith('adhkar')) v = 'adhkar';
+  if (v === 'taharah') { setTimeout(() => { if (thSos && !thSos.end) { thSos = null; renderTaharah(); } }, 0); }
   if (v.startsWith('iman-')) { duaCat = v.slice(5); v = 'iman'; setTimeout(() => { renderIman(); $('dua-list').scrollIntoView({ behavior: 'smooth' }); }, 200); }
   if (!VIEWS[v]) v = 'today';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
@@ -526,7 +527,7 @@ async function askFishoo(text, audio) {
     try {
       await flush();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1) }) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1), style: fStyle }) });
       ans = await r.json();
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
@@ -547,8 +548,7 @@ $('ask-speak').onclick = () => { speakOn = !speakOn; localStorage.setItem('life-
 syncAskOpts();
 function fishTalk(t) { if (!t) return; dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' })); clearTimeout(fishTalk.t); fishTalk.t = setTimeout(() => dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })), Math.min(9000, 600 + t.length * 45)); }
 /* Fishoo's real voice (Gemini TTS); falls back to the phone's voice if offline */
-const VOICES = [['Achird', 'Friendly'], ['Puck', 'Upbeat'], ['Charon', 'Calm'], ['Algieba', 'Smooth']];
-let voiceName = localStorage.getItem('life-voice') || 'Achird';
+const voiceName = 'Achird'; // Young Fishoo has one voice, always the same
 const vAudio = new Audio(); vAudio.preload = 'auto';
 let vUnlocked = false, vCache = new Map(), vSeq = 0;
 addEventListener('pointerdown', () => { if (vUnlocked) return; vUnlocked = true; try { vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(() => { }); } catch (e) { } }, { capture: true });
@@ -576,8 +576,9 @@ async function speak(t, force) {
       if (!url) {
         dispatchEvent(new CustomEvent('fishoo', { detail: 'think' }));
         const { data } = await sb.auth.getSession();
-        const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text: t, voice: voiceName }) });
-        const j = await r.json(); if (!j.audio) throw new Error(j.error || 'no audio');
+        let j = null;
+        for (let a = 0; a < 2 && !(j && j.audio); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text: t }) }); j = await r.json().catch(() => ({})); }
+        if (!j.audio) throw new Error(j.error || 'no audio');
         const bin = Uint8Array.from(atob(j.audio), c => c.charCodeAt(0));
         url = URL.createObjectURL(new Blob([bin], { type: 'audio/wav' })); vCache.set(k, url);
         if (vCache.size > 30) { const f = vCache.keys().next().value; URL.revokeObjectURL(vCache.get(f)); vCache.delete(f); }
@@ -586,12 +587,16 @@ async function speak(t, force) {
       vAudio.src = url; await vAudio.play(); return;
     } catch (e) { if (my !== vSeq) return; }
   }
-  synthSpeak(t);
+  fishTalk(t); // no other voice: if his voice can't load, he just shows the text
 }
 addEventListener('fishoo-say', e => speak(e.detail));
 syncVoiceBtn();
-function syncVoiceBtn() { const v = VOICES.find(x => x[0] === voiceName) || VOICES[0]; document.querySelectorAll('[data-voice]').forEach(b => b.textContent = '🎙 Fishoo voice: ' + v[1]); }
-document.addEventListener('click', e => { if (!e.target.closest('[data-voice]')) return; const i = VOICES.findIndex(x => x[0] === voiceName); voiceName = VOICES[(i + 1) % VOICES.length][0]; localStorage.setItem('life-voice', voiceName); syncVoiceBtn(); speak('أنا يانج فيشو. الحمد لله، جاهز للشغل!', true); });
+let fStyle = localStorage.getItem('life-fstyle') || 'friendly';
+function syncStyle() { document.querySelectorAll('[data-fstyle]').forEach(b => { b.textContent = fStyle === 'pro' ? '💼 Professional' : '😄 Friendly'; b.classList.toggle('pro', fStyle === 'pro'); b.title = 'Tap to switch how Fishoo answers'; }); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-fstyle]')) return; fStyle = fStyle === 'pro' ? 'friendly' : 'pro'; localStorage.setItem('life-fstyle', fStyle); syncStyle(); });
+syncStyle();
+function syncVoiceBtn() { document.querySelectorAll('[data-voice]').forEach(b => b.textContent = '🎙 Young Fishoo'); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-voice]')) return; speak('أنا يانج فيشو، صوتي ده هيفضل معاك على طول. قول الحمد لله يا باشا 😄', true); });
 async function askHome(text, audio) {
   const out = $('ask-out');
   out.innerHTML = '<span class="mute">Fishoo is thinking…</span>';
@@ -685,9 +690,10 @@ function renderMoney() {
   $('k-today').textContent = egp(tday); $('k-month').textContent = egp(tot);
   const dim = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate(), dleft = dim - +td.slice(8) + 1;
   $('k-monthsub').textContent = 'EGP · ' + month.length + ' payments';
-  if (bud) { const left = bud - tot; $('k-left').textContent = egp(left); $('k-left').classList.toggle('over', left < 0); $('k-leftsub').textContent = left >= 0 ? `≈ ${egp(Math.floor(left / dleft))} EGP/day for ${dleft} days` : 'over budget'; }
-  else { $('k-left').textContent = '—'; $('k-leftsub').textContent = 'set a budget'; }
-  if (document.activeElement !== $('m-bud')) $('m-bud').value = bud || '';
+  const B = budInfo();
+  if (B) { $('k-left').textContent = egp(B.left); $('k-left').classList.toggle('over', B.left < 0); $('k-leftsub').textContent = B.left >= 0 ? `${egp(Math.floor(B.left / B.dleft))} EGP/day · ${B.dleft} days left` : 'over budget'; }
+  else { $('k-left').textContent = '—'; $('k-leftsub').textContent = 'tap Overview → set up'; }
+  renderBudget();
   $('m-mname').textContent = parse(td).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   let html = '', last = '';
   for (const x of month.slice(0, 120)) {
@@ -709,7 +715,7 @@ function renderMoney() {
 }
 $('m-cats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { mCat = b.dataset.mc; renderMoney(); } });
 $('m-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('m-amt').value; if (!(a > 0)) { $('m-amt').focus(); return; } const sp = split(a, $('m-from').value), sid = uid(), note = $('m-note').value.trim(); put('spend', sid, { amount: a, cat: mCat, for: mFor, note, date: $('m-date').value || today(), at: new Date().toISOString(), from: sp.parts }); showSplit(sp); if (pendingRcpt) attachReceipt(sid, pendingRcpt, note); $('m-amt').value = ''; $('m-note').value = ''; });
-$('m-budget').addEventListener('submit', e => { e.preventDefault(); put('moneyset', 'settings', { ...(S.moneyset.settings || {}), budget: +$('m-bud').value || 0 }); document.activeElement.blur(); });
+
 $('g-add').addEventListener('submit', e => { e.preventDefault(); const n = $('g-name').value.trim(), t = +$('g-target').value; if (!n || !(t > 0)) return; put('goals', uid(), { name: n, kind: $('g-kind').value, target: t, saved: 0, due: $('g-due').value, done: false }); e.target.reset(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mx],[data-gadd],[data-gdone]'); if (!b) return;
@@ -718,6 +724,70 @@ document.addEventListener('click', e => {
   else if (b.dataset.gdone) { const g = S.goals[b.dataset.gdone]; if (!g) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; } put('goals', b.dataset.gdone, { ...g, done: true, doneAt: today() }); if (g.kind === 'pay') { const sp = split(+g.target || 0, 'auto'); put('spend', uid(), { amount: +g.target || 0, cat: 'Bills', note: g.name, date: today(), at: new Date().toISOString(), from: sp.parts }); } }
 });
 
+
+/* ================= budget: from your income, weekly or monthly ================= */
+const budSet = () => (S.moneyset.settings || {});
+function budRange() {
+  const st = budSet(), td = today();
+  if (st.period === 'week') { const sd = +(st.startDay ?? 6), d = parse(td); const back = (d.getDay() - sd + 7) % 7; const from = addDays(td, -back); return { from, to: addDays(from, 6) }; }
+  const mk = td.slice(0, 7), dim = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate(); return { from: mk + '-01', to: mk + '-' + String(dim).padStart(2, '0') };
+}
+function budInfo() {
+  const st = budSet(), bud = +st.budget || 0; if (!bud) return null;
+  const { from, to } = budRange(), td = today();
+  const spent = Object.values(S.spend).filter(x => x.date >= from && x.date <= to).reduce((a, x) => a + (+x.amount || 0), 0);
+  const dleft = Math.max(1, daysTo(to) + 1), days = Math.round((parse(to) - parse(from)) / 864e5) + 1;
+  return { bud, spent, left: bud - spent, dleft, days, from, to, period: st.period || 'month', pct: Math.min(100, spent / bud * 100), dayPct: (days - dleft + 1) / days * 100 };
+}
+let budEdit = false;
+function renderBudget() {
+  const el = $('m-budcard'); if (!el) return;
+  const st = budSet(), B = budInfo();
+  const incW = walletList().find(w => w.every && +w.refill > 0 && !/sav/i.test(w.name));
+  if (B && !budEdit) {
+    const cls = B.left < 0 ? 'over' : B.pct > B.dayPct + 10 ? 'warn' : '';
+    el.innerHTML = `<div class="sec"><h2>💚 ${B.period === 'week' ? 'This week' : 'This month'}'s budget</h2><button type="button" class="ghost" id="bud-edit">Edit</button></div>
+      <div class="row" style="justify-content:space-between;align-items:baseline"><span class="num" style="${B.left < 0 ? 'color:#dc2626' : ''}">${egp(B.left)} <small style="font-size:14px;color:var(--mute);font-weight:500">EGP left</small></span><span class="mute">${egp(B.spent)} of ${egp(B.bud)} spent</span></div>
+      <div class="budbar ${cls}"><i style="width:${B.pct}%"></i></div>
+      <div class="mute" style="font-size:12px">${fmt(B.from)} → ${fmt(B.to)}${cls === 'warn' ? ' · you are spending faster than the days are passing' : cls === 'over' ? ' · over budget, slow down 🙏' : ' · on track 👍'}</div>
+      <div class="budstats"><div><small>Per day now</small><b>${egp(Math.max(0, Math.floor(B.left / B.dleft)))}</b></div><div><small>Days left</small><b>${B.dleft}</b></div><div><small>${st.savePct ? 'Saved first' : 'Income'}</small><b>${st.savePct ? st.savePct + '%' : egp(st.income || 0)}</b></div></div>`;
+    return;
+  }
+  const inc = st.income || (incW ? +incW.refill : ''), every = st.period || (incW ? incW.every : 'week'), day = st.startDay ?? (incW ? +incW.day : 6);
+  el.innerHTML = `<div class="sec"><h2>💚 Set up your budget</h2>${B ? '<button type="button" class="ghost" id="bud-cancel">Cancel</button>' : ''}</div>
+    <div class="bsteps">
+      <div class="bst"><b>1 · How much money do you get?</b><div class="row"><input id="bud-inc" type="number" min="0" inputmode="decimal" value="${inc}" placeholder="EGP"><select id="bud-per"><option value="week" ${every === 'week' ? 'selected' : ''}>every week</option><option value="month" ${every === 'month' ? 'selected' : ''}>every month</option></select><select id="bud-day"></select></div></div>
+      <div class="bst"><b>2 · Save some first? (pay yourself first)</b><div class="row"><select id="bud-save">${[0, 5, 10, 15, 20, 25, 30].map(p => `<option value="${p}" ${+(st.savePct || 10) === p ? 'selected' : ''}>${p ? 'Save ' + p + '% into Savings 🔒' : "Don't save"}</option>`).join('')}</select></div><small class="mute">It moves automatically into your Savings wallet every time your income arrives.</small></div>
+      <div class="bst"><b>3 · Your budget to spend</b><div class="row"><input id="bud-amt" type="number" min="0" inputmode="decimal" placeholder="EGP"><span class="mute" id="bud-per2"></span></div><small class="mute">Filled in for you: income minus savings. Change it if you want.</small></div>
+      <button type="button" class="pri" id="bud-save-btn" style="min-height:44px">Save my budget</button>
+    </div>`;
+  const fillDay = () => { const per = $('bud-per').value; $('bud-day').innerHTML = per === 'week' ? WD.map((d, i) => `<option value="${i}" ${+day === i ? 'selected' : ''}>starts ${d}</option>`).join('') : '<option value="1">starts day 1</option>'; $('bud-per2').textContent = per === 'week' ? 'per week' : 'per month'; };
+  const calcAmt = () => { const i = +$('bud-inc').value || 0, p = +$('bud-save').value || 0; $('bud-amt').value = i ? Math.round(i * (100 - p) / 100) : ''; };
+  fillDay(); if (st.budget && budEdit) $('bud-amt').value = st.budget; else calcAmt();
+  $('bud-per').onchange = fillDay; $('bud-inc').oninput = calcAmt; $('bud-save').onchange = calcAmt;
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'bud-edit') { budEdit = true; renderBudget(); return; }
+  if (e.target.id === 'bud-cancel') { budEdit = false; renderBudget(); return; }
+  if (e.target.id !== 'bud-save-btn') return;
+  const income = +$('bud-inc').value || 0, period = $('bud-per').value, startDay = +$('bud-day').value, savePct = +$('bud-save').value || 0, budget = +$('bud-amt').value || 0;
+  if (!(budget > 0)) { $('bud-amt').focus(); return; }
+  // income wallet: refills automatically and is spent from first (not locked)
+  let incW = walletList().find(w => w.every && +w.refill > 0 && !/sav/i.test(w.name));
+  if (income > 0) {
+    if (incW) put('wallets', incW.id, { ...S.wallets[incW.id], every: period, refill: income, day: period === 'week' ? startDay : 1, protect: false });
+    else { const id = uid(); put('wallets', id, { name: period === 'week' ? 'Weekly money' : 'Monthly money', start: 0, every: period, refill: income, day: period === 'week' ? startDay : 1, protect: false, created: today(), order: 0 }); incW = { id }; }
+  }
+  let savW = walletList().find(w => /sav/i.test(w.name));
+  if (savePct && !savW) { const id = uid(); put('wallets', id, { name: 'Savings', start: 0, protect: true, created: today(), order: 9 }); savW = { id }; }
+  put('moneyset', 'settings', { ...budSet(), budget, period, startDay, income, savePct, since: today(), incomeWallet: incW ? incW.id : '', saveWallet: savW ? savW.id : '' });
+  budEdit = false; dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
+});
+// money tabs
+let mTab = localStorage.getItem('life-mtab') || 'home';
+function showMTab(t) { mTab = t; localStorage.setItem('life-mtab', t); document.querySelectorAll('#mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mtab === t)); document.querySelectorAll('#mgrid>[data-mt]').forEach(p => p.classList.toggle('mt-on', p.dataset.mt === t)); }
+$('mtabs').addEventListener('click', e => { const b = e.target.closest('[data-mtab]'); if (b) showMTab(b.dataset.mtab); });
+showMTab(mTab);
 
 /* ================= wallets + smart deduction ================= */
 const walletList = () => Object.entries(S.wallets).filter(([, w]) => !w.archived).map(([id, w]) => ({ id, ...w })).sort((a, b) => (!!a.protect - !!b.protect) || ((a.order || 0) - (b.order || 0)) || String(a.name).localeCompare(b.name));
@@ -743,8 +813,8 @@ function splitHtml(sp, amount) {
   let h = sp.parts.map(p => { const w = S.wallets[p.w] || {}; return `<div class="ln"><span>${esc(w.name)}${w.protect ? ' 🔒' : ''}</span><span>−${egp(p.a)} → <b>${egp((b[p.w] || 0) - p.a)}</b> left</span></div>`; }).join('');
   if (sp.usedProtected) h += `<div class="warn">This dips into a protected wallet (savings).</div>`;
   if (sp.short > 0) h += `<div class="warn">You're short by ${egp(sp.short)} EGP. The wallet will go negative.</div>`;
-  const bud = +((S.moneyset.settings || {}).budget || 0);
-  if (bud) { const mk = today().slice(0, 7); const spent = Object.values(S.spend).filter(x => String(x.date).startsWith(mk)).reduce((a, x) => a + (+x.amount || 0), 0); h += `<div class="mute" style="margin-top:6px">Monthly budget after this: ${egp(bud - spent - amount)} EGP left</div>`; }
+  const B = budInfo();
+  if (B) h += `<div class="mute" style="margin-top:6px">${B.period === 'week' ? 'This week' : 'This month'}'s budget after this: ${egp(B.left - amount)} EGP left</div>`;
   return h;
 }
 let lastSplitMsg = null;
@@ -770,7 +840,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'
 
 
 /* ================= iman: Mustafa Hosny & Al-Shaarawy picks, du'as ================= */
-const DUA_CATS = [['often', 'ﷺ', 'Said often by the Prophet', '#0f9d8f'], ['exam', '📝', 'Study & exams', '#2563eb'], ['hard', '🌧️', 'Worry & hardship', '#7c5cff'], ['forgive', '🤍', 'Forgiveness', '#e11d48'], ['life', '🌿', 'Rizq, family & life', '#d97706']];
+const DUA_CATS = [['often', 'ﷺ', 'Said often by the Prophet', '#0f9d8f'], ['salah', '🕌', 'After prayer & sleep', '#0891b2'], ['purity', '🛡️', 'Purity & a strong heart', '#0284c7'], ['exam', '📝', 'Study & exams', '#2563eb'], ['hard', '🌧️', 'Worry & hardship', '#7c5cff'], ['forgive', '🤍', 'Forgiveness', '#e11d48'], ['life', '🌿', 'Rizq, family & life', '#d97706']];
 const DUAS = [
   ['often', 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 'O Turner of hearts, keep my heart firm on Your religion. (The du‘a he said most often, as Umm Salamah reported.)', 'At-Tirmidhi'],
   ['often', 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire. (Anas: the du‘a he made most often.)', 'Al-Bukhari & Muslim'],
@@ -804,6 +874,36 @@ const DUAS = [
   ['life', 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Our Lord, grant us from our spouses and children comfort for our eyes, and make us leaders of the righteous', 'Al-Furqan 25:74'],
   ['life', 'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ', 'My Lord, inspire me to be grateful for Your favour on me and my parents, and to do good that pleases You', 'An-Naml 27:19'],
   ['life', 'رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ', 'Our Lord, accept this from us; You are the All-Hearing, the All-Knowing', 'Al-Baqarah 2:127'],
+  ['often', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْهَرَمِ وَالْبُخْلِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ', 'O Allah, I seek refuge in You from weakness and laziness, cowardice, old age and miserliness, and from the punishment of the grave and the trials of life and death', 'Al-Bukhari & Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ مَا عَمِلْتُ، وَمِنْ شَرِّ مَا لَمْ أَعْمَلْ', 'O Allah, I seek refuge in You from the evil of what I have done and the evil of what I have not done', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنَ الْخَيْرِ كُلِّهِ عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ، وَأَعُوذُ بِكَ مِنَ الشَّرِّ كُلِّهِ عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ', 'O Allah, I ask You for all good, now and later, what I know and what I do not know, and seek refuge in You from all evil, now and later, what I know and what I do not know', 'Ibn Majah'],
+  ['often', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ، وَأَعُوذُ بِكَ مِنَ النَّارِ', 'O Allah, I ask You for Paradise and seek refuge in You from the Fire', 'Abu Dawud'],
+  ['often', 'اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا، وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا، أَنْتَ وَلِيُّهَا وَمَوْلَاهَا', 'O Allah, give my soul its taqwa and purify it, You are the best to purify it; You are its Guardian and Master', 'Muslim'],
+  ['often', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ، وَحُبَّ مَنْ يُحِبُّكَ، وَالْعَمَلَ الَّذِي يُبَلِّغُنِي حُبَّكَ', 'O Allah, I ask You for Your love, the love of those who love You, and the deeds that bring me to Your love', 'At-Tirmidhi'],
+  ['forgive', 'اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ، دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلَانِيَتَهُ وَسِرَّهُ', 'O Allah, forgive me all my sins, small and great, first and last, open and hidden. (He said it in sujood.)', 'Muslim'],
+  ['forgive', 'اللَّهُمَّ بَاعِدْ بَيْنِي وَبَيْنَ خَطَايَايَ كَمَا بَاعَدْتَ بَيْنَ الْمَشْرِقِ وَالْمَغْرِبِ', 'O Allah, put distance between me and my sins as You put distance between the East and the West', 'Al-Bukhari & Muslim'],
+  ['hard', 'اللَّهُمَّ إِنِّي عَبْدُكَ، ابْنُ عَبْدِكَ، ابْنُ أَمَتِكَ، نَاصِيَتِي بِيَدِكَ، مَاضٍ فِيَّ حُكْمُكَ، عَدْلٌ فِيَّ قَضَاؤُكَ، أَسْأَلُكَ بِكُلِّ اسْمٍ هُوَ لَكَ، سَمَّيْتَ بِهِ نَفْسَكَ، أَوْ أَنْزَلْتَهُ فِي كِتَابِكَ، أَوْ عَلَّمْتَهُ أَحَدًا مِنْ خَلْقِكَ، أَوِ اسْتَأْثَرْتَ بِهِ فِي عِلْمِ الْغَيْبِ عِنْدَكَ، أَنْ تَجْعَلَ الْقُرْآنَ رَبِيعَ قَلْبِي، وَنُورَ صَدْرِي، وَجِلَاءَ حُزْنِي، وَذَهَابَ هَمِّي', 'The du‘a for worry and grief: make the Quran the spring of my heart, the light of my chest, the removal of my sadness and the end of my worry', 'Ahmad'],
+  ['hard', 'اللَّهُ اللَّهُ رَبِّي، لَا أُشْرِكُ بِهِ شَيْئًا', 'Allah, Allah is my Lord; I associate nothing with Him. (For hard times.)', 'Abu Dawud'],
+  ['hard', 'إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اللَّهُمَّ أْجُرْنِي فِي مُصِيبَتِي، وَأَخْلِفْ لِي خَيْرًا مِنْهَا', 'To Allah we belong and to Him we return. O Allah, reward me in my loss and replace it with something better', 'Muslim'],
+  ['hard', 'رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا', 'Our Lord, pour patience upon us and make our feet firm', 'Al-Baqarah 2:250'],
+  ['hard', 'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً، إِنَّكَ أَنتَ الْوَهَّابُ', 'Our Lord, do not let our hearts swerve after You have guided us, and grant us mercy from You; You are the Giver', 'Al ‘Imran 3:8'],
+  ['life', 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِن ذُرِّيَّتِي، رَبَّنَا وَتَقَبَّلْ دُعَاءِ', 'My Lord, make me one who establishes prayer, and my children too. Our Lord, accept my du‘a', 'Ibrahim 14:40'],
+  ['life', 'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ', 'Our Lord, forgive me, my parents and the believers on the Day of Reckoning', 'Ibrahim 14:41'],
+  ['life', 'رَبِّ إِنِّي لِمَا أَنزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ', 'My Lord, I am in need of whatever good You send down to me. (The du‘a of Musa.)', 'Al-Qasas 28:24'],
+  ['life', 'رَبِّ هَبْ لِي حُكْمًا وَأَلْحِقْنِي بِالصَّالِحِينَ', 'My Lord, grant me wisdom and join me with the righteous', 'Ash-Shu‘ara 26:83'],
+  ['salah', 'أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ', 'I seek Allah’s forgiveness (3 times). O Allah, You are Peace and from You is peace; blessed are You, Owner of majesty and honour. (Right after the salam.)', 'Muslim'],
+  ['salah', 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ', 'There is no god but Allah alone… O Allah, none can withhold what You give or give what You withhold. (After every prayer.)', 'Al-Bukhari & Muslim'],
+  ['salah', 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', 'O Allah, help me to remember You, thank You and worship You well. (After every prayer.)', 'Abu Dawud'],
+  ['salah', 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', 'In Your name, O Allah, I die and I live. (Before sleeping.)', 'Al-Bukhari'],
+  ['salah', 'اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ', 'O Allah, protect me from Your punishment on the Day You resurrect Your servants. (Before sleeping.)', 'Abu Dawud & At-Tirmidhi'],
+  ['salah', 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', 'Praise be to Allah who gave us life after He made us die, and to Him is the return. (When waking up.)', 'Al-Bukhari'],
+  ['salah', 'ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', 'The thirst is gone, the veins are moistened and the reward is certain, if Allah wills. (At iftar.)', 'Abu Dawud'],
+  ['purity', 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ سَمْعِي، وَمِنْ شَرِّ بَصَرِي، وَمِنْ شَرِّ لِسَانِي، وَمِنْ شَرِّ قَلْبِي، وَمِنْ شَرِّ مَنِيِّي', 'O Allah, I seek refuge in You from the evil of my hearing, my sight, my tongue, my heart and my desire', 'Abu Dawud & At-Tirmidhi'],
+  ['purity', 'اللَّهُمَّ اغْفِرْ ذَنْبِي، وَطَهِّرْ قَلْبِي، وَحَصِّنْ فَرْجِي', 'O Allah, forgive my sin, purify my heart and guard my chastity. (From the Prophet’s du‘a for a young man.)', 'Ahmad'],
+  ['purity', 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى', 'O Allah, I ask You for guidance, piety, chastity and contentment', 'Muslim'],
+  ['purity', 'اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ', 'O Allah, Turner of hearts, turn our hearts to Your obedience', 'Muslim'],
+  ['purity', 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 'O Turner of hearts, keep my heart firm on Your religion', 'At-Tirmidhi'],
+  ['purity', 'أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ', 'I seek refuge in Allah, the All-Hearing, the All-Knowing, from the accursed Shaytan', 'Abu Dawud & At-Tirmidhi'],
 ];
 let duaCat = 'often';
 const imPlaying = { id: null };
@@ -819,7 +919,7 @@ function renderIman() {
   $('im-wcount').textContent = seen.length ? seen.length + ' videos' : '';
   $('im-watched').innerHTML = seen.slice(0, 8).map(([id, d]) => { const v = all.find(x => x.id === id) || { title: id }; return `<div class="mydua"><span dir="rtl" style="font-size:15px">${esc(v.title)}</span><small class="mute">${esc(fmt(d))}</small></div>`; }).join('') || '<p class="mute" style="margin:0">Nothing yet. Watch one tonight 🤍</p>';
   const dc = DUA_CATS.find(c => c[0] === duaCat) || DUA_CATS[0];
-  $('dua-list').innerHTML = `<div class="btabs">${DUA_CATS.map(([k, ic, nm, c]) => `<button type="button" data-duac="${k}" class="${k === dc[0] ? 'on' : ''}" style="--bc:${c}">${ic} ${nm}</button>`).join('')}</div><div style="--bc:${dc[3]}">` + DUAS.filter(d => d[0] === dc[0]).map(d => `<div class="dua"><p lang="ar" dir="rtl">${d[1]}</p><small>${esc(d[2])} · <b>${esc(d[3])}</b></small></div>`).join('') + '</div>';
+  $('dua-list').innerHTML = `<div class="btabs">${DUA_CATS.map(([k, ic, nm, c]) => `<button type="button" data-duac="${k}" class="${k === dc[0] ? 'on' : ''}" style="--bc:${c}">${ic} ${nm}</button>`).join('')}</div><div style="--bc:${dc[3]}">` + DUAS.map((d, i) => [d, i]).filter(([d]) => d[0] === dc[0]).map(([d, i]) => `<div class="dua"><p lang="ar" dir="rtl">${d[1]}</p><small><button type="button" class="ghost duap" data-duap="${i}" aria-label="Listen">▶</button> ${esc(d[2])} · <b>${esc(d[3])}</b></small></div>`).join('') + '</div>';
   const my = ((I.duas || {}).list || []);
   $('mydua-list').innerHTML = my.map((t, i) => `<div class="mydua"><span dir="auto">${esc(t)}</span><button class="ghost" data-mydx="${i}" aria-label="Remove">✕</button></div>`).join('') || '<p class="mute" style="margin:0 0 6px">Write what you want to ask Allah for. Fishoo reminds you to say them in the last hour before Maghrib on Friday.</p>';
 }
@@ -836,6 +936,29 @@ document.addEventListener('click', async e => {
   }
 });
 $('mydua-add').addEventListener('submit', e => { e.preventDefault(); const t = $('mydua-in').value.trim(); if (!t) return; put('iman', 'duas', { list: [...(((S.iman || {}).duas || {}).list || []), t] }); e.target.reset(); });
+
+/* du'a recitation: one calm voice, recorded once and kept forever */
+async function duaUrl(text) {
+  // recorded once in one calm voice, then kept on this device forever
+  const key = 'https://dua.local/' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('') + '.wav';
+  let c = null; try { c = await caches.open('dua-audio-v1'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
+  const { data } = await sb.auth.getSession();
+  let j = null;
+  for (let a = 0; a < 2 && !(j && j.audio); a++) { const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text, mode: 'dua' }) }); j = await r.json().catch(() => ({})); }
+  if (!j || !j.audio) throw new Error((j && j.error) || 'no audio');
+  const blob = new Blob([Uint8Array.from(atob(j.audio), ch => ch.charCodeAt(0))], { type: 'audio/wav' });
+  try { c && await c.put(key, new Response(blob, { headers: { 'Content-Type': 'audio/wav' } })); } catch (e) { }
+  return URL.createObjectURL(blob);
+}
+function playDuas(list, start) {
+  if (!window.PLAYER || !user) return;
+  const cat = DUA_CATS.find(c => c[0] === duaCat) || DUA_CATS[0];
+  window.PLAYER.play({ owner: 'duas', index: start || 0, tracks: list.map(d => ({ title: d[2].length > 60 ? d[2].slice(0, 58) + '…' : d[2], artist: 'أدعية · ' + cat[2], resolve: async () => ({ src: await duaUrl(d[1]), title: d[2].slice(0, 60), artist: 'أدعية · ' + d[3] }) })), go: () => { location.hash = '#iman'; } });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-duap]'); if (b) { const list = DUAS.filter(d => d[0] === duaCat), d = DUAS[+b.dataset.duap]; playDuas(list, Math.max(0, list.indexOf(d))); return; }
+  if (e.target.id === 'dua-playall') playDuas(DUAS.filter(d => d[0] === duaCat), 0);
+});
 
 /* ================= Friday: Jumu'ah, Al-Kahf, salawat, the last hour ================= */
 function friDate() {
@@ -859,6 +982,79 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-frd]')) { location.hash = '#iman'; setTimeout(() => $('mydua-list').scrollIntoView({ behavior: 'smooth' }), 200); }
 });
 setInterval(() => { try { renderFriday(); } catch (e) { } }, 60000);
+
+/* ================= Monday & Thursday fasting ================= */
+function fastDate() {
+  const now = new Date(), td = today(), wd = parse(td).getDay(), T = times(td);
+  if ((wd === 1 || wd === 4) && now < T.find(x => x.k === 'maghrib').t) return { d: td, today: true };
+  if ((wd === 0 || wd === 3) && now >= T.find(x => x.k === 'isha').t) return { d: addDays(td, 1), today: false };
+  return null;
+}
+function renderFast() {
+  const el = $('fast-card'); if (!el) return; const f = fastDate(); el.classList.toggle('hide', !f); if (!f) return;
+  const T = times(f.d), fj = T.find(x => x.k === 'fajr').t, mg = T.find(x => x.k === 'maghrib').t, p = S.prayed[f.d] || {};
+  const day = parse(f.d).getDay() === 1 ? 'الاثنين' : 'الخميس';
+  el.innerHTML = `<div class="sec"><h2>${f.today ? 'صيام ' + day + ' 🌙' : 'غدًا صيام ' + day + ' 🌙'}</h2><span class="mute">Suhoor before ${hm12(fj)} · Iftar ${hm12(mg)}</span></div>
+    <div class="fr"><input type="checkbox" data-fastx="Fast" ${p.Fast ? 'checked' : ''} aria-label="Fasting"><div class="tt"><b dir="rtl" style="font-family:Amiri,serif;font-size:17px">${f.today ? 'أنا صائم اليوم' : 'نويت صيام الغد إن شاء الله'}</b><small>The deeds are shown to Allah on Monday and Thursday, and the Prophet ﷺ loved that his deeds were shown while he was fasting (At-Tirmidhi).</small></div></div>
+    <div class="fr"><div class="tt"><small>Iftar du‘a</small><b dir="rtl" style="font-family:Amiri,serif;font-size:17px">ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</b></div></div>`;
+}
+document.addEventListener('click', e => { const x = e.target.closest('[data-fastx]'); if (!x) return; const f = fastDate(); if (!f) return; put('prayed', f.d, { ...(S.prayed[f.d] || {}), Fast: x.checked }); });
+
+/* ================= Taharah: a private streak, with mercy ================= */
+const TH_MS = [1, 3, 7, 14, 21, 30, 40, 60, 90, 120, 180, 270, 365];
+const thSet = () => (S.taharah || {}).settings || null;
+function thStreak() {
+  const st = thSet(); if (!st || !st.start) return null;
+  const slips = (st.slips || []).slice().sort(), last = slips.length ? slips[slips.length - 1] : null;
+  const from = last && last >= st.start ? addDays(last, 1) : st.start;
+  const days = Math.max(0, daysTo(today()) - daysTo(from));
+  return { days, from, best: Math.max(+st.best || 0, days), slips };
+}
+let thSos = null;
+function renderTaharah() {
+  if (!$('v-taharah')) return;
+  const st = thSet(), k = thStreak();
+  if (!k) {
+    $('th-hero').innerHTML = `<h2>🛡️ Taharah</h2><p>A private page to help you stay pure and close to Allah. Only you see it; reminders never show what it is about.</p><div class="th-btns"><button type="button" class="sos" id="th-start">Start my streak today</button></div>`;
+  } else {
+    const next = TH_MS.find(m => m > k.days) || (Math.ceil((k.days + 1) / 100) * 100), prev = [...TH_MS].reverse().find(m => m <= k.days) || 0;
+    const pct = Math.min(100, (k.days - prev) / (next - prev) * 100), R = 2 * Math.PI * 50, ringPct = Math.min(1, k.days / next);
+    $('th-hero').innerHTML = `<div class="top"><div class="th-ring"><svg viewBox="0 0 118 118"><circle class="bg" cx="59" cy="59" r="50"/><circle class="fg" cx="59" cy="59" r="50" style="stroke-dasharray:${R};stroke-dashoffset:${R * (1 - ringPct)}"/></svg><b>${k.days}</b><small>${k.days === 1 ? 'day' : 'days'}</small></div><div><h2>${k.days ? 'ما شاء الله، استمر 🤍' : 'Day one. Allah loves those who come back to Him'}</h2><p dir="rtl" style="font-family:Amiri,serif;font-size:18px">إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ</p><p style="font-size:12px">Al-Baqarah 2:222</p></div></div>
+      <div class="th-bar"><i style="width:${pct}%"></i></div><div class="th-ms"><span>${prev} days</span><span>Next: ${next} days · ${next - k.days} to go</span></div>
+      <div class="th-btns"><button type="button" class="sos" id="th-sos-btn">🆘 I have an urge right now</button><button type="button" class="slip" id="th-slip">I slipped</button></div>`;
+  }
+  $('th-best').textContent = k ? `Best: ${k.best} days` : '';
+  const days = []; for (let i = 29; i >= 0; i--) { const d = addDays(today(), -i); const c = k && d >= (st.start) ? ((k.slips || []).includes(d) ? 's' : 'c') : ''; days.push(`<i class="${c} ${i === 0 ? 't' : ''}" title="${d}"></i>`); }
+  $('th-days').innerHTML = days.join('');
+  if (!thSos) $('th-sos').innerHTML = `<div class="sec"><h2>🆘 When an urge comes</h2></div><p style="margin:0 0 8px">Urges rise and then fade, usually within 10–20 minutes. Don't fight it alone in the room: move. Tap the button above and follow the steps until the timer ends.</p>`;
+  $('th-q').innerHTML = `<div class="sec"><h2>📖 Remember</h2></div>
+    <blockquote><p>قُل لِّلْمُؤْمِنِينَ يَغُضُّوا مِنْ أَبْصَارِهِمْ وَيَحْفَظُوا فُرُوجَهُمْ، ذَٰلِكَ أَزْكَىٰ لَهُمْ</p><small>An-Nur 24:30 · it is purer for them</small></blockquote>
+    <blockquote><p>وَمَنْ يَسْتَعْفِفْ يُعِفَّهُ اللَّهُ</p><small>Whoever seeks to be chaste, Allah will make him chaste · Al-Bukhari & Muslim</small></blockquote>
+    <blockquote><p>يَا مَعْشَرَ الشَّبَابِ… وَمَنْ لَمْ يَسْتَطِعْ فَعَلَيْهِ بِالصَّوْمِ فَإِنَّهُ لَهُ وِجَاءٌ</p><small>Fasting protects you: that is why Monday and Thursday fasting is on your Today page · Al-Bukhari & Muslim</small></blockquote>
+    <blockquote><p>قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ، إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا</p><small>Az-Zumar 39:53 · never despair, whatever happened</small></blockquote>
+    <button type="button" onclick="location.hash='#iman-purity'">🛡️ Du'as for purity</button>`;
+  $('th-tips').innerHTML = ['Phone out of the bedroom at night, and in bed only to sleep.', 'Turn on content limits: iPhone Settings → Screen Time → Content & Privacy → App Store/Web Content → Limit Adult Websites.', 'Sleep with wudu and say your sleep adhkar.', 'Never stay alone and idle late at night: that is the danger time.', 'Lower your gaze the first second, before the thought grows.', 'Fast Monday and Thursday, exercise, and keep good company.', 'If you slip: ghusl, wudu, two rak‘ahs, sincere istighfar, and start again the same day. Shaytan wants you to give up, Allah wants you to come back.', 'If it ever feels out of your control, talking to someone you trust or a counsellor really helps. That is strength, not weakness.'].map(t => `<li>${esc(t)}</li>`).join('');
+}
+function thSosRender() {
+  const left = Math.max(0, Math.round((thSos.end - Date.now()) / 1000)), m = Math.floor(left / 60), sec = String(left % 60).padStart(2, '0');
+  const steps = ['Leave the room now, go where there are people', 'Make wudu with cold water', 'Pray two rak‘ahs', 'Say أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ and do 100 tasbeeh', 'Call or message a friend, or go for a walk'];
+  $('th-sos').innerHTML = `<div class="sec"><h2>🆘 Stay strong, ya Ibrahim</h2><button type="button" class="ghost" id="th-sos-x">Close</button></div><div class="th-timer">${left ? m + ':' + sec : 'You won 🤍'}</div><p class="mute" style="margin:0">${left ? 'Do these until the timer ends. The urge will pass.' : 'الحمد لله. That is one more victory Allah wrote for you.'}</p><div class="th-steps">${steps.map((t, i) => `<label><input type="checkbox" ${thSos.done[i] ? 'checked' : ''} data-thstep="${i}"> ${esc(t)}</label>`).join('')}</div><div class="row"><button type="button" onclick="window.TASBEEH&&TASBEEH.go('istighfar',100)">📿 Istighfar</button><button type="button" onclick="location.hash='#iman-purity'">🛡️ Du'as</button></div>`;
+  if (!left) { clearInterval(thSos.t); }
+}
+document.addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'th-start') { put('taharah', 'settings', { start: today(), slips: [], best: 0 }); return; }
+  if (id === 'th-sos-btn') { if (thSos) clearInterval(thSos.t); thSos = { end: Date.now() + 10 * 60000, done: {} }; thSos.t = setInterval(thSosRender, 1000); thSosRender(); $('th-sos').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (id === 'th-sos-x') { clearInterval(thSos.t); thSos = null; renderTaharah(); return; }
+  const stp = e.target.closest('[data-thstep]'); if (stp && thSos) { thSos.done[stp.dataset.thstep] = stp.checked; return; }
+  if (id === 'th-slip') {
+    const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to confirm'; return; }
+    const st = thSet(), k = thStreak(); put('taharah', 'settings', { ...st, slips: [...(st.slips || []), today()].slice(-200), best: Math.max(+st.best || 0, k ? k.days : 0) });
+    $('th-sos').innerHTML = `<div class="sec"><h2>🤍 Come back, Allah is waiting</h2></div><p dir="rtl" style="font-family:Amiri,serif;font-size:19px;margin:4px 0">لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ</p><ol style="margin:6px 0;padding-left:18px;line-height:1.8"><li>Ghusl, then wudu</li><li>Pray two rak‘ahs of tawbah</li><li>Sincere istighfar, with regret and a real intention not to return</li><li>Find what led to it and close that door</li><li>Start again today. Your best streak is kept: ${Math.max(+st.best || 0, k ? k.days : 0)} days</li></ol><button type="button" onclick="window.TASBEEH&&TASBEEH.go('istighfar',100)">📿 Start istighfar</button>`;
+    thSos = { end: 0, done: {}, t: 0 };
+    return;
+  }
+});
 
 /* ================= study sheet: explain · plan · quiz any research item ================= */
 let curBrief = null, bsItem = null, bsMode = 'explain', bsBusy = {};
@@ -1075,7 +1271,12 @@ function periodsDue(w) {
   return out.slice(-8);
 }
 function applyRefills() {
-  for (const [id, w] of Object.entries(S.wallets)) { if (w.archived) continue; for (const day of periodsDue(w)) { const rid = `rec-${id}-${day}`; if (!S.income[rid]) put('income', rid, { amount: +w.refill, to: id, note: 'Automatic refill', date: day, rec: true }); } }
+  const st = budSet();
+  for (const [id, w] of Object.entries(S.wallets)) { if (w.archived) continue; for (const day of periodsDue(w)) { const rid = `rec-${id}-${day}`; if (!S.income[rid]) {
+    put('income', rid, { amount: +w.refill, to: id, note: 'Automatic refill', date: day, rec: true });
+    // pay yourself first: move the saving % straight into Savings
+    if (st.savePct && st.incomeWallet === id && st.saveWallet && S.wallets[st.saveWallet] && day >= (st.since || day)) { const a = Math.round(+w.refill * st.savePct / 100); if (a > 0) { put('income', rid + '-s1', { amount: -a, to: id, note: 'Saved first (' + st.savePct + '%)', date: day, adj: true }); put('income', rid + '-s2', { amount: a, to: st.saveWallet, note: 'Saved from ' + w.name, date: day, adj: true }); } }
+  } } }
 }
 // calculator
 function calc() {
