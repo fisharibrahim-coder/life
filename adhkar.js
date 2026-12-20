@@ -9,12 +9,13 @@ const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const AR = 'https://archive.org/download/makkah-live.-net-athkar-01/MakkahLive.Net_athkar_';
 const RECS = { afasy: ['Mishary Alafasy', '03', '04'], abbad: ['Fares Abbad', '05', '06'], jibril: ['Muhammad Jibril', '07', '08'], hisn: ['Hisn al-Muslim (one by one)'] };
 let rec = localStorage.getItem('adk-rec') || 'afasy';
-let items = [], mode = new Date().getHours() < 14 ? 's' : 'm';
-const key = () => `adk-${L().today()}-${mode}`;
+let items = [], mode = (h => h >= 3 && h < 14 ? 's' : 'm')(new Date().getHours());
+const aDate = () => { if (mode === 'm' && new Date().getHours() < 3) return new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); return L().today(); };
+const key = () => `adk-${aDate()}-${mode}`;
 const counts = () => { try { return JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { return {}; } };
 const flag = () => mode === 's' ? 'AdhkarS' : 'AdhkarM';
-const isDone = () => !!((L().S.prayed || {})[L().today()] || {})[flag()];
-function setDone(v) { const d = L().today(), l = { ...((L().S.prayed || {})[d] || {}) }; l[flag()] = v; L().put('prayed', d, l); }
+const isDone = () => !!((L().S.prayed || {})[aDate()] || {})[flag()];
+function setDone(v) { const d = aDate(), l = { ...((L().S.prayed || {})[d] || {}) }; l[flag()] = v; L().put('prayed', d, l); }
 
 async function load() {
   if (items.length) return;

@@ -403,13 +403,13 @@ const saveChat = () => { chat = chat.slice(-40); try { localStorage.setItem('lif
 function renderChat() {
   const log = $('chat-log');
   const hello = chat.length ? '' : `<div class="msg bot">Ahlan Ibrahim 👋 I'm Young Fishoo. I can see your tasks, projects, courses, hifz and today's prayers. Ask me to plan your day, add a task, or tell me what you finished.</div>`;
-  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
+  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
   log.scrollTop = log.scrollHeight;
 }
 async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
   chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
-  const think = (on, label) => { $('fish').classList.toggle('think', on); $('fish-state').textContent = label; };
+  const think = (on, label) => { $('fish').classList.toggle('think', on); $('fish-state').textContent = label; dispatchEvent(new CustomEvent('fishoo', { detail: on ? 'think' : 'idle' })); };
   let ans = null;
   if (!user) ans = { reply: 'Sign in first so I can read and update your data.' };
   else if (!navigator.onLine) ans = { reply: "You're offline. I need internet to think; your data is still saved on the phone." };
@@ -426,6 +426,8 @@ async function askFishoo(text, audio) {
     think(false, 'At his desk');
   }
   chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [] }); saveChat(); renderChat();
+  if (ans.done && ans.done.length) dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
+  if (location.hash === '#office') { if (speakOn && 'speechSynthesis' in window) speak(ans.reply); else fishTalk(ans.reply); }
   return ans;
 }
 
@@ -435,6 +437,7 @@ const syncAskOpts = () => { $('ask-lang').textContent = 'Voice: ' + (askLang ===
 $('ask-lang').onclick = () => { askLang = askLang === 'ar-EG' ? 'en-US' : 'ar-EG'; localStorage.setItem('life-asklang', askLang); syncAskOpts(); };
 $('ask-speak').onclick = () => { speakOn = !speakOn; localStorage.setItem('life-speak', speakOn ? '1' : '0'); if (!speakOn) try { speechSynthesis.cancel(); } catch (e) { } syncAskOpts(); };
 syncAskOpts();
+function fishTalk(t) { if (!t) return; dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' })); clearTimeout(fishTalk.t); fishTalk.t = setTimeout(() => dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })), Math.min(9000, 600 + t.length * 45)); }
 function speak(t) {
   if (!speakOn || !('speechSynthesis' in window) || !t) return;
   try {
@@ -443,6 +446,8 @@ function speak(t) {
     u.lang = /[\u0600-\u06FF]/.test(t) ? 'ar-EG' : 'en-US';
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
     if (v) u.voice = v;
+    u.onstart = () => dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' }));
+    u.onend = u.onerror = () => dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' }));
     speechSynthesis.speak(u);
   } catch (e) { }
 }
