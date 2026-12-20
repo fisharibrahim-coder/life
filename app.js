@@ -557,7 +557,6 @@ let vUnlocked = false, vCache = new Map(), vSeq = 0, pendingVoice = null;
   if (vUnlocked) return; vUnlocked = true;
   vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().then(() => vAudio.pause()).catch(() => { vUnlocked = false; });
 }, { capture: true, passive: true }));
-addEventListener('pointerdown', () => { if (vUnlocked) return; vUnlocked = true; try { vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(() => { }); } catch (e) { } }, { capture: true });
 vAudio.onplay = () => dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' }));
 vAudio.onended = vAudio.onpause = () => { if (!vAudio.src.startsWith('data:')) dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })); };
 function synthSpeak(t) {
