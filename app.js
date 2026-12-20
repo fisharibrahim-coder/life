@@ -487,7 +487,7 @@ async function askFishoo(text, audio) {
   }
   chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [] }); saveChat(); renderChat();
   if (ans.done && ans.done.length) dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
-  if (location.hash === '#office') { if (speakOn && 'speechSynthesis' in window) speak(ans.reply); else fishTalk(ans.reply); }
+  if (location.hash === '#office') { if (speakOn) speak(ans.reply); else fishTalk(ans.reply); }
   return ans;
 }
 
@@ -495,11 +495,19 @@ async function askFishoo(text, audio) {
 let askLang = localStorage.getItem('life-asklang') || 'ar-EG', speakOn = localStorage.getItem('life-speak') !== '0';
 const syncAskOpts = () => { $('ask-lang').textContent = 'Voice: ' + (askLang === 'ar-EG' ? 'عربي' : 'English'); $('ask-speak').textContent = '🔊 Read answers: ' + (speakOn ? 'on' : 'off'); };
 $('ask-lang').onclick = () => { askLang = askLang === 'ar-EG' ? 'en-US' : 'ar-EG'; localStorage.setItem('life-asklang', askLang); syncAskOpts(); };
-$('ask-speak').onclick = () => { speakOn = !speakOn; localStorage.setItem('life-speak', speakOn ? '1' : '0'); if (!speakOn) try { speechSynthesis.cancel(); } catch (e) { } syncAskOpts(); };
+$('ask-speak').onclick = () => { speakOn = !speakOn; localStorage.setItem('life-speak', speakOn ? '1' : '0'); if (!speakOn) { try { speechSynthesis.cancel(); } catch (e) { } vAudio.pause(); } syncAskOpts(); };
 syncAskOpts();
 function fishTalk(t) { if (!t) return; dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' })); clearTimeout(fishTalk.t); fishTalk.t = setTimeout(() => dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })), Math.min(9000, 600 + t.length * 45)); }
-function speak(t) {
-  if (!speakOn || !('speechSynthesis' in window) || !t) return;
+/* Fishoo's real voice (Gemini TTS); falls back to the phone's voice if offline */
+const VOICES = [['Achird', 'Friendly'], ['Puck', 'Upbeat'], ['Charon', 'Calm'], ['Algieba', 'Smooth']];
+let voiceName = localStorage.getItem('life-voice') || 'Achird';
+const vAudio = new Audio(); vAudio.preload = 'auto';
+let vUnlocked = false, vCache = new Map(), vSeq = 0;
+addEventListener('pointerdown', () => { if (vUnlocked) return; vUnlocked = true; try { vAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; vAudio.play().catch(() => { }); } catch (e) { } }, { capture: true });
+vAudio.onplay = () => dispatchEvent(new CustomEvent('fishoo', { detail: 'talk' }));
+vAudio.onended = vAudio.onpause = () => { if (!vAudio.src.startsWith('data:')) dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })); };
+function synthSpeak(t) {
+  if (!('speechSynthesis' in window)) return fishTalk(t);
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t.replace(/[*_#`]/g, ''));
@@ -511,6 +519,31 @@ function speak(t) {
     speechSynthesis.speak(u);
   } catch (e) { }
 }
+async function speak(t, force) {
+  if ((!speakOn && !force) || !t) return;
+  const my = ++vSeq; try { speechSynthesis.cancel(); } catch (e) { } vAudio.pause();
+  if (user && navigator.onLine) {
+    try {
+      const k = voiceName + '|' + t; let url = vCache.get(k);
+      if (!url) {
+        dispatchEvent(new CustomEvent('fishoo', { detail: 'think' }));
+        const { data } = await sb.auth.getSession();
+        const r = await fetch(SB_URL + '/functions/v1/voice', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ text: t, voice: voiceName }) });
+        const j = await r.json(); if (!j.audio) throw new Error(j.error || 'no audio');
+        const bin = Uint8Array.from(atob(j.audio), c => c.charCodeAt(0));
+        url = URL.createObjectURL(new Blob([bin], { type: 'audio/wav' })); vCache.set(k, url);
+        if (vCache.size > 30) { const f = vCache.keys().next().value; URL.revokeObjectURL(vCache.get(f)); vCache.delete(f); }
+      }
+      if (my !== vSeq) return;
+      vAudio.src = url; await vAudio.play(); return;
+    } catch (e) { if (my !== vSeq) return; }
+  }
+  synthSpeak(t);
+}
+addEventListener('fishoo-say', e => speak(e.detail));
+syncVoiceBtn();
+function syncVoiceBtn() { const v = VOICES.find(x => x[0] === voiceName) || VOICES[0]; document.querySelectorAll('[data-voice]').forEach(b => b.textContent = '🎙 Fishoo voice: ' + v[1]); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-voice]')) return; const i = VOICES.findIndex(x => x[0] === voiceName); voiceName = VOICES[(i + 1) % VOICES.length][0]; localStorage.setItem('life-voice', voiceName); syncVoiceBtn(); speak('أنا يانج فيشو. الحمد لله، جاهز للشغل!', true); });
 async function askHome(text, audio) {
   const out = $('ask-out');
   out.innerHTML = '<span class="mute">Fishoo is thinking…</span>';

@@ -149,16 +149,32 @@ function buildRoom() {
 function trapezoid(wTop, wBot, h, d) { const g = new THREE.BoxGeometry(wBot, h, d, 1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * wTop / wBot); g.computeVertexNormals(); return g; }
 function buildFishoo() {
   const plastic = (c, extra = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .18, ...extra });
-  const SKIN = plastic('#f6c419'), ROBE = plastic('#1f2b4a'), WHITE = plastic('#f6f3ec'), RED = plastic('#b3262b'), BEARD = plastic('#2a2522'), INK = new THREE.MeshBasicMaterial({ color: '#141414' }), GOLD = plastic('#d4a531', { metalness: .6, roughness: .25 });
+  const SKIN = plastic('#f6c419'), ROBE = plastic('#262a33'), WHITE = plastic('#f6f3ec'), RED = plastic('#b3262b'), BEARD = plastic('#2a2522'), INK = new THREE.MeshBasicMaterial({ color: '#141414' }), GOLD = plastic('#d4a531', { metalness: .6, roughness: .25 });
   const root = new THREE.Group(); root.position.set(0, 0, -.5); scene.add(root); F.root = root;
   const body = new THREE.Group(); root.add(body); F.body = body;
-  // torso: the classic trapezoid, a navy kaftan open over a white thobe with gold trim
+  // torso: the classic trapezoid in a charcoal business suit, white shirt, burgundy tie and a name tag
   mesh(trapezoid(.27, .36, .32, .17), ROBE, 0, 1.02, 0, body);
-  const front = mesh(trapezoid(.06, .1, .318, .005), WHITE, 0, 1.02, .087, body); front.castShadow = false;
-  for (const s of [-1, 1]) { const tr = mesh(new THREE.BoxGeometry(.008, .32, .004), GOLD, s * .042, 1.02, .089, body); tr.rotation.z = s * .07; tr.castShadow = false; }
-  for (let i = 0; i < 3; i++) mesh(new THREE.CylinderGeometry(.007, .007, .004, 12), GOLD, 0, 1.1 - i * .06, .091, body).rotation.x = Math.PI / 2;
+  const shirt = mesh(trapezoid(.075, .02, .16, .004), WHITE, 0, 1.105, .0865, body); shirt.castShadow = false;
+  const TIE = plastic('#8f1d2c');
+  const knot = mesh(new THREE.BoxGeometry(.026, .02, .008), TIE, 0, 1.165, .089, body); knot.castShadow = false;
+  const tie = mesh(trapezoid(.022, .04, .15, .006), TIE, 0, 1.08, .0895, body); tie.rotation.z = Math.PI; tie.castShadow = false;
+  for (const sx of [-1, 1]) { // lapels
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(sx * .05, 0); sh.lineTo(sx * .02, -.16); sh.lineTo(0, -.15); sh.closePath();
+    const lp = mesh(new THREE.ShapeGeometry(sh), plastic('#1c1f26'), sx * .028, 1.18, .0875, body); lp.castShadow = false;
+  }
+  for (let i = 0; i < 2; i++) mesh(new THREE.CylinderGeometry(.0065, .0065, .004, 16), plastic('#111'), 0, .955 - i * .04, .0875, body).rotation.x = Math.PI / 2;
+  // name tag "Young Fishoo"
+  const tag = canvasTex(512, 192, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill();
+    g.fillStyle = '#7c5cff'; g.beginPath(); g.roundRect(4, 4, w - 8, 52, [26, 26, 0, 0]); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 34px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('HELLO, I AM', w / 2, 43);
+    g.fillStyle = '#1d1d1f'; g.font = '800 66px Inter, Arial, sans-serif'; g.fillText('Young Fishoo', w / 2, 128);
+    g.fillStyle = '#7c5cff'; g.font = '700 30px Amiri, serif'; g.fillText('يانج فيشو', w / 2, 170);
+  });
+  F.tag = mesh(new THREE.PlaneGeometry(.118, .044), new THREE.MeshPhysicalMaterial({ map: tag, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }), .098, 1.08, .0882, body); F.tag.castShadow = false;
+  F.tag.rotation.z = -.04;
   mesh(new THREE.BoxGeometry(.38, .06, .18), ROBE, 0, .84, 0, body); // hips (behind the desk)
-  F.heart = mesh(new THREE.TorusGeometry(.012, .004, 8, 24), glow('#ffd36b', .8), .085, 1.12, .089, body); // small gold pin
+  F.heart = mesh(new THREE.BoxGeometry(.03, .004, .004), glow('#ffd36b', .5), 0, 1.07, .093, body); // gold tie clip
   // neck + head
   mesh(new THREE.CylinderGeometry(.045, .045, .03, 24), SKIN, 0, 1.195, 0, body);
   const head = new THREE.Group(); head.position.set(0, 1.31, 0); body.add(head); F.head = head;
@@ -175,14 +191,15 @@ function buildFishoo() {
   // moustache (two curved strands) and a sculpted beard that wraps the jaw
   // (moustache is part of the printed face)
   const beard = mesh(new THREE.SphereGeometry(.128, 96, 48, Math.PI / 2 - 1.95, 3.9, Math.PI * .56, Math.PI * .4), BEARD, 0, -.018, .004, head);
-  beard.scale.set(1.02, 1.35, 1.03); beard.material = BEARD.clone(); beard.material.side = THREE.DoubleSide;
-  const tuft = mesh(new THREE.SphereGeometry(.06, 48, 24), BEARD, 0, -.135, .07, head); tuft.scale.set(1.05, .9, .62);
-  // Azhari imama: red cap wrapped in white cloth
-  mesh(new THREE.CylinderGeometry(.108, .118, .11, 48), RED, 0, .16, 0, head);
-  mesh(new THREE.CylinderGeometry(.103, .108, .012, 48), RED, 0, .218, 0, head);
-  const wrap = new THREE.Group(); wrap.position.y = .125; head.add(wrap);
-  for (let i = 0; i < 3; i++) { const t = mesh(new THREE.TorusGeometry(.124 - i * .004, .026, 16, 64), WHITE, 0, i * .03, 0, wrap); t.rotation.x = Math.PI / 2 + (i % 2 ? .1 : -.08); t.rotation.y = i * .4; }
-  F.tip = mesh(new THREE.SphereGeometry(.004, 6, 4), RED, 0, .23, 0, head); // (kept for the animation loop)
+  beard.scale.set(1.02, 1.22, 1.03); beard.material = BEARD.clone(); beard.material.side = THREE.DoubleSide;
+  const tuft = mesh(new THREE.SphereGeometry(.055, 48, 24), BEARD, 0, -.122, .072, head); tuft.scale.set(1.05, .75, .6);
+  // neat slicked-back toy hair
+  const HAIR = plastic('#1b1714');
+  const top = mesh(new THREE.SphereGeometry(.127, 96, 32, 0, Math.PI * 2, 0, Math.PI / 2), HAIR, 0, .088, -.004, head); top.scale.set(1.02, .62, 1.04);
+  const back = mesh(new THREE.CylinderGeometry(.128, .128, .11, 96, 1, true, Math.PI * .6, Math.PI * .8), HAIR, 0, .04, 0, head); back.material = HAIR.clone(); back.material.side = THREE.DoubleSide;
+  const quiff = mesh(new THREE.CapsuleGeometry(.03, .14, 8, 24), HAIR, -.005, .118, .07, head); quiff.rotation.z = Math.PI / 2 - .12; quiff.scale.set(1, 1, .8);
+  for (const sx of [-1, 1]) { const sb = mesh(new THREE.BoxGeometry(.012, .05, .03), HAIR, sx * .121, .05, .03, head); }
+  F.tip = new THREE.Object3D();
   F.earRings = [];
   // arms with C-shaped hands resting on the desk
   F.arms = [-1, 1].map(s => {
@@ -235,18 +252,16 @@ function drawFace(open, mood, mouth) {
 }
 /* what he says when you open his office or tap him: Egyptian Arabic, a light joke, and always الحمد لله */
 const LINES = [
-  'صباح الفل يا ابراهيم! قول الحمد لله إنك صحيت وأنا لسه بشحن 😄',
-  'أنا شيخ ليجو… لو وقعت مني حتة بركّبها تاني. قول الحمد لله على الصحة 🤍',
-  'الواد اللي بيأجل الشغل لبكرة… بكرة بيأجله لبعده 😅 يلا نخلص النهارده، والحمد لله',
-  'قولي الحمد لله ٣ مرات وأنا أعملك أحلى خطة لليوم 💪',
-  'المهندس الشاطر بيحسب كل حاجة… حتى عدد مرات «الحمد لله» النهارده 😄',
-  'عارف إيه الفرق بيني وبينك؟ أنا مبنامش، بس إنت لازم تنام بدري 😴 الحمد لله على النعمة',
-  'شاي بالنعناع ولا قهوة؟ أنا بشرب كهربا ⚡ الحمد لله على كل حال',
-  'لو المذاكرة كانت فول وطعمية كنت خلصتها في دقيقتين 😂 الحمد لله، يلا نذاكر',
-  'يا باشمهندس، الروبوت بتاعك TIKAH هيغير مني لما يشوفني 😎 قول الحمد لله',
-  'متنساش: «الحمد لله» بتملا الميزان 🤍',
-  'الدنيا زحمة بره؟ أهو أنا قاعد في المكتب مستريح… الحمد لله على المكيف 😄',
-  'أنا مش بنسى أي حاجة… غير مكان النضارة بتاعتي 🤓 قول الحمد لله',
+  'أهلاً يا ابراهيم، أنا يانج فيشو 👋 مديرك التنفيذي وصاحبك. قول الحمد لله ويلا نشتغل',
+  'أنا يانج فيشو… البدلة للشغل، والقلب لله. الحمد لله على كل حاجة 🤍',
+  'صباح الفل يا باشمهندس! أنا يانج فيشو، والقهوة جاهزة والخطة جاهزة… الحمد لله ☕',
+  'في البيزنس بنقول: ركّز على الأهم الأول. وفي الدين بنقول: الحمد لله على اللي جاي واللي راح',
+  'أنا يانج فيشو، وأحلى صفقة عملتها النهارده؟ إنك صليت في وقتك. الحمد لله 💼',
+  'الرزق بيحب الخفيف اللي بيبدأ بدري… قوم يلا، وقول الحمد لله',
+  'الشغل الصح = نية صافية + خطة واضحة + متابعة. وأنا يانج فيشو هتابعك، الحمد لله 😄',
+  'متقلقش من الأرقام، أنا معاك فيها… وقبلها قول الحمد لله على اللي في إيدك',
+  'يا باشا، الوقت ده رأس مالك. استثمره صح، والحمد لله على نعمة الصحة',
+  'أنا يانج فيشو، بحب الشغل المنظم زي ما بحب أسمعك بتقول الحمد لله 🤍',
 ];
 let lineI = Math.floor(Math.random() * LINES.length), bubbleT = 0;
 function say(text, ms = 5500) {
@@ -282,7 +297,7 @@ function frame() {
   // antenna, ears, chest
   const busy = state === 'think' ? 4 : 1.2;
   F.heart.material.emissiveIntensity = .6 + Math.sin(t * 2.4) * .3;
-  F.dots.forEach((d, i) => { d.visible = state === 'think'; const a = t * 3 + i * 2.1; d.position.set(.19 + Math.cos(a) * .04, .28 + i * .05 + Math.sin(a) * .02, .05); d.scale.setScalar(.7 + Math.sin(t * 5 + i) * .3); });
+  F.dots.forEach((d, i) => { d.visible = state === 'think'; const a = t * 3 + i * 2.1; d.position.set(.19 + Math.cos(a) * .04, .2 + i * .05 + Math.sin(a) * .02, .05); d.scale.setScalar(.7 + Math.sin(t * 5 + i) * .3); });
   // arms: rest on desk; right arm waves when happy
   F.arms.forEach(({ sh, up, el, s }) => {
     let ux = -.55 + Math.sin(t * 1.6 + s) * .015, uz = s * .2, ex = -1.05;
@@ -318,7 +333,7 @@ function init() {
   new ResizeObserver(fit).observe(host); fit();
   host.addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); lookT.set(((e.clientX - r.left) / r.width - .5) * 2, -((e.clientY - r.top) / r.height - .5) * 2); });
   host.addEventListener('pointerleave', () => lookT.set(0, 0));
-  host.addEventListener('click', () => { setState('happy'); setTimeout(() => say(nextLine()), 700); });
+  host.addEventListener('click', () => { setState('happy'); const l = nextLine(); setTimeout(() => say(l), 700); dispatchEvent(new CustomEvent('fishoo-say', { detail: l })); });
   document.fonts && document.fonts.ready.then(() => { if (F.basmala) { F.basmala.material.map = basmala(); F.basmala.material.needsUpdate = true; } });
   setState('happy');
 }
