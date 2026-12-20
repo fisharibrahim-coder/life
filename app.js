@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'] };
 
 const $ = i => document.getElementById(i);
@@ -214,16 +214,16 @@ function streak() { let n = 0, d = today(); const l = S.hifzlog[d]; if (!(l && (
 /* ================= Fishoo's research: AI updates + course picks ================= */
 function renderBrief() {
   const el = $('brief'); if (!el) return;
-  const ids = Object.keys(S.briefs || {}).sort(), b = ids.length ? S.briefs[ids[ids.length - 1]] : null;
+  const ids = Object.keys(S.briefs || {}).sort(), b = ids.length ? S.briefs[ids[ids.length - 1]] : null; curBrief = b;
   const head = `<div class="sec"><h2>🔎 Fishoo's research</h2><button class="ghost" id="brief-run">Research now</button></div>`;
   if (!b) { el.innerHTML = head + '<p class="mute">Every morning at 9:05 Young Fishoo reads the newest AI news, papers and videos, picks courses and thinks of ideas for El Temsah. Tap “Research now” for the first one.</p>'; return; }
   const day = b.date === today() ? 'Today' : new Date(b.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   el.innerHTML = head + `<p class="mute" style="margin:2px 0 10px">${esc(day)} · ${esc(b.summary)}</p>
-    <h3 class="bh">AI you can use</h3>${(b.ai || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}</a>`).join('') || '<p class="mute">No picks today.</p>'}
-    <h3 class="bh">Courses for you</h3>${(b.courses || []).map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em></a>`).join('') || '<p class="mute">No new courses today.</p>'}
-    ${(b.temsah || []).length ? `<h3 class="bh">Ideas for El Temsah</h3>${b.temsah.map(x => `<div class="bitem"><b>🏭 ${esc(x.title)}</b><span>${esc(x.what)}</span>${x.how ? `<span class="mute" style="font-size:13px">How: ${esc(x.how)}</span>` : ''}<em>${esc([x.effort && x.effort + ' effort', x.payoff].filter(Boolean).join(' · '))}</em></div>`).join('')}` : ''}
-    ${(b.papers || []).length ? `<h3 class="bh">Papers to read</h3>${b.papers.map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>📄 ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc([x.where, x.year, x.cites ? x.cites + ' citations' : ''].filter(Boolean).join(' · '))} · free to read</em></a>`).join('')}` : ''}
-    ${(b.videos || []).length ? `<h3 class="bh">Videos to watch</h3>${b.videos.map(x => `<a class="bitem" href="${esc(x.link)}" target="_blank" rel="noopener"><b>▶️ ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc(x.channel)}${x.date ? ' · ' + esc(fmt(x.date)) : ''}</em></a>`).join('')}` : ''}
+    <p class="mute" style="font-size:12px;margin:0 0 4px">Tap anything to have Fishoo explain it, plan it or quiz you.</p><h3 class="bh">AI you can use</h3>${(b.ai || []).map((x, i) => `<div class="bitem" data-bi="ai:${i}" role="button" tabindex="0"><b>${esc(x.title)}</b><span>${esc(x.why)}</span>${x.action ? `<em>Try: ${esc(x.action)}</em>` : ''}</div>`).join('') || '<p class="mute">No picks today.</p>'}
+    <h3 class="bh">Courses for you</h3>${(b.courses || []).map((x, i) => `<div class="bitem" data-bi="courses:${i}" role="button" tabindex="0"><b>${esc(x.name)}</b><span>${esc(x.why || 'Fits your projects and your Coursera Plus.')}</span><em>${esc([x.provider, x.level, x.cost].filter(Boolean).join(' · '))}</em></div>`).join('') || '<p class="mute">No new courses today.</p>'}
+    ${(b.temsah || []).length ? `<h3 class="bh">Ideas for El Temsah</h3>${b.temsah.map((x, i) => `<div class="bitem" data-bi="temsah:${i}" role="button" tabindex="0"><b>🏭 ${esc(x.title)}</b><span>${esc(x.what)}</span>${x.how ? `<span class="mute" style="font-size:13px">How: ${esc(x.how)}</span>` : ''}<em>${esc([x.effort && x.effort + ' effort', x.payoff].filter(Boolean).join(' · '))}</em></div>`).join('')}` : ''}
+    ${(b.papers || []).length ? `<h3 class="bh">Papers to read</h3>${b.papers.map((x, i) => `<div class="bitem" data-bi="papers:${i}" role="button" tabindex="0"><b>📄 ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc([x.where, x.year, x.cites ? x.cites + ' citations' : ''].filter(Boolean).join(' · '))} · free to read</em></div>`).join('')}` : ''}
+    ${(b.videos || []).length ? `<h3 class="bh">Videos to watch</h3>${b.videos.map((x, i) => `<div class="bitem" data-bi="videos:${i}" role="button" tabindex="0"><b>▶️ ${esc(x.title)}</b><span>${esc(x.why)}</span><em>${esc(x.channel)}${x.date ? ' · ' + esc(fmt(x.date)) : ''}</em></div>`).join('')}` : ''}
     ${b.tryThis ? `<div class="btry"><b>🧪 Try this week</b><span>${esc(b.tryThis)}</span></div>` : ''}
     <div class="mute" style="font-size:11px;margin-top:8px">News from Hacker News · papers from OpenAlex · videos from YouTube · course pages checked live · El Temsah ideas are Fishoo's own suggestions</div>`;
 }
@@ -440,7 +440,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -747,6 +747,86 @@ function renderWallets() {
 $('w-add').addEventListener('submit', e => { e.preventDefault(); const n = $('w-name').value.trim(); if (!n) return; const id = uid(); put('wallets', id, { name: n, start: +$('w-start').value || 0, every: $('w-every').value, refill: +$('w-refill').value || 0, day: $('w-day').value, protect: $('w-protect').checked, created: today(), order: Object.keys(S.wallets).length }); e.target.reset(); fillDay(); });
 $('i-add').addEventListener('submit', e => { e.preventDefault(); const a = +$('i-amt').value, to = $('i-to').value; if (!(a > 0) || !to) return; put('income', uid(), { amount: a, to, note: $('i-note').value.trim(), date: today() }); e.target.reset(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Remove?'; return; } const w = S.wallets[b.dataset.wx]; if (w) put('wallets', b.dataset.wx, { ...w, archived: true }); });
+
+
+/* ================= study sheet: explain · plan · quiz any research item ================= */
+let curBrief = null, bsItem = null, bsMode = 'explain', bsBusy = {};
+const KIND = { ai: 'article', courses: 'course', temsah: 'idea', papers: 'paper', videos: 'video' };
+const hashId = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return 'st' + (h >>> 0).toString(36); };
+function bsFrom(key) {
+  const [sec, i] = key.split(':'), x = ((curBrief || {})[sec] || [])[+i]; if (!x) return null;
+  const title = x.title || x.name;
+  const extra = sec === 'temsah' ? [x.what, x.how && 'How: ' + x.how, x.payoff && 'Payoff: ' + x.payoff].filter(Boolean).join(' ') : sec === 'ai' ? (x.action ? 'Suggested action: ' + x.action : '') : sec === 'courses' ? [x.provider, x.level, x.cost].filter(Boolean).join(', ') : sec === 'papers' ? [x.where, x.year].filter(Boolean).join(', ') : x.channel || '';
+  return { id: hashId(sec + '|' + title), kind: KIND[sec], sec, title, link: x.link || '', why: x.why || '', extra, cost: x.cost || '' };
+}
+function bsOpen(it) {
+  bsItem = it; $('bs').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  $('bs-kind').textContent = { article: 'AI news', course: 'Course', idea: 'Idea for El Temsah', paper: 'Research paper', video: 'Video' }[it.kind] || '';
+  $('bs-title').textContent = it.title;
+  $('bs-open').classList.toggle('hide', !it.link); if (it.link) { $('bs-open').href = it.link; $('bs-open').textContent = it.kind === 'video' ? 'Watch on YouTube ↗' : it.kind === 'course' ? 'Open course ↗' : it.kind === 'paper' ? 'Read the paper ↗' : 'Open original ↗'; }
+  $('bs-wish').classList.toggle('hide', it.kind !== 'course');
+  const st = S.study[it.id] || {}; bsShow(st.quiz && !st.explain ? 'quiz' : st.plan && !st.explain ? 'plan' : 'explain');
+}
+function bsClose() { $('bs').classList.add('hide'); document.body.style.overflow = ''; bsItem = null; }
+async function bsFetch(mode, fresh) {
+  const it = bsItem; if (!it) return;
+  const st = S.study[it.id] || {};
+  if (st[mode] && !fresh) return bsShow(mode);
+  if (bsBusy[it.id + mode]) return; bsBusy[it.id + mode] = 1;
+  $('bs-body').innerHTML = `<div class="bs-load"><i></i>${{ explain: 'Fishoo is reading it for you…', plan: 'Fishoo is planning it…', quiz: 'Fishoo is writing your quiz…' }[mode]}${it.link && (it.kind === 'paper' || it.kind === 'video') ? ' (up to a minute)' : ''}</div>`;
+  dispatchEvent(new CustomEvent('fishoo', { detail: 'think' }));
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(SB_URL + '/functions/v1/study', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ mode, item: { kind: it.kind, title: it.title, link: it.link, why: it.why, extra: it.extra } }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'failed');
+    const cur = S.study[it.id] || { title: it.title, kind: it.kind, link: it.link, added: today() };
+    put('study', it.id, { ...cur, [mode]: j, ...(mode === 'quiz' ? { answers: {} } : {}) });
+    dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
+  } catch (e) { if (bsItem === it && bsMode === mode) $('bs-body').innerHTML = `<p class="mute">Fishoo couldn't do that right now${navigator.onLine ? '' : ' (you are offline)'}. Try again in a minute.</p><button type="button" data-bre="${mode}">Try again</button>`; dispatchEvent(new CustomEvent('fishoo', { detail: 'idle' })); delete bsBusy[it.id + mode]; return; }
+  delete bsBusy[it.id + mode];
+  if (bsItem === it && bsMode === mode) bsShow(mode);
+}
+const readTxt = r => r === 'pdf' ? 'Fishoo read the full paper.' : r === 'video' ? 'Fishoo watched the video.' : r === 'page' ? 'Fishoo read the page.' : "Fishoo couldn't open the original, so this is from the summary and his own knowledge.";
+function bsShow(mode) {
+  bsMode = mode; document.querySelectorAll('#bs-tabs button').forEach(b => b.classList.toggle('on', b.dataset.bm === mode));
+  const it = bsItem; if (!it) return; const st = S.study[it.id] || {}, d = st[mode];
+  if (!d) return bsFetch(mode);
+  let h = '';
+  if (mode === 'explain') h = `<p>${esc(d.summary)}</p>${(d.keyPoints || []).length ? `<h4>Key points</h4><ul>${d.keyPoints.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${d.forYou ? `<h4>For you</h4><p>${esc(d.forYou)}</p>` : ''}${(d.terms || []).length ? `<h4>Terms</h4><ul>${d.terms.map(t => `<li><b>${esc(t.t)}</b>: ${esc(t.d)}</li>`).join('')}</ul>` : ''}${d.next ? `<h4>Next step</h4><p>${esc(d.next)}</p>` : ''}`;
+  if (mode === 'plan') { const added = st.planAdded; h = `${d.goal ? `<p><b>Goal:</b> ${esc(d.goal)}</p>` : ''}${(d.steps || []).map((s, i) => `<div class="bs-step"><span class="mute">${i + 1}</span><div><b>${esc(s.title)}</b><small>${esc(s.how || '')} · ${s.mins} min</small></div><span class="d">${s.date ? esc(fmt(s.date)) : ''}</span></div>`).join('')}${d.done ? `<p class="mute" style="margin-top:8px">Done when: ${esc(d.done)}</p>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="pri" id="bs-addplan" ${added ? 'disabled' : ''}>${added ? '✓ Added to your tasks' : 'Add these to my tasks'}</button><button type="button" class="ghost" data-bre="plan">New plan</button></div>`; }
+  if (mode === 'quiz') {
+    const A = st.answers || {}, Q = d.questions || [], n = Object.keys(A).length, ok = Q.filter((q, i) => A[i] === +q.answer).length;
+    h = Q.map((q, i) => `<div class="qz"><p>${i + 1}. ${esc(q.q)}</p>${q.options.map((o, k) => `<button type="button" data-qa="${i}:${k}" class="${A[i] !== undefined ? (k === +q.answer ? 'ok' : k === A[i] ? 'bad' : '') : ''}" ${A[i] !== undefined ? 'disabled' : ''}>${esc(o)}</button>`).join('')}${A[i] !== undefined ? `<div class="why">${A[i] === +q.answer ? '✅ Correct. ' : '❌ Not quite. '}${esc(q.why || '')}</div>` : ''}</div>`).join('') + (n === Q.length && Q.length ? `<div class="qz-score">Score: ${ok}/${Q.length} ${ok === Q.length ? '🏆 ممتاز يا باشمهندس! الحمد لله' : ok >= Q.length * .7 ? '👏 Very good, الحمد لله' : '📖 Read it again and retry, you got this'}</div>` : `<p class="mute">${n}/${Q.length} answered</p>`) + `<button type="button" class="ghost" data-bre="quiz">New questions</button>`;
+  }
+  if (d.read) h += `<div class="bs-note">${esc(readTxt(d.read))}${d.note ? ' ' + esc(d.note) : ''}</div>`;
+  $('bs-body').innerHTML = h;
+}
+document.addEventListener('click', e => {
+  const bi = e.target.closest('[data-bi]'); if (bi) { const it = bsFrom(bi.dataset.bi); if (it) bsOpen(it); return; }
+  if (e.target.id === 'bs' || e.target.closest('#bs-x')) return bsClose();
+  if (!bsItem || !e.target.closest('#bs')) return;
+  const t = e.target.closest('[data-bm]');
+  if (t) { const m = t.dataset.bm;
+    if (m === 'wish') { const ex = Object.values(S.wish).some(w => !w.done && w.name === bsItem.title); if (!ex) put('wish', uid(), { name: bsItem.title, link: bsItem.link, cost: bsItem.cost, why: bsItem.why, added: today(), done: false }); t.textContent = '✓ I\'ll remind you every 2 days'; return; }
+    if (m === 'ask') { const it = bsItem; bsClose(); location.hash = '#office'; setTimeout(() => { const i = $('chat-in'); i.value = `About “${it.title}”: `; i.focus(); }, 300); return; }
+    return bsShow(m); }
+  const re = e.target.closest('[data-bre]'); if (re) return bsFetch(re.dataset.bre, true);
+  const qa = e.target.closest('[data-qa]'); if (qa) { const [i, k] = qa.dataset.qa.split(':').map(Number); const st = S.study[bsItem.id]; if (!st || (st.answers || {})[i] !== undefined) return; const answers = { ...(st.answers || {}), [i]: k }; const Q = st.quiz.questions; const fin = Object.keys(answers).length === Q.length; put('study', bsItem.id, { ...st, answers, ...(fin ? { score: Q.filter((q, j) => answers[j] === +q.answer).length + '/' + Q.length, quizAt: today() } : {}) }); bsShow('quiz'); return; }
+  if (e.target.id === 'bs-addplan') { const st = S.study[bsItem.id]; if (!st || st.planAdded) return; (st.plan.steps || []).forEach((s, i) => put('tasks', uid(), { title: s.title, project: '', date: s.date || addDays(today(), i + 1), time: '', done: false, from: bsItem.title })); put('study', bsItem.id, { ...st, planAdded: today() }); bsShow('plan'); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && bsItem) bsClose(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-bi]')) { e.preventDefault(); e.target.click(); } });
+
+/* ================= "want to subscribe" list (reminder every 2 days) ================= */
+function renderWish() {
+  const el = $('wish-list'); if (!el) return;
+  const L = Object.entries(S.wish).filter(([, w]) => !w.done).map(([id, w]) => ({ id, ...w })).sort((a, b) => String(a.added).localeCompare(String(b.added)));
+  el.innerHTML = L.map(w => `<div class="wishi"><div class="tt"><b style="font-weight:500">${w.link ? `<a href="${esc(w.link)}" target="_blank" rel="noopener">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc([w.cost, 'added ' + fmt(w.added)].filter(Boolean).join(' · '))}</small></div><button type="button" data-wdone="${esc(w.id)}">✓ Subscribed</button><button class="ghost" data-wishx="${esc(w.id)}" aria-label="Remove">✕</button></div>`).join('') || '<p class="mute" style="margin:0 0 6px">Things you want to subscribe to. I remind you every 2 days until you do it or remove it.</p>';
+}
+$('wish-add').addEventListener('submit', e => { e.preventDefault(); const n = $('wish-name').value.trim(); if (!n) return; put('wish', uid(), { name: n, cost: $('wish-cost').value.trim(), added: today(), done: false }); e.target.reset(); });
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-wdone]'); if (d) { const w = S.wish[d.dataset.wdone]; if (w) put('wish', d.dataset.wdone, { ...w, done: true, doneAt: today() }); return; }
+  const x = e.target.closest('[data-wishx]'); if (x) { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Remove?'; return; } del('wish', x.dataset.wishx); }
+});
 
 /* ================= university: timetable, meetings, what to study ================= */
 const UDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
