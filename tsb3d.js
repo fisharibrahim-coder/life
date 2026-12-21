@@ -14,8 +14,8 @@ let horseGltf = null; const horseReady = new GLTFLoader().loadAsync(A + 'horse.g
 
 let R = null, scene, cam, raf = 0, world = '', cur = 0, goal = 100, clock = new THREE.Clock(), landT = 0;
 let fromZ = 0, toZ = 0, fromX = 0, toX = 0, anim = 1, objs = [], upd = [], mix = 0, horse = null, mixer = null, rider = null;
-const STEP = { lake: 3.2, lava: 3.0, night: 3.0 };
-const pathX = k => world === 'lake' ? Math.sin(k * 1.27) * 1.1 + Math.sin(k * .41) * .6 : Math.sin(k * .09) * 2.2;
+const STEP = { lake: 3.2, lava: 3.6, night: 3.0 };
+const pathX = k => world === 'lake' ? Math.sin(k * 1.27) * 1.1 + Math.sin(k * .41) * .6 : world === 'lava' ? Math.sin(k * .35) * 1.2 : Math.sin(k * .09) * 2.2;
 const add = (m, ...u) => { scene.add(m); objs.push(m); u.forEach(f => upd.push(f)); return m; };
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
@@ -84,36 +84,55 @@ function buildLake() {
 }
 
 /* ---------- the fire bridge (video 021657) ---------- */
-function buildLava() {
-  scene.fog = new THREE.FogExp2(0x2a0805, .022);
-  const U = { time: { value: 0 }, green: { value: 0 }, texture1: { value: load('cloud.png') }, texture2: { value: load('lavatile.jpg') }, texture3: { value: load('grass.jpg') }, uvScale: { value: new THREE.Vector2(14, 40) }, fogColor: { value: new THREE.Color(0x2a0805) } };
-  [U.texture1, U.texture2, U.texture3].forEach(u => { u.value.wrapS = u.value.wrapT = THREE.RepeatWrapping; });
+function buildLava() { // the reel: ride a horse that leaps between floating stone platforms over lava
+  scene.fog = new THREE.FogExp2(0x1c0f2a, .028);
+  scene.background = tex(8, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#120a22'); gr.addColorStop(.5, '#2a1230'); gr.addColorStop(1, '#4a1a1a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const U = { time: { value: 0 }, green: { value: 0 }, texture1: { value: load('cloud.png') }, texture2: { value: load('lavatile.jpg') }, uvScale: { value: new THREE.Vector2(10, 30) }, fogColor: { value: new THREE.Color(0x1c0f2a) } };
+  [U.texture1, U.texture2].forEach(u => { u.value.wrapS = u.value.wrapT = THREE.RepeatWrapping; });
   const lm = new THREE.ShaderMaterial({ uniforms: U,
     vertexShader: 'uniform vec2 uvScale; varying vec2 vUv; varying float vD; void main(){ vUv=uvScale*uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p; }',
-    fragmentShader: `uniform float time; uniform float green; uniform sampler2D texture1; uniform sampler2D texture2; uniform sampler2D texture3; uniform vec3 fogColor; varying vec2 vUv; varying float vD;
+    fragmentShader: `uniform float time; uniform float green; uniform sampler2D texture1; uniform sampler2D texture2; uniform vec3 fogColor; varying vec2 vUv; varying float vD;
       void main(){ vec4 noise=texture2D(texture1,vUv); vec2 T1=vUv+vec2(1.5,-1.5)*time*.02; vec2 T2=vUv+vec2(-.5,2.)*time*.01; T1.x+=noise.x*2.; T1.y+=noise.y*2.; T2.x-=noise.y*.2; T2.y+=noise.z*.2;
         float p=texture2D(texture1,T1*2.).a; vec4 color=texture2D(texture2,T2*2.); vec4 temp=color*(vec4(p)*2.)+(color*color-.1);
         if(temp.r>1.){temp.bg+=clamp(temp.r-2.,0.,100.);} if(temp.g>1.){temp.rb+=temp.g-1.;} if(temp.b>1.){temp.rg+=temp.b-1.;}
-        vec3 grass=texture2D(texture3,vUv*.5).rgb*vec3(.8,1.,.8); vec3 c=mix(temp.rgb,grass,green);
-        float f=1.-exp(-pow(vD*.022,2.)); gl_FragColor=vec4(mix(c,fogColor,f),1.); }` });
-  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(120, goal * STEP.lava + 200), lm), dt => { U.time.value += dt * 1.6; U.green.value = mix; U.fogColor.value.copy(scene.fog.color); });
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -1.4, -(goal * STEP.lava) / 2);
-  add(new THREE.HemisphereLight(0xffb27a, 0x3a0800, 1.2));
-  const glow = new THREE.PointLight(0xff5a10, 60, 30, 1.6); add(glow, () => { glow.position.set(cam.position.x, -.6, cam.position.z - 8); glow.color.setHex(0xff5a10).lerp(new THREE.Color(0xfff6e0), mix); glow.intensity = 60 - mix * 30; });
-  const st = new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: .95 }), torchM = new THREE.MeshBasicMaterial({ color: 0xffc061 }), glowTex = load('glow.png');
-  for (let k = -3; k <= goal + 10; k++) {
-    const z = -k * STEP.lava, x = pathX(k), slab = add(new THREE.Mesh(new THREE.BoxGeometry(3.2, .6, STEP.lava * .97), st)); slab.position.set(x, -.3, z); slab.rotation.y = (pathX(k + 1) - x) * -.33;
-    [-1, 1].forEach(sd => { const w = add(new THREE.Mesh(new THREE.BoxGeometry(.3, .45, STEP.lava * .97), st)); w.position.set(x + sd * 1.75, .15, z); w.rotation.y = slab.rotation.y; });
-    if (k % 4 === 0) [-1, 1].forEach(sd => { const p = add(new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.8, 8), st)); p.position.set(x + sd * 1.75, 1, z); const f = add(new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), torchM)); f.position.set(x + sd * 1.75, 2.0, z); const s = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); s.position.copy(f.position); const ph = k * 3 + sd; upd.push(() => { s.scale.setScalar(1.5 + Math.sin(performance.now() / 70 + ph) * .2); s.material.color.setHex(0xff9a3a).lerp(new THREE.Color(0xfff3c0), mix); }); });
+        float w=sin(vUv.x*3.+time*.6)*sin(vUv.y*2.-time*.5); vec3 water=mix(vec3(.03,.10,.22),vec3(.10,.25,.42),.5+.5*w)+vec3(.9,.9,.7)*pow(max(0.,w),18.)*.5;
+        vec3 c=mix(temp.rgb,water,green); float f=1.-exp(-pow(vD*.028,2.)); gl_FragColor=vec4(mix(c,fogColor,f),1.); }` });
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(160, goal * STEP.lava + 260), lm), dt => { U.time.value += dt * 1.4; U.green.value = mix; U.fogColor.value.copy(scene.fog.color); });
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -7, -(goal * STEP.lava) / 2);
+  add(new THREE.HemisphereLight(0x9a7ad0, 0x5a1a08, 1.1)); const moonish = new THREE.DirectionalLight(0xb9a8ff, .9); moonish.position.set(-3, 10, 4); add(moonish);
+  const glow = new THREE.PointLight(0xff5a10, 90, 26, 1.6); add(glow, () => { glow.position.set(cam.position.x, -4, cam.position.z - 6); glow.color.setHex(0xff5a10).lerp(new THREE.Color(0x6fa8ff), mix); glow.intensity = 90 - mix * 60; });
+  // floating stone platforms with glowing edges, one per dhikr
+  const st = new THREE.MeshStandardMaterial({ map: stoneTex(), color: 0x8f93b8, roughness: .95 }), edge = new THREE.MeshBasicMaterial({ color: 0xff7a2a });
+  for (let k = -1; k <= goal + 4; k++) {
+    const z = -k * STEP.lava, x = pathX(k), slab = add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 2.1), st)); slab.position.set(x, -.55, z);
+    const under = add(new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.2, 6), st)); under.rotation.x = Math.PI; under.position.set(x, -2.2, z);
+    [-1, 1].forEach(sd => { const e = add(new THREE.Mesh(new THREE.BoxGeometry(.05, .06, 2.1), edge)); e.position.set(x + sd * 1.21, -.1, z); }); const fe = add(new THREE.Mesh(new THREE.BoxGeometry(2.4, .06, .05), edge)); fe.position.set(x, -.1, z - 1.05);
+    const ph = k * 1.3; upd.push(() => { const yy = Math.sin(performance.now() / 1300 + ph) * .04; slab.position.y = -.55 + yy; under.position.y = -2.2 + yy; });
   }
-  const rock = new THREE.MeshStandardMaterial({ color: 0x24171c, roughness: 1, flatShading: true }), fallM = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .9 });
-  for (let k = -2; k <= goal + 14; k += 2) [-1, 1].forEach(sd => { const h = 10 + ((k * 13 + sd * 5 + 90) % 9), w = add(new THREE.Mesh(new THREE.DodecahedronGeometry(4, 1), rock)); w.scale.set(1.3, h / 4, 1.6); w.position.set(pathX(k) + sd * (13 + ((k + 40) % 4)), h / 2 - 3, -k * STEP.lava); w.rotation.set(k * .3, k, 0);
-    if (k % 8 === 0) { const f = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, h + 2), fallM)); f.position.set(pathX(k) + sd * 9.2, h / 2 - 2, -k * STEP.lava); f.rotation.y = -sd * Math.PI / 2.3; } });
-  upd.push(() => { rock.color.setHex(0x24171c).lerp(new THREE.Color(0x3f7048), mix); fallM.color.setHex(0xff7a1a).lerp(new THREE.Color(0x9fdcff), mix); scene.fog.color.setHex(0x2a0805).lerp(new THREE.Color(0xcfe9d8), mix); R.setClearColor(scene.fog.color); });
-  const n = 500, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 30; pos[i * 3 + 1] = Math.random() * 10; pos[i * 3 + 2] = -Math.random() * 50; }
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const pmat = new THREE.PointsMaterial({ color: 0xffa24a, size: .09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  const pts = add(new THREE.Points(pg, pmat), dt => { const a = pg.attributes.position.array; for (let i = 0; i < n; i++) { a[i * 3 + 1] += dt * (mix > .6 ? .25 : 1.4); if (a[i * 3 + 1] > 10) a[i * 3 + 1] = 0; } pg.attributes.position.needsUpdate = true; pts.position.set(cam.position.x, -1, cam.position.z); pmat.color.setHex(0xffa24a).lerp(new THREE.Color(0xd8ffb0), mix); });
-  const gate = add(new THREE.Mesh(new THREE.TorusGeometry(2.6, .4, 16, 48, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf3ead2, emissive: 0x9fe8b8, emissiveIntensity: .6 }))); gate.position.set(pathX(goal + 3), 0, -(goal + 3) * STEP.lava);
+  upd.push(() => edge.color.setHex(0xff7a2a).lerp(new THREE.Color(0x8fc8ff), mix));
+  // tall fire columns on both sides (animated flame shader)
+  const FU = { t: { value: 0 }, fade: { value: 1 } };
+  const fm = new THREE.ShaderMaterial({ uniforms: FU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform float t; uniform float fade; varying vec2 vUv; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void main(){ vec2 p=vUv; float q=n(vec2(p.x*4.,p.y*3.-t*2.2))*.6+n(vec2(p.x*9.,p.y*7.-t*3.5))*.4; float shape=smoothstep(.5,0.,abs(p.x-.5)+(p.y*.35))*(1.-p.y); float f=clamp(shape*1.8*q*1.6-p.y*.3,0.,1.); vec3 c=mix(vec3(.9,.15,.02),vec3(1.,.85,.35),f); gl_FragColor=vec4(c*f*fade,f*fade); }' });
+  upd.push(dt => { FU.t.value += dt; FU.fade.value = 1 - mix; });
+  for (let k = 0; k <= goal + 4; k += 3) [-1, 1].forEach(sd => { const f = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 9), fm)); f.position.set(pathX(k) + sd * (4.2 + (k % 2)), 1.5, -k * STEP.lava - 1); f.rotation.y = sd * .5; });
+  // dark rock pillars and hanging chains
+  const rock = new THREE.MeshStandardMaterial({ color: 0x2a1c30, roughness: 1, flatShading: true }), chainM = new THREE.MeshStandardMaterial({ color: 0x3a3440, metalness: .6, roughness: .5 });
+  for (let k = 0; k <= goal + 8; k += 4) [-1, 1].forEach(sd => { const p = add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 22, 7), rock)); p.position.set(pathX(k) + sd * (8 + (k % 3)), 2, -k * STEP.lava - 2); });
+  const link = new THREE.TorusGeometry(.16, .045, 6, 12);
+  for (let k = 2; k <= goal + 4; k += 7) { const x0 = pathX(k), z = -k * STEP.lava - 1.5; for (let i = 0; i <= 26; i++) { const u = i / 26, l = add(new THREE.Mesh(link, chainM)); l.position.set(x0 - 7 + 14 * u, 7.5 - Math.sin(u * Math.PI) * 3.2, z); l.rotation.set(0, i % 2 ? Math.PI / 2 : 0, Math.atan2(-Math.cos(u * Math.PI) * 3.2 * Math.PI, 14)); } }
+  upd.push(() => rock.color.setHex(0x2a1c30).lerp(new THREE.Color(0x1a2440), mix));
+  // embers rising
+  const n = 450, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 26; pos[i * 3 + 1] = Math.random() * 12 - 5; pos[i * 3 + 2] = -Math.random() * 40; }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const pmat = new THREE.PointsMaterial({ color: 0xffa24a, size: .08, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pts = add(new THREE.Points(pg, pmat), dt => { const a = pg.attributes.position.array; for (let i = 0; i < n; i++) { a[i * 3 + 1] += dt * 1.6; if (a[i * 3 + 1] > 8) a[i * 3 + 1] = -5; } pg.attributes.position.needsUpdate = true; pts.position.set(cam.position.x, 0, cam.position.z); pmat.opacity = 1 - mix; });
+  // the crescent over the water at the end
+  const glowTex = load('glow.png'), moonG = add(new THREE.Group()); moonG.position.set(pathX(goal + 2), 9, -(goal + 14) * STEP.lava);
+  const mh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe9b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mh.scale.setScalar(40); moonG.add(mh);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshBasicMaterial({ color: 0xfff0c4, fog: false })); moonG.add(disc);
+  const cut = new THREE.Mesh(new THREE.CircleGeometry(3.7, 48), new THREE.MeshBasicMaterial({ color: 0x0f1a33, fog: false })); cut.position.set(1.4, .9, .01); moonG.add(cut);
+  upd.push(() => { moonG.visible = mix > .02; moonG.children.forEach(c => { c.material.opacity = mix; c.material.transparent = true; }); scene.fog.color.setHex(0x1c0f2a).lerp(new THREE.Color(0x0f1a33), mix); });
 }
 
 /* ---------- the moonlit road ---------- */
@@ -142,18 +161,30 @@ function placeHorse() {
   if (!horseGltf || world === 'lake' || horse) return;
   const model = horseGltf.scene.clone(true);
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), s = 2.2 / size.y; model.scale.setScalar(s);
-  model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (world === 'night') { o.material.vertexColors = false; o.material.color = new THREE.Color(0xf4f1ea); } else o.material.color = new THREE.Color(0xc89a78); o.material.roughness = .6; o.material.metalness = 0; o.material.needsUpdate = true; } });
+  model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (world === 'night') { o.material.vertexColors = false; o.material.color = new THREE.Color(0xf4f1ea); } else o.material.color = new THREE.Color(0x7a5a4a); o.material.roughness = .6; o.material.metalness = 0; o.material.needsUpdate = true; } });
   model.rotation.y = HORSE_YAW;
+  const bb = new THREE.Box3().setFromObject(model); horseEye = bb.max.y + .12; model.position.z = -(bb.min.z + bb.max.z) / 2; // eye sits over the withers
   horse = new THREE.Group(); horse.add(model); scene.add(horse);
   mixer = new THREE.AnimationMixer(model); const act = mixer.clipAction(horseGltf.animations[0]); act.play(); mixer.timeScale = 0; mixer.update(.01);
   const key = new THREE.DirectionalLight(world === 'night' ? 0xfff2dc : 0xffd9b0, world === 'night' ? 1.6 : 2.4); key.position.set(2, 6, 7); key.target = horse; horse.add(key);
 }
-let HORSE_YAW = 0; // which way the model faces; set by the test below
+let HORSE_YAW = Math.PI, horseEye = 0; // which way the model faces; set by the test below
 window.__tsbYaw = v => { HORSE_YAW = v; if (horse) horse.children[0].rotation.y = v; };
 
 /* ---------- first-person shoes on the lake ---------- */
+let CUFF = null;
+function buildArms() { // your two arms in white sleeves with an embroidered cuff, holding golden reins
+  CUFF = CUFF || tex(256, 64, (g, w, h) => { g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1f'; g.fillRect(0, 18, w, 28); for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16) % 2 ? '#2bb3b1' : '#f4c14a'; g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 8, 22); g.lineTo(x + 16, 32); g.lineTo(x + 8, 42); g.fill(); } });
+  const g = new THREE.Group(), sleeve = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: .8 }), cuff = new THREE.MeshStandardMaterial({ map: CUFF, roughness: .7 }), glove = new THREE.MeshStandardMaterial({ color: 0x6a4428, roughness: .6 }), rein = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: .4, roughness: .4 });
+  [-1, 1].forEach(sd => { const arm = new THREE.Group(); const s1 = new THREE.Mesh(new THREE.CylinderGeometry(.075, .095, .5, 16), sleeve); s1.rotation.x = Math.PI / 2; s1.position.z = .1; arm.add(s1);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.078, .078, .1, 24, 1, true), cuff); c.rotation.x = Math.PI / 2; c.position.z = -.16; arm.add(c);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), glove); hand.scale.set(1, .9, 1.25); hand.position.z = -.25; arm.add(hand);
+    arm.scale.setScalar(.72); arm.position.set(sd * .33, -.43, -.72); arm.rotation.set(-.3, sd * .28, 0); g.add(arm);
+    const r = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sd * .27, -.47, -.92), new THREE.Vector3(sd * .15, -.5, -1.2), new THREE.Vector3(sd * .06, -.46, -1.55)]), 12, .012, 6), rein); g.add(r); });
+  return g;
+}
 function buildShoes() {
-  if (rider) { cam.remove(rider); rider = null; } if (world !== 'lake') return;
+  if (rider) { cam.remove(rider); rider = null; } if (world !== 'lake') { rider = buildArms(); cam.add(rider); return; }
   rider = new THREE.Group(); const sole = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: .8 }), up = new THREE.MeshStandardMaterial({ color: 0xf7f7f2, roughness: .6 }), lace = new THREE.MeshStandardMaterial({ color: 0xcfd6e0 }), jean = new THREE.MeshStandardMaterial({ color: 0x2b3140 });
   [-.13, .13].forEach(x => { const s = new THREE.Group(); const b = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .17, 6, 12), up); b.rotation.x = Math.PI / 2; s.add(b); const so = new THREE.Mesh(new THREE.BoxGeometry(.12, .025, .29), sole); so.position.y = -.05; s.add(so); const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .01, .1), lace); l.position.set(0, .05, -.02); s.add(l); s.position.set(x, -.5, -1.0); s.rotation.x = .2; rider.add(s); });
   cam.add(rider);
@@ -172,8 +203,10 @@ function frameInner() {
   const p = Math.min(1, cur / goal), want = p <= .6 ? 0 : p >= 1 ? 1 : (p - .6) / .4; mix += (want - mix) * Math.min(1, dt * 2);
   if (world === 'lake') { const y = 1.6 + Math.sin(anim * Math.PI) * .85; cam.position.set(x, y, z + .3); cam.lookAt(x + (pathX(cur + 1) - x) * .4, .2, z - 7); if (rider) rider.position.y = anim < 1 ? Math.sin(anim * Math.PI) * -.08 : 0; }
   else {
-    cam.position.set(x + .6, 2.9, z + 3.7); cam.lookAt(x + .1, 1.3, z - 6);
-    if (horse) { horse.position.set(x, 0, z); horse.rotation.y = Math.atan2(-(pathX(cur + 1) - x), STEP[world]) * .6; }
+    const jump = world === 'lava' && anim < 1 ? Math.sin(anim * Math.PI) * 1.25 : 0, bob = anim < 1 ? Math.sin(anim * Math.PI * 4) * .04 : Math.sin(now / 600) * .015;
+    const yaw = Math.atan2(-(pathX(cur + 1) - x), STEP[world]) * .6;
+    if (horse) { horse.position.set(x, jump, z); horse.rotation.y = yaw; horse.children[0].rotation.x = world === 'lava' && anim < 1 ? -Math.cos(anim * Math.PI) * .18 : 0; }
+    cam.position.set(x - Math.sin(yaw) * -.45, (horseEye || 2.4) + jump + bob, z + Math.cos(yaw) * .45); cam.lookAt(x - Math.sin(yaw) * 9, .55 + jump * .6, z - Math.cos(yaw) * 9);
     if (mixer) { mixer.timeScale += ((anim < 1 ? 1.25 : 0) - mixer.timeScale) * Math.min(1, dt * 6); mixer.update(dt); }
   }
   upd.forEach(f => f(dt));
@@ -186,9 +219,9 @@ function build() {
   if (world !== 'lake') { if (horseGltf) placeHorse(); else horseReady.then(() => { if (world !== 'lake') placeHorse(); }); }
 }
 function mount(parent, w, count, target) {
-  if (!R) { R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, .05, 5000); scene.add(cam); R.domElement.className = 'tsb-3d'; }
+  if (!R) { R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(64, 1, .05, 5000); scene.add(cam); R.domElement.className = 'tsb-3d'; }
   if (R.domElement.parentNode !== parent) parent.appendChild(R.domElement);
-  const wd = Math.min(parent.clientWidth || 360, 460), ht = Math.round(wd * 1.3); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(wd, ht); cam.aspect = wd / ht; cam.updateProjectionMatrix();
+  const full = parent.closest('.th-3d'), wd = full ? full.clientWidth : Math.min(parent.clientWidth || 360, 460), ht = full ? full.clientHeight : Math.round(wd * 1.3); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(wd, ht); cam.aspect = wd / ht; cam.updateProjectionMatrix();
   const g = Math.max(1, Math.min(target || 100, 1000)), c = Math.min(count || 0, g);
   if (w !== world || g !== goal) { world = w; goal = g; cur = c; build(); } else step(c, g, false);
   if (!raf) { clock.getDelta(); raf = requestAnimationFrame(frame); }

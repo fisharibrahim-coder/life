@@ -126,13 +126,14 @@
     $('tsb-ar').textContent = d.ar; $('tsb-tr').textContent = ''; $('tsb-en').textContent = d.custom ? 'من أذكار ' + (d.from || 'اليوم') : '';
     $('tsb-n').textContent = AN(n); $('tsb-of').textContent = 'من ' + AN(t);
     document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
-    root.classList.remove('th-jars', 'th-scale', 'th-moon'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style);
+    root.classList.remove('th-jars', 'th-scale', 'th-moon', 'th-3d'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style); if (W3D[st.style]) root.classList.add('th-3d');
     const MEAN = { subhan: 'تنزيه الله عن كل نقص', hamd: 'كل الثناء والشكر لله', akbar: 'الله أعظم من كل شيء', bihamdih: 'تنزيهٌ لله مع حمده', tahlil: 'لا معبود بحق إلا الله', istighfar: 'أطلب من الله المغفرة', salat: 'الصلاة على النبي ﷺ', hawqala: 'لا قوة إلا بالله', azim: 'خفيفتان على اللسان، ثقيلتان في الميزان' };
-    if (st.style === 'jars') { $('tsb-en').textContent = MEAN[d.id] || ''; $('tsb-en').style.color = d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
+    if (st.style === 'jars' || W3D[st.style]) { $('tsb-en').textContent = MEAN[d.id] || ''; $('tsb-en').style.color = W3D[st.style] ? '#f6eedb' : d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
     const pill = $('tsb-pill');
     if (pill) { if (st.style === 'jars') { const sal = st.mode === 'salah', k = sal ? SALAH.indexOf(d.id) + 1 : 1, tot = sal ? SALAH.reduce((a, id) => a + Math.min(st.counts[id] || 0, DHIKR.find(q => q.id === id).n), 0) : n, all = sal ? 100 : t; pill.innerHTML = sal ? `الذكر ${AN(k)} من ٣ <i></i> ${AN(tot)} / ${AN(all)}` : `${AN(n)} / ${AN(t)}`; }
       else if (st.style === 'scale') pill.textContent = `قُلها معي · ${AN(t)} مرة`;
       else if (st.style === 'moon') pill.textContent = t === 1 ? 'تُقال مرة واحدة' : `تُقال ${AN(t)} ${t <= 10 ? 'مرات' : 'مرة'}`;
+      else if (W3D[st.style]) { const cap = { lava: 'مع كل قفزة قُلها مرة', night: 'مع كل خطوة قُلها مرة', lake: 'مع كل قفزة قُلها مرة' }[st.style]; pill.innerHTML = `<small>${cap}</small><b>${AN(n)}</b><span class="tsb-pb"><i style="width:${Math.min(100, n / t * 100)}%"></i></span>`; }
       else pill.textContent = ''; }
     ring.style.strokeDasharray = RC; ring.style.strokeDashoffset = RC * (1 - Math.min(1, n / t));
     $('tsb-ringw').classList.toggle('full', n >= t);
@@ -199,10 +200,10 @@
   let sx = null, sy = 0, st0 = 0; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = performance.now(); }, { passive: true });
   root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 110 && Math.abs(dy) < Math.abs(dx) * .35 && performance.now() - st0 < 600 && st.mode === 'one' && root.classList.contains('ctl') === false) pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
   addEventListener('keydown', e => { if (!$('v-tasbeeh') || $('v-tasbeeh').classList.contains('hide')) return; if (e.code === 'Space' || e.code === 'Enter') { if (e.target.closest && e.target.closest('input,textarea,button')) return; e.preventDefault(); tap(); } if (e.key === 'ArrowRight') pick(st.i + 1); if (e.key === 'ArrowLeft') pick(st.i - 1); if (e.key === 'Backspace') undo(); });
-  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); tink(); });
+  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; if (st.style === 'lava') { const ix = DHIKR.findIndex(q => q.id === 'istighfar'); if (ix >= 0 && st.i !== ix) { st.mode = 'one'; st.i = ix; } } saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); tink(); });
   $('tsb-ctl').onclick = () => { root.classList.toggle('ctl'); };
   $('tsb-x').onclick = () => { root.classList.remove('ctl'); st.style = 'flask'; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); };
-  addEventListener('resize', () => { if (THEMED[st.style]) fit(); });
+  addEventListener('resize', () => { if (THEMED[st.style]) fit(); if (W3D[st.style]) world3d(); });
   $('tsb-prev').onclick = () => pick(st.i - 1);
   $('tsb-next').onclick = () => pick(st.i + 1);
   $('tsb-undo').onclick = undo;
@@ -242,7 +243,7 @@
     cv.style.display = W3D[st.style] ? 'none' : '';
     if (!on) { window.TSB3D && window.TSB3D.unmount(); return; }
     const go = () => { try { const bx = $('tsb-3derr'); bx && bx.remove(); window.TSB3D.mount(cv.parentElement, st.style, count(), target()); } catch (e) { world3dFail(e); } };
-    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=5').catch(e => { w3dLoading = null; world3dFail(e); return null; }); w3dLoading.then(m => m !== null && window.TSB3D && W3D[st.style] && go()); }
+    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=7').catch(e => { w3dLoading = null; world3dFail(e); return null; }); w3dLoading.then(m => m !== null && window.TSB3D && W3D[st.style] && go()); }
   }
 
   /* ---------- the three styles from the recording, drawn to match it ---------- */
@@ -410,7 +411,7 @@
   function sync() { try { world3d(); } catch (e) { } if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
-  rebuild(); ui(); sync(); requestAnimationFrame(() => { if (THEMED[st.style]) fit(); });
+  rebuild(); ui(); sync(); requestAnimationFrame(() => { if (THEMED[st.style]) fit(); if (W3D[st.style]) world3d(); });
   window.TASBEEH = { refresh: stats, tap, go: (id, n) => {
     if (id && typeof id === 'object') { // a dhikr sent from the adhkar page
       flushLog(); custom = { id: 'custom', custom: true, ar: id.ar, n: Math.max(1, id.n || 100), back: id.back, onDone: id.onDone, from: /adhkar-?m/.test(id.back || '') ? 'المساء' : 'الصباح' };
