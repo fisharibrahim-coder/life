@@ -803,14 +803,15 @@ body.mp-on .view{padding-bottom:84px}
 .tsb.ctl:is(.th-jars,.th-scale,.th-moon) :is(.tsb-sty,.tsb-bar) button.on{background:#d9b260!important;color:#1a1408!important}
 :is(.th-jars,.th-scale,.th-moon) .tsb-head{grid-template-columns:1fr;padding:0 44px}
 .tsb.th-moon .tsb-pill{display:none!important}
-.tsb.th-jars .tsb-en{display:block;font-family:Amiri,serif;font-style:normal}.tsb.th-jars .tsb-en::before{content:"◆";display:block;font-size:7px;color:#b89a60;margin:2px 0 4px}
+.tsb.th-jars .tsb-en{display:block;font-family:Amiri,serif;font-style:normal;font-weight:700;font-size:15px}.tsb.th-jars .tsb-en::before{content:"◆";display:block;width:120px;margin:4px auto 8px;font-size:7px;line-height:7px;color:#b8705a;background:linear-gradient(#cdb79a,#cdb79a) left center/44% 1px no-repeat,linear-gradient(#cdb79a,#cdb79a) right center/44% 1px no-repeat}
+.tsb.th-jars .tsb-cv{margin-top:5vh}
 /* jars: warm parchment like the recording */
 .tsb.th-jars{background:linear-gradient(to bottom,transparent calc(var(--floor,80%) - 1px),rgba(150,120,80,.45) calc(var(--floor,80%) - 1px),rgba(150,120,80,.45) var(--floor,80%),rgba(214,192,150,.55) var(--floor,80%),rgba(205,180,135,.6) 100%),radial-gradient(140% 60% at 50% calc(var(--dune,70%) + 220px),rgba(220,198,160,.55) 0 50%,transparent 50.5%),radial-gradient(120% 70% at 50% 10%,#fbf6ea 0%,#f1e6cf 55%,#e8d9ba 100%)!important;color:#2a2016}
 .tsb.th-jars::before{background-image:none}
 .tsb.th-jars::after{content:"";position:absolute;top:22px;right:20px;width:46px;height:46px;border-radius:50%;box-shadow:-9px 6px 0 0 rgba(214,190,140,.55);pointer-events:none}
-.tsb.th-jars .tsb-ar{background:none;-webkit-background-clip:initial;background-clip:initial;color:#1d160f;text-shadow:none;font-size:clamp(38px,10vw,54px)}
+.tsb.th-jars .tsb-ar{background:none;-webkit-background-clip:initial;background-clip:initial;color:#1d160f;text-shadow:none;font-size:clamp(44px,12vw,62px);line-height:1.25}
 .tsb.th-jars .tsb-en,.tsb.th-jars .tsb-nav,.tsb.th-jars .tsb-hint{color:rgba(60,45,25,.55)}
-.tsb.th-jars .tsb-pill{display:block;background:rgba(255,255,255,.7);border:1px solid rgba(160,130,80,.35);color:#5a4426;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:600}
+.tsb.th-jars .tsb-pill{order:-1;margin:2px auto 8px!important;display:block;background:rgba(255,255,255,.7);border:1px solid rgba(160,130,80,.35);color:#5a4426;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:600}
 .tsb.th-jars .tsb-ringw,.tsb.th-scale .tsb-ringw,.tsb.th-moon .tsb-ringw,.tsb.th-jars .tsb-steps{display:none}
 .tsb.th-jars .tsb-sty button,.tsb.th-jars .tsb-bar button,.tsb.th-jars .tsb-stats button{background:rgba(255,255,255,.65);border-color:rgba(160,130,80,.4);color:#4a3a22}
 .tsb.th-jars .tsb-sty button.on,.tsb.th-jars .tsb-bar button.on{background:#7a5a2a;color:#fff;border-color:#7a5a2a}
@@ -1125,6 +1126,6 @@ body.mp-on .view{padding-bottom:84px}
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
 <script src="app.js?v=31"></script>
-<script src="tasbeeh.js?v=12"></script>
+<script src="tasbeeh.js?v=14"></script>
 </body>
 </html>

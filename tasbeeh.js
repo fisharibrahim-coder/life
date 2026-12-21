@@ -33,14 +33,14 @@
   const joinY = cy - Math.sqrt(R * R - NW * NW);
   let scale = 1;
   function fit() {
-    H = THEMED[st.style] ? 600 : 420;
+    H = st.style === 'jars' ? 450 : THEMED[st.style] ? 600 : 420;
     let w = Math.min(cv.parentElement.clientWidth, 460); const dpr = Math.min(3, devicePixelRatio || 1);
     if (THEMED[st.style]) { // full screen: fit the drawing into the space left under the title, no scrolling
       const top = cv.parentElement.getBoundingClientRect().top - root.getBoundingClientRect().top, avail = root.clientHeight - top - 8;
       w = Math.min(root.clientWidth, Math.max(240, avail * W / H)); }
     scale = w / W; cv.style.width = w + 'px'; cv.style.height = (H * scale) + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(H * scale * dpr);
-    if (THEMED[st.style]) { const ct = cv.getBoundingClientRect().top - root.getBoundingClientRect().top; root.style.setProperty('--floor', Math.round(ct + 452 * scale) + 'px'); root.style.setProperty('--dune', Math.round(ct + 372 * scale) + 'px'); }
+    if (THEMED[st.style]) { const ct = cv.getBoundingClientRect().top - root.getBoundingClientRect().top; root.style.setProperty('--floor', Math.round(ct + (st.style === 'jars' ? 258 : 452) * scale) + 'px'); root.style.setProperty('--dune', Math.round(ct + (st.style === 'jars' ? 205 : 372) * scale) + 'px'); }
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0); drawStatic();
   }
   // static layer (arch, glass, cap, stand) drawn once per resize
@@ -128,7 +128,7 @@
     document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
     root.classList.remove('th-jars', 'th-scale', 'th-moon'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style);
     const MEAN = { subhan: 'تنزيه الله عن كل نقص', hamd: 'كل الثناء والشكر لله', akbar: 'الله أعظم من كل شيء', bihamdih: 'تنزيهٌ لله مع حمده', tahlil: 'لا معبود بحق إلا الله', istighfar: 'أطلب من الله المغفرة', salat: 'الصلاة على النبي ﷺ', hawqala: 'لا قوة إلا بالله', azim: 'خفيفتان على اللسان، ثقيلتان في الميزان' };
-    if (st.style === 'jars') $('tsb-en').textContent = MEAN[d.id] || '';
+    if (st.style === 'jars') { $('tsb-en').textContent = MEAN[d.id] || ''; $('tsb-en').style.color = d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
     const pill = $('tsb-pill');
     if (pill) { if (st.style === 'jars') { const sal = st.mode === 'salah', k = sal ? SALAH.indexOf(d.id) + 1 : 1, tot = sal ? SALAH.reduce((a, id) => a + Math.min(st.counts[id] || 0, DHIKR.find(q => q.id === id).n), 0) : n, all = sal ? 100 : t; pill.innerHTML = sal ? `الذكر ${AN(k)} من ٣ <i></i> ${AN(tot)} / ${AN(all)}` : `${AN(n)} / ${AN(t)}`; }
       else if (st.style === 'scale') pill.textContent = `قُلها معي · ${AN(t)} مرة`;
@@ -261,45 +261,49 @@
     p.lineTo(x - w / 2, top + h - r); p.quadraticCurveTo(x - w / 2, top + h, x - w / 2 + r, top + h); p.lineTo(x + w / 2 - r, top + h); p.quadraticCurveTo(x + w / 2, top + h, x + w / 2, top + h - r);
     p.lineTo(x + w / 2, top + 34); p.quadraticCurveTo(x + w / 2, top + 16, x + nw / 2, top + 12); p.lineTo(x + nw / 2, top); p.closePath(); return p;
   }
-  STY.jars = now => { // the recording, full screen: big mason jars, a bead string, a wooden rod
-    const sal = st.mode === 'salah', n = count(), t = target(), age = Math.min(1, (now - fx.t) / 560);
+  STY.jars = now => { // measured from the reel: string, fixed rod over the middle jar, three jars on a floor line
+    const sal = st.mode === 'salah', n = count(), t = target(), age = Math.min(1, (now - fx.t) / 650);
     const segs = sal ? SAL().map(d => ({ id: d.id, c: Math.min(st.counts[d.id] || 0, d.n), cap: d.n, name: NM[d.id] }))
       : [0, 1, 2].map(k => { const seg = Math.ceil(t / 3), cap = Math.max(0, Math.min(seg, t - k * seg)); return { id: ['subhan', 'hamd', 'akbar'][k], c: Math.min(Math.max(n - k * seg, 0), cap), cap, name: `${AN(k * seg + 1)}–${AN(k * seg + cap)}` }; });
-    const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id];
-    // soft dunes behind the jars and the floor line
-    
-    // the bead string, sagging in from the left edge with a little tassel at the end
-    const left = Math.max(0, Math.min(17, A.cap - A.c)), sx0 = -12, sy0 = 26, ex = 225, ey = 66, crv = u => [sx0 + (ex - sx0) * u, sy0 + (ey - sy0) * Math.pow(u, 1.25) + Math.sin(u * Math.PI) * 10];
-    ctx.strokeStyle = 'rgba(150,120,70,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    for (let k = 16; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 16.6); pearl(x, y, 8.6, col, 0); }
-    ctx.fillStyle = '#c9a24a'; ctx.beginPath(); ctx.arc(ex + 9, ey + 2, 3.4, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex + 9, ey + 4); ctx.lineTo(ex + 9, ey + 12); ctx.stroke();
-    // the wooden rod over the active jar
-    const jx = 62 + act * 118, r1 = [jx - 30, 182], r2 = [jx + 44, 150];
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#6e4120'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(...r1); ctx.lineTo(...r2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,215,160,.45)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(r1[0] + 2, r1[1] - 2.5); ctx.lineTo(r2[0] - 2, r2[1] - 2.5); ctx.stroke();
-    const kx = jx + 7, ky = 167, kn = ctx.createRadialGradient(kx - 2, ky - 2, 1, kx, ky, 8.5); kn.addColorStop(0, '#e0a868'); kn.addColorStop(1, '#4e2c14'); ctx.fillStyle = kn; ctx.beginPath(); ctx.arc(kx, ky, 8, 0, 7); ctx.fill();
-    // the jars
+    const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id], JX = [77, 179, 282];
+    // minarets and dunes far behind the jars
+    ctx.fillStyle = 'rgba(205,180,135,.28)'; ctx.beginPath(); ctx.moveTo(0, 230); ctx.quadraticCurveTo(90, 196, 190, 222); ctx.quadraticCurveTo(280, 244, 360, 214); ctx.lineTo(360, 258); ctx.lineTo(0, 258); ctx.fill();
+    [129, 232].forEach(mx => { ctx.fillStyle = 'rgba(190,160,115,.35)'; ctx.fillRect(mx - 2.5, 150, 5, 108); ctx.beginPath(); ctx.moveTo(mx - 4, 152); ctx.lineTo(mx, 136); ctx.lineTo(mx + 4, 152); ctx.fill(); ctx.fillRect(mx - 4.5, 175, 9, 2); });
+    // the string of beads from the left edge, ending in a small gold bead
+    const left = Math.max(0, Math.min(14, A.cap - A.c)), crv = u => [-8 + 198 * u, 6 + 33 * u + Math.sin(u * Math.PI) * 5];
+    ctx.strokeStyle = 'rgba(150,120,70,.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    for (let k = 13; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 14.2); pearl(x, y, 7.4, col, 0); }
+    ctx.fillStyle = '#d0a84c'; ctx.beginPath(); ctx.arc(194, 42, 2.8, 0, 7); ctx.fill();
+    // the wooden rod, fixed above the middle jar
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#7a4a26'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(164, 101); ctx.lineTo(234, 72); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,160,.45)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(166, 98.5); ctx.lineTo(232, 70); ctx.stroke();
+    const kn = ctx.createRadialGradient(197, 85, 1, 199, 87, 7); kn.addColorStop(0, '#d89a5c'); kn.addColorStop(1, '#5a3418'); ctx.fillStyle = kn; ctx.beginPath(); ctx.arc(199, 87, 6.2, 0, 7); ctx.fill();
+    // jars
     segs.forEach((sg, k) => {
-      const x = 62 + k * 118, top = 262, w = 108, h = 182, c = JC[sg.id], on = k === act, path = jarShape(x, top, w, h);
-      ctx.save(); ctx.fillStyle = 'rgba(120,90,50,.10)'; ctx.beginPath(); ctx.ellipse(x, top + h + 2, w * .52, 6, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = on ? c.tint : 'rgba(255,255,255,.22)'; ctx.fill(path);
-      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(.16, 'rgba(255,255,255,.10)'); shine.addColorStop(.82, 'rgba(255,255,255,.04)'); shine.addColorStop(1, 'rgba(255,255,255,.32)'); ctx.fillStyle = shine; ctx.fill(path);
+      const x = JX[k], top = 116, w = 90, h = 140, c = JC[sg.id], on = k === act, path = jarShape(x, top, w, h);
+      ctx.save(); ctx.fillStyle = 'rgba(120,90,50,.10)'; ctx.beginPath(); ctx.ellipse(x, top + h + 1, w * .5, 4, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = on && sg.id !== 'subhan' ? c.tint : 'rgba(255,255,255,.25)'; ctx.fill(path);
+      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.5)'); shine.addColorStop(.14, 'rgba(255,255,255,.12)'); shine.addColorStop(.85, 'rgba(255,255,255,.05)'); shine.addColorStop(1, 'rgba(255,255,255,.35)'); ctx.fillStyle = shine; ctx.fill(path);
       ctx.clip(path);
-      const per = 5, rr = 9, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
-      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 37 + cl * 18.5 + (row % 2 ? 2 : -2), by = top + h - 12 - row * 17.4; const fall = b === show - 1 && on && age < 1 && fx.from + 1 === n;
-        pearl(fall ? lerp(r2[0] - 8, bx, ease(age)) : bx, fall ? lerp(top - 90, by, ease(age) * ease(age)) : by, rr, c, fall ? 1 - age : 0); }
+      const per = 5, rr = 7.3, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
+      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), by = top + h - 10 - row * 13.4; pearl(bx, by, rr, c, 0); }
       ctx.restore();
-      ctx.strokeStyle = on ? 'rgba(130,100,60,.6)' : 'rgba(150,135,110,.5)'; ctx.lineWidth = 1.5; ctx.stroke(path);
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - w / 2 + 10, top + 44); ctx.lineTo(x - w / 2 + 10, top + h - 24); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w / 2 - 9, top + 50); ctx.lineTo(x + w / 2 - 9, top + h - 40); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.strokeStyle = 'rgba(140,125,100,.65)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 4, 5, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.8; [10, 15].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, top + dy); ctx.quadraticCurveTo(x, top + dy + 4, x + w * .37 + 1, top + dy); ctx.stroke(); });
-      ctx.beginPath(); ctx.moveTo(x - 3, top + 15); ctx.lineTo(x - 7, top + 24); ctx.moveTo(x + 3, top + 15); ctx.lineTo(x + 6, top + 23); ctx.stroke();
+      ctx.strokeStyle = 'rgba(150,130,100,.55)'; ctx.lineWidth = 1.3; ctx.stroke(path);
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 8, top + 38); ctx.lineTo(x - w / 2 + 8, top + h - 18); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.strokeStyle = 'rgba(150,130,100,.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 3, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.5; [8, 12].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, top + dy); ctx.quadraticCurveTo(x, top + dy + 3, x + w * .37 + 1, top + dy); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x - 2, top + 12); ctx.lineTo(x - 5, top + 20); ctx.moveTo(x + 2, top + 12); ctx.lineTo(x + 5, top + 19); ctx.stroke();
       const done = sg.c >= sg.cap; ctx.textAlign = 'center'; ctx.direction = 'rtl';
-      ctx.font = `${on ? 700 : 600} 18px Amiri, serif`; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.45)'; ctx.fillText(sg.name, x, 486);
-      ctx.font = '600 14px system-ui, sans-serif'; ctx.direction = 'ltr'; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.4)'; ctx.fillText(`${AN(sg.c)} / ${AN(sg.cap)}${done ? ' ✓' : ''}`, x, 508);
-      if (on) { ctx.fillStyle = c.b; ctx.beginPath(); ctx.arc(x, 520, 2.6, 0, 7); ctx.fill(); }
+      ctx.font = `700 15px Amiri, serif`; ctx.fillStyle = on ? c.lab : done ? '#6b5a44' : 'rgba(120,105,85,.4)'; ctx.fillText(sg.name, x, 279);
+      ctx.font = '600 11.5px system-ui, sans-serif'; ctx.direction = 'ltr'; ctx.fillStyle = on ? c.lab : done ? '#6b5a44' : 'rgba(120,105,85,.4)'; ctx.fillText(`${AN(sg.c)} / ${AN(sg.cap)}${done ? ' ✓' : ''}`, x, 296);
+      if (on) { ctx.fillStyle = 'rgba(190,170,140,.8)'; ctx.beginPath(); ctx.arc(x, 309, 2.2, 0, 7); ctx.fill(); }
     });
+    // the falling bead: off the end of the string, a bounce on the rod, then down into the active jar
+    if (age < 1 && fx.from + 1 === n) {
+      const x = JX[act], seg = A, row = Math.floor(Math.max(0, seg.c - 1) / 5), cl = Math.max(0, seg.c - 1) % 5, ex = x - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), ey = 116 + 140 - 10 - row * 13.4;
+      let px, py; if (age < .35) { const u = age / .35; px = lerp(190, 205, u); py = lerp(40, 80, u * u); } else { const u = (age - .35) / .65; px = lerp(205, ex, u); py = lerp(80, ey, u * u) - Math.sin(u * Math.PI) * 18; }
+      pearl(px, py, 7.3, col, .6);
+    }
   };
 
   // the scale, full screen: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
