@@ -263,50 +263,78 @@
     p.lineTo(x - w / 2, top + h - r); p.quadraticCurveTo(x - w / 2, top + h, x - w / 2 + r, top + h); p.lineTo(x + w / 2 - r, top + h); p.quadraticCurveTo(x + w / 2, top + h, x + w / 2, top + h - r);
     p.lineTo(x + w / 2, top + 34); p.quadraticCurveTo(x + w / 2, top + 16, x + nw / 2, top + 12); p.lineTo(x + nw / 2, top); p.closePath(); return p;
   }
-  STY.jars = now => { // measured from the reel: string, fixed rod over the middle jar, three jars on a floor line
-    const sal = st.mode === 'salah', n = count(), t = target(), age = Math.min(1, (now - fx.t) / 650);
+  /* jars, from the reel: each bead slides off the string, falls onto the rod, bounces in an arc into the jar and settles on the pile */
+  const JX = [77, 179, 282], JT = 116, JH = 140, G = 1500;
+  const slotXY = (k, i) => { const row = Math.floor(i / 5), cl = i % 5; return [JX[k] - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), JT + JH - 10 - row * 13.4]; };
+  const ROD = [-.42, -.2, .3]; // rod tilt towards the jar that is filling
+  let jarDrops = [], jarLastN = -1, jarLastKey = '', rodHit = -1e9;
+  function dropAt(d, now) { // where a falling bead is, from physics
+    const P = [199 + Math.sin(ROD[d.jar]) * 4, 80], s = (now - d.t0) / 1000;
+    const tA = Math.sqrt(2 * (P[1] - 44) / G); // falling off the string onto the rod
+    if (s < tA) return { x: lerp(192, P[0], s / tA), y: 44 + .5 * G * s * s, ph: 0 };
+    const [sx, sy] = slotXY(d.jar, d.slot), T = .42 + Math.abs(sx - P[0]) / 900, u = s - tA; // bounce in an arc into the jar
+    if (u < T) { const vx = (sx - P[0]) / T, vy = (sy - P[1] - .5 * G * T * T) / T; return { x: P[0] + vx * u, y: P[1] + vy * u + .5 * G * u * u, ph: 1, hit: true }; }
+    const w = u - T, bounce = Math.abs(Math.sin(w * 22)) * 7 * Math.exp(-w * 9); // small bounces on the pile
+    return w < .45 ? { x: sx, y: sy - bounce, ph: 2 } : null;
+  }
+  STY.jars = now => {
+    const sal = st.mode === 'salah', n = count(), t = target();
     const segs = sal ? SAL().map(d => ({ id: d.id, c: Math.min(st.counts[d.id] || 0, d.n), cap: d.n, name: NM[d.id] }))
       : [0, 1, 2].map(k => { const seg = Math.ceil(t / 3), cap = Math.max(0, Math.min(seg, t - k * seg)); return { id: ['subhan', 'hamd', 'akbar'][k], c: Math.min(Math.max(n - k * seg, 0), cap), cap, name: `${AN(k * seg + 1)}–${AN(k * seg + cap)}` }; });
-    const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id], JX = [77, 179, 282];
-    // minarets and dunes far behind the jars
+    const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id];
+    // start a physics drop for every new bead (and clear them on undo, reset or a new dhikr)
+    const key = sal ? 'salah' : 'one|' + cur().id;
+    const nT = sal ? segs.reduce((a, s) => a + s.c, 0) : n; // beads dropped so far across the three jars
+    if (key !== jarLastKey || nT < jarLastN) { jarDrops = []; jarLastN = nT; jarLastKey = key; }
+    if (nT > jarLastN) { for (let q = jarLastN + 1; q <= nT; q++) { let jar, slot;
+        if (sal) { jar = q <= segs[0].cap ? 0 : q <= segs[0].cap + segs[1].cap ? 1 : 2; slot = q - 1 - (jar > 0 ? segs[0].cap : 0) - (jar > 1 ? segs[1].cap : 0); }
+        else { const seg = Math.ceil(t / 3); jar = Math.min(2, Math.floor((q - 1) / seg)); slot = (q - 1) - jar * seg; }
+        if (slot >= 0) jarDrops.push({ t0: now + (q - jarLastN - 1) * 90, jar, slot: Math.min(slot, 39), col: JC[segs[jar].id] }); } jarLastN = nT; }
+    jarDrops = jarDrops.filter(d => now - d.t0 < 1600);
+    const inflight = [0, 0, 0]; jarDrops.forEach(d => { if (dropAt(d, now)) inflight[d.jar]++; });
+    // dunes and minarets far behind
     ctx.fillStyle = 'rgba(205,180,135,.28)'; ctx.beginPath(); ctx.moveTo(0, 230); ctx.quadraticCurveTo(90, 196, 190, 222); ctx.quadraticCurveTo(280, 244, 360, 214); ctx.lineTo(360, 258); ctx.lineTo(0, 258); ctx.fill();
     [129, 232].forEach(mx => { ctx.fillStyle = 'rgba(190,160,115,.35)'; ctx.fillRect(mx - 2.5, 150, 5, 108); ctx.beginPath(); ctx.moveTo(mx - 4, 152); ctx.lineTo(mx, 136); ctx.lineTo(mx + 4, 152); ctx.fill(); ctx.fillRect(mx - 4.5, 175, 9, 2); });
-    // the string of beads from the left edge, ending in a small gold bead
-    const left = Math.max(0, Math.min(14, A.cap - A.c)), crv = u => [-8 + 198 * u, 6 + 33 * u + Math.sin(u * Math.PI) * 5];
+    // the string: the remaining beads slide forward after one falls
+    const left = Math.max(0, Math.min(14, A.cap - A.c)), slide = jarDrops.length ? Math.max(0, 1 - (now - jarDrops[jarDrops.length - 1].t0) / 260) : 0, crv = u => [-8 + 198 * u, 6 + 33 * u + Math.sin(u * Math.PI) * 5];
     ctx.strokeStyle = 'rgba(150,120,70,.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    for (let k = 13; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 13.4); pearl(x, y, 8.1, col, 0); }
+    for (let k = 13; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - (k + ease(slide)) / 13.4); pearl(x, y, 8.1, col, 0); }
     ctx.fillStyle = '#d0a84c'; ctx.beginPath(); ctx.arc(194, 42, 2.8, 0, 7); ctx.fill();
-    // the wooden rod, fixed above the middle jar
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#7a4a26'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(164, 101); ctx.lineTo(234, 72); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,215,160,.45)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(166, 98.5); ctx.lineTo(232, 70); ctx.stroke();
+    // the rod pivots on its knob towards the jar that is filling, and shakes a little when a bead hits it
+    if (jarDrops.some(d => { const p = dropAt(d, now); return p && p.ph === 1 && now - d.t0 < 420; })) rodHit = now;
+    const shake = Math.sin((now - rodHit) / 28) * Math.exp(-(now - rodHit) / 160) * .06, ra = ROD[act] + shake, L = 38;
+    const r1 = [199 - Math.cos(ra) * L, 87 - Math.sin(ra) * L], r2 = [199 + Math.cos(ra) * L, 87 + Math.sin(ra) * L];
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#7a4a26'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(...r1); ctx.lineTo(...r2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,160,.45)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(r1[0], r1[1] - 2.2); ctx.lineTo(r2[0], r2[1] - 2.2); ctx.stroke();
     const kn = ctx.createRadialGradient(197, 85, 1, 199, 87, 7); kn.addColorStop(0, '#d89a5c'); kn.addColorStop(1, '#5a3418'); ctx.fillStyle = kn; ctx.beginPath(); ctx.arc(199, 87, 6.2, 0, 7); ctx.fill();
-    // jars
+    // jars with the beads that have landed
+    const paths = [];
     segs.forEach((sg, k) => {
-      const x = JX[k], top = 116, w = 90, h = 140, c = JC[sg.id], on = k === act, path = jarShape(x, top, w, h);
-      ctx.save(); ctx.fillStyle = 'rgba(120,90,50,.10)'; ctx.beginPath(); ctx.ellipse(x, top + h + 1, w * .5, 4, 0, 0, 7); ctx.fill();
+      const x = JX[k], w = 90, c = JC[sg.id], on = k === act, path = jarShape(x, JT, w, JH); paths[k] = path;
+      ctx.save(); ctx.fillStyle = 'rgba(120,90,50,.10)'; ctx.beginPath(); ctx.ellipse(x, JT + JH + 1, w * .5, 4, 0, 0, 7); ctx.fill();
       ctx.fillStyle = on && sg.id !== 'subhan' ? c.tint : 'rgba(255,255,255,.25)'; ctx.fill(path);
-      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.5)'); shine.addColorStop(.14, 'rgba(255,255,255,.12)'); shine.addColorStop(.85, 'rgba(255,255,255,.05)'); shine.addColorStop(1, 'rgba(255,255,255,.35)'); ctx.fillStyle = shine; ctx.fill(path);
       ctx.clip(path);
-      const per = 5, rr = 7.3, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
-      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), by = top + h - 10 - row * 13.4; pearl(bx, by, rr, c, 0); }
+      const landed = Math.min(40, Math.max(0, sg.c - inflight[k])), jig = jarDrops.some(d => d.jar === k && dropAt(d, now) && dropAt(d, now).ph === 2) ? 1 : 0;
+      for (let b = 0; b < landed; b++) { const [bx, by] = slotXY(k, b); pearl(bx + (jig ? Math.sin(now / 30 + b) * .4 : 0), by, 7.3, c, 0); }
       ctx.restore();
+    });
+    // beads in flight: above the jars, and behind the glass once they are inside
+    jarDrops.forEach(d => { const p = dropAt(d, now); if (!p || p.ph === 2 && false) return; const inside = p.y > JT + 6; if (inside) { ctx.save(); ctx.clip(paths[d.jar]); } pearl(p.x, p.y, 7.3, d.col, p.ph === 0 ? .35 : 0); if (inside) ctx.restore(); });
+    // glass, rim and twine on top
+    segs.forEach((sg, k) => {
+      const x = JX[k], w = 90, c = JC[sg.id], on = k === act, path = paths[k];
+      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(.14, 'rgba(255,255,255,.10)'); shine.addColorStop(.85, 'rgba(255,255,255,.04)'); shine.addColorStop(1, 'rgba(255,255,255,.30)'); ctx.fillStyle = shine; ctx.fill(path);
       ctx.strokeStyle = 'rgba(150,130,100,.55)'; ctx.lineWidth = 1.3; ctx.stroke(path);
-      ctx.strokeStyle = 'rgba(120,95,65,.45)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - w / 2 + 12, top + h - .5); ctx.lineTo(x + w / 2 - 12, top + h - .5); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 8, top + 38); ctx.lineTo(x - w / 2 + 8, top + h - 18); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.strokeStyle = 'rgba(150,130,100,.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 3, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.5; [8, 12].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, top + dy); ctx.quadraticCurveTo(x, top + dy + 3, x + w * .37 + 1, top + dy); ctx.stroke(); });
-      ctx.beginPath(); ctx.moveTo(x - 2, top + 12); ctx.lineTo(x - 5, top + 20); ctx.moveTo(x + 2, top + 12); ctx.lineTo(x + 5, top + 19); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,95,65,.45)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - w / 2 + 12, JT + JH - .5); ctx.lineTo(x + w / 2 - 12, JT + JH - .5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 8, JT + 38); ctx.lineTo(x - w / 2 + 8, JT + JH - 18); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.strokeStyle = 'rgba(150,130,100,.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(x, JT, w * .37 + 3, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.5; [8, 12].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, JT + dy); ctx.quadraticCurveTo(x, JT + dy + 3, x + w * .37 + 1, JT + dy); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x - 2, JT + 12); ctx.lineTo(x - 5, JT + 20); ctx.moveTo(x + 2, JT + 12); ctx.lineTo(x + 5, JT + 19); ctx.stroke();
       const done = sg.c >= sg.cap; ctx.textAlign = 'center'; ctx.direction = 'rtl';
       ctx.font = `700 15px Amiri, serif`; ctx.fillStyle = on ? c.lab : done ? '#6b5a44' : 'rgba(120,105,85,.4)'; ctx.fillText(sg.name, x, 279);
       ctx.font = '600 11.5px system-ui, sans-serif'; ctx.direction = 'ltr'; ctx.fillStyle = on ? c.lab : done ? '#6b5a44' : 'rgba(120,105,85,.4)'; ctx.fillText(`${AN(sg.c)} / ${AN(sg.cap)}${done ? ' ✓' : ''}`, x, 296);
       if (on) { ctx.fillStyle = 'rgba(190,170,140,.8)'; ctx.beginPath(); ctx.arc(x, 309, 2.2, 0, 7); ctx.fill(); }
     });
-    // the falling bead: off the end of the string, a bounce on the rod, then down into the active jar
-    if (age < 1 && fx.from + 1 === n) {
-      const x = JX[act], seg = A, row = Math.floor(Math.max(0, seg.c - 1) / 5), cl = Math.max(0, seg.c - 1) % 5, ex = x - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), ey = 116 + 140 - 10 - row * 13.4;
-      let px, py; if (age < .35) { const u = age / .35; px = lerp(190, 205, u); py = lerp(40, 80, u * u); } else { const u = (age - .35) / .65; px = lerp(205, ex, u); py = lerp(80, ey, u * u) - Math.sin(u * Math.PI) * 18; }
-      pearl(px, py, 7.3, col, .6);
-    }
   };
 
   // the scale, full screen: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
