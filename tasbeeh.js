@@ -19,6 +19,7 @@
   let st = { i: 3, mode: 'one', counts: {}, targets: {}, sound: true, style: 'flask' };
   let custom = null; // a dhikr sent from the adhkar page (e.g. a 100-times dhikr)
   try { st = { ...st, ...JSON.parse(localStorage.getItem('tsb-state') || '{}') }; } catch (e) { }
+  if (['lake', 'lava', 'night'].includes(st.style)) st.style = 'flask'; // styles removed from the app
   if (st.day !== day()) { st.counts = {}; st.day = day(); }
   const saveLocal = () => { try { localStorage.setItem('tsb-state', JSON.stringify(st)); } catch (e) { } };
   const cur = () => (st.i === -1 && custom) ? custom : (DHIKR[st.i] || DHIKR[0]);
@@ -127,14 +128,13 @@
     $('tsb-ar').textContent = d.ar; $('tsb-tr').textContent = ''; $('tsb-en').textContent = d.custom ? 'من أذكار ' + (d.from || 'اليوم') : '';
     $('tsb-n').textContent = AN(n); $('tsb-of').textContent = 'من ' + AN(t);
     document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
-    root.classList.remove('th-jars', 'th-scale', 'th-moon', 'th-3d'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style); if (W3D[st.style]) root.classList.add('th-3d');
+    root.classList.remove('th-jars', 'th-scale', 'th-moon'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style);
     const MEAN = { subhan: 'تنزيه الله عن كل نقص', hamd: 'كل الثناء والشكر لله', akbar: 'الله أعظم من كل شيء', bihamdih: 'تنزيهٌ لله مع حمده', tahlil: 'لا معبود بحق إلا الله', istighfar: 'أطلب من الله المغفرة', salat: 'الصلاة على النبي ﷺ', hawqala: 'لا قوة إلا بالله', azim: 'خفيفتان على اللسان، ثقيلتان في الميزان' };
-    if (st.style === 'jars' || W3D[st.style]) { const nm = { subhan: 'سبحان الله', hamd: 'الحمد لله', akbar: 'الله أكبر', istighfar: 'أستغفر الله', tahlil: 'لا إله إلا الله', bihamdih: 'سبحان الله وبحمده', salat: 'الصلاة على النبي', hawqala: 'لا حول ولا قوة إلا بالله' }[d.id]; $('tsb-en').innerHTML = (st.style === 'jars' && nm ? `<b>${nm}</b>` : '') + esc(MEAN[d.id] || ''); $('tsb-en').style.color = W3D[st.style] ? '#f6eedb' : d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
+    if (st.style === 'jars') { const nm = { subhan: 'سبحان الله', hamd: 'الحمد لله', akbar: 'الله أكبر', istighfar: 'أستغفر الله', tahlil: 'لا إله إلا الله', bihamdih: 'سبحان الله وبحمده', salat: 'الصلاة على النبي', hawqala: 'لا حول ولا قوة إلا بالله' }[d.id]; $('tsb-en').innerHTML = (nm ? `<b>${nm}</b>` : '') + esc(MEAN[d.id] || ''); $('tsb-en').style.color = d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
     const pill = $('tsb-pill');
     if (pill) { if (st.style === 'jars') { const sal = st.mode === 'salah', k = sal ? SALAH.indexOf(d.id) + 1 : 1, tot = sal ? SALAH.reduce((a, id) => a + Math.min(st.counts[id] || 0, DHIKR.find(q => q.id === id).n), 0) : n, all = sal ? 100 : t; pill.innerHTML = sal ? `الذكر ${AN(k)} من ٣ <i></i> ${AN(tot)} / ${AN(all)}` : `${AN(n)} / ${AN(t)}`; }
       else if (st.style === 'scale') pill.textContent = `قُلها معي · ${AN(t)} مرة`;
       else if (st.style === 'moon') pill.textContent = t === 1 ? 'تُقال مرة واحدة' : `تُقال ${AN(t)} ${t <= 10 ? 'مرات' : 'مرة'}`;
-      else if (W3D[st.style]) { const cap = { lava: 'مع كل قفزة قُلها مرة', night: 'مع كل خطوة قُلها مرة', lake: 'مع كل قفزة قُلها مرة' }[st.style]; pill.innerHTML = `<small>${cap}</small><b>${AN(n)}</b><span class="tsb-pb"><i style="width:${Math.min(100, n / t * 100)}%"></i></span>`; }
       else pill.textContent = ''; }
     ring.style.strokeDasharray = RC; ring.style.strokeDashoffset = RC * (1 - Math.min(1, n / t));
     $('tsb-ringw').classList.toggle('full', n >= t);
@@ -145,7 +145,6 @@
     $('tsb-tg').classList.toggle('hide', st.mode === 'salah');
     $('tsb-steps').innerHTML = st.mode === 'salah' ? SALAH.map(id => { const x = DHIKR.find(q => q.id === id), c = st.counts[id] || 0; return `<span class="${cur().id === id ? 'on' : ''} ${c >= x.n ? 'ok' : ''}">${x.ar.replace(/[\u064B-\u065F\u0670]/g, '')} ${AN(Math.min(c, x.n))}/${AN(x.n)}</span>`; }).join('') : '';
     const msg = $('tsb-done'); if (n >= t) { msg.textContent = st.mode === 'salah' && cur().id !== 'akbar' ? 'تم ✓ … اضغط للتالي' : cur().id === 'custom' ? 'تم بحمد الله ✨ نرجع للأذكار…' : 'تم بحمد الله ✨ اضغط لجولة جديدة'; msg.classList.add('on'); } else msg.classList.remove('on');
-    if (W3D[st.style] && window.TSB3D) window.TSB3D.step(n, t, false);
     stats();
   }
   function stats() {
@@ -183,14 +182,14 @@
     const per = Math.min(t, 100);
     if (beads.filter(b => !b.out).length >= per) clearBeads();
     spawn(false); tink(); buzz(8);
-    fx.t = performance.now(); fx.from = n - 1; if (W3D[st.style] && window.TSB3D) window.TSB3D.step(n, t);
+    fx.t = performance.now(); fx.from = n - 1;
     if (n >= t) { setTimeout(() => { chime(); buzz([20, 60, 20]); }, 380); window.dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
       if (d.custom) { const cb = d.onDone, back = d.back; setTimeout(() => { flushLog(); try { cb && cb(); } catch (e) { } custom = null; st.i = 3; saveLocal(); rebuild(); ui(); if (back) location.hash = back; }, 1600); } }
     saveLocal(); ui(true);
   }
   function clearBeads() { beads.forEach(b => b.out = true); }
   function undo() { const d = cur(); if (!count()) return; st.counts[d.id]--; const live = beads.filter(b => !b.out); const b = live[live.length - 1]; if (b) b.out = true; if (pend > 0) { pend--; pendBy[d.id] = Math.max(0, (pendBy[d.id] || 0) - 1); } else if (L()) { const S = L().S, td = day(), rec = (S.tasbeeh || {})[td]; if (rec && rec.total) L().put('tasbeeh', td, { ...rec, total: rec.total - 1, by: { ...rec.by, [d.id]: Math.max(0, ((rec.by || {})[d.id] || 1) - 1) } }); } saveLocal(); ui(); }
-  function rebuild() { try { world3d(); } catch (e) { } beads = []; const per = Math.min(target(), 100), n = count(), show = n >= target() ? Math.min(n, per) : n % per; for (let k = 0; k < show; k++) spawn(true); for (let k = 0; k < 120; k++) step(1 / 120); }
+  function rebuild() { try { } catch (e) { } beads = []; const per = Math.min(target(), 100), n = count(), show = n >= target() ? Math.min(n, per) : n % per; for (let k = 0; k < show; k++) spawn(true); for (let k = 0; k < 120; k++) step(1 / 120); }
   function pick(i) { flushLog(); if (st.i === -1) { custom = null; } st.i = (i + DHIKR.length) % DHIKR.length; if (st.mode === 'salah' && !SALAH.includes(cur().id)) st.mode = 'one'; saveLocal(); rebuild(); ui(); }
 
   root.addEventListener('pointerdown', e => {
@@ -201,10 +200,10 @@
   let sx = null, sy = 0, st0 = 0; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = performance.now(); }, { passive: true });
   root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 110 && Math.abs(dy) < Math.abs(dx) * .35 && performance.now() - st0 < 600 && st.mode === 'one' && root.classList.contains('ctl') === false) pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
   addEventListener('keydown', e => { if (!$('v-tasbeeh') || $('v-tasbeeh').classList.contains('hide')) return; if (e.code === 'Space' || e.code === 'Enter') { if (e.target.closest && e.target.closest('input,textarea,button')) return; e.preventDefault(); tap(); } if (e.key === 'ArrowRight') pick(st.i + 1); if (e.key === 'ArrowLeft') pick(st.i - 1); if (e.key === 'Backspace') undo(); });
-  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; if (st.style === 'lava') { const ix = DHIKR.findIndex(q => q.id === 'istighfar'); if (ix >= 0 && st.i !== ix) { st.mode = 'one'; st.i = ix; } } saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); tink(); });
+  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); tink(); });
   $('tsb-ctl').onclick = () => { root.classList.toggle('ctl'); };
   $('tsb-x').onclick = () => { root.classList.remove('ctl'); st.style = 'flask'; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); };
-  addEventListener('resize', () => { if (THEMED[st.style]) fit(); if (W3D[st.style]) world3d(); });
+  addEventListener('resize', () => { if (THEMED[st.style]) fit(); });
   $('tsb-prev').onclick = () => pick(st.i - 1);
   $('tsb-next').onclick = () => pick(st.i + 1);
   $('tsb-undo').onclick = undo;
@@ -230,23 +229,6 @@
   function text(t, x, y, size, col, font = 'Amiri, serif') { ctx.fillStyle = col; ctx.font = `${size}px ${font}`; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(t, x, y); }
   const prog = () => Math.min(1, count() / target());
   const STY = {};
-  /* 3D worlds (tsb3d.js): lake of lily pads, fire bridge to the garden, moonlit road */
-  const W3D = { lake: 1, lava: 1, night: 1 };
-  let w3dLoading = null; addEventListener('tsb3d-error', e => { try { world3dFail(e.detail); } catch (x) { } });
-  function world3dFail(e) { // show the reason on screen and save it, so it can be fixed
-    const msg = String(e && (e.stack || e.message) || e).slice(0, 600);
-    let box = $('tsb-3derr'); if (!box) { box = document.createElement('div'); box.id = 'tsb-3derr'; box.style.cssText = 'margin:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.35);color:#f1e2b8;font:13px/1.5 system-ui;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word'; cv.parentElement.appendChild(box); }
-    box.textContent = '3D could not start on this phone:\n' + msg + '\n\n' + navigator.userAgent;
-    try { window.LIFE && window.LIFE.put('tasbeeh', 'err3d', { at: new Date().toISOString(), style: st.style, msg, ua: navigator.userAgent, webgl2: !!document.createElement('canvas').getContext('webgl2') }); } catch (x) { }
-  }
-  function world3d() {
-    const on = !!W3D[st.style] && !$('v-tasbeeh').classList.contains('hide');
-    cv.style.display = W3D[st.style] ? 'none' : '';
-    if (!on) { window.TSB3D && window.TSB3D.unmount(); return; }
-    const go = () => { try { const bx = $('tsb-3derr'); bx && bx.remove(); window.TSB3D.mount(cv.parentElement, st.style, count(), target()); } catch (e) { world3dFail(e); } };
-    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=7').catch(e => { w3dLoading = null; world3dFail(e); return null; }); w3dLoading.then(m => m !== null && window.TSB3D && W3D[st.style] && go()); }
-  }
-
   /* ---------- the three styles from the recording, drawn to match it ---------- */
   const SAL = () => SALAH.map(id => DHIKR.find(q => q.id === id));
   const NM = { subhan: 'سبحان الله', hamd: 'الحمد لله', akbar: 'الله أكبر' };
@@ -426,7 +408,6 @@
     beads = beads.filter(b => !b.out || (b.a -= .04) > 0);
     if (beads.some(b => b.out)) beads.forEach(b => { if (b.out) b.y -= .2; });
     ctx.clearRect(0, 0, W, H);
-    if (W3D[st.style]) return; // drawn by the 3D world
     if (st.style !== 'flask' && STY[st.style]) { STY[st.style](t); return; }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(stc, 0, 0); ctx.restore();
     const s = r * 2 * SP / (SP - 8);
@@ -438,10 +419,10 @@
     ctx.globalAlpha = 1;
   }
   const visible = () => !$('v-tasbeeh').classList.contains('hide') && !document.hidden;
-  function sync() { try { world3d(); } catch (e) { } if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
+  function sync() { try { } catch (e) { } if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
-  rebuild(); ui(); sync(); requestAnimationFrame(() => { if (THEMED[st.style]) fit(); if (W3D[st.style]) world3d(); });
+  rebuild(); ui(); sync(); requestAnimationFrame(() => { if (THEMED[st.style]) fit(); });
   window.TASBEEH = { refresh: stats, tap, go: (id, n) => {
     if (id && typeof id === 'object') { // a dhikr sent from the adhkar page
       flushLog(); custom = { id: 'custom', custom: true, ar: id.ar, n: Math.max(1, id.n || 100), back: id.back, onDone: id.onDone, from: /adhkar-?m/.test(id.back || '') ? 'المساء' : 'الصباح' };

@@ -1452,7 +1452,6 @@ async function addCert(f, info) {
   if (!user) return 'Sign in first to store certificates.';
   if (!navigator.onLine) return 'You are offline. Connect to upload.';
   if (f.size > 25 * 1048576) return 'That file is over 25 MB.';
-  f = await shrink(f);
   const id = uid(), path = `${user.id}/${id}-${f.name.replace(/[^\w.\-\u0600-\u06FF ]+/g, '_').slice(-80)}`;
   const { error } = await sb.storage.from('docs').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
   if (error) return 'Could not upload: ' + error.message;

@@ -66,9 +66,11 @@
   $('ce-btn').onclick = () => $('ce-add').classList.toggle('hide');
   $('ce-add').addEventListener('submit', async e => {
     e.preventDefault(); const f = $('ce-file').files[0]; if (!f) return;
+    const btn = $('ce-add').querySelector('.pri'); btn.disabled = true;
+    $('ce-msg').textContent = 'Compressing…'; const small = await window.compressFile(f), pct = Math.round((1 - small.size / f.size) * 100);
     $('ce-msg').textContent = 'Saving…';
-    const err = await L.addCert(f, { title: $('ce-name').value.trim(), issuer: $('ce-iss').value.trim(), date: $('ce-date').value });
-    $('ce-msg').textContent = err || 'Saved ✓'; if (!err) { e.target.reset(); e.target.classList.add('hide'); }
+    const err = await L.addCert(small, { title: $('ce-name').value.trim(), issuer: $('ce-iss').value.trim(), date: $('ce-date').value });
+    btn.disabled = false; $('ce-msg').textContent = err || (pct > 0 ? `Saved ✓ ${kb(f.size)} → ${kb(small.size)} (${pct}% smaller)` : `Saved ✓ ${kb(small.size)} (already as small as it safely gets)`); if (!err) { e.target.reset(); e.target.classList.add('hide'); }
   });
   window.CERTS = { render }; render();
 })();

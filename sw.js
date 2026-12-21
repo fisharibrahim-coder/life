@@ -1,5 +1,5 @@
-const CACHE = 'life-v47';
-const SHELL = ['./', './index.html', './app.js', './certs.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js', './player.js', './quran.js', './adhkar.js', './fish3d.js', './tasbeeh.js', './tsb3d.js', './vendor/three/three.module.min.js', './vendor/three/RoomEnvironment.js', './vendor/three/RoundedBoxGeometry.js', './icons/fishoo.png',
+const CACHE = 'life-v48';
+const SHELL = ['./', './index.html', './app.js', './certs.js', './compress.js', './vendor/pdf/pdf-lib.min.js', './vendor/pdf/fflate.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js', './player.js', './quran.js', './adhkar.js', './fish3d.js', './tasbeeh.js', './vendor/three/three.module.min.js', './vendor/three/RoomEnvironment.js', './vendor/three/RoundedBoxGeometry.js', './icons/fishoo.png',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -760,7 +760,7 @@ body.mp-on .view{padding-bottom:84px}
     <div class="tsb-txt"><div class="tsb-ar" id="tsb-ar" lang="ar" dir="rtl"></div><div class="tsb-tr" id="tsb-tr"></div><div class="tsb-en" id="tsb-en"></div></div>
     <button type="button" class="tsb-nav" id="tsb-next" aria-label="Next dhikr">›</button>
   </div>
-  <div class="tsb-sty" id="tsb-sty"><button type="button" data-s="flask">🫙 القارورة</button><button type="button" data-s="jars">🏺 البرطمانات</button><button type="button" data-s="scale">⚖️ الميزان</button><button type="button" data-s="moon">🌙 القمر</button><button type="button" data-s="lake">🪷 البحيرة</button><button type="button" data-s="lava">🔥 الجسر</button><button type="button" data-s="night">🐎 طريق الليل</button></div>
+  <div class="tsb-sty" id="tsb-sty"><button type="button" data-s="flask">🫙 القارورة</button><button type="button" data-s="jars">🏺 البرطمانات</button><button type="button" data-s="scale">⚖️ الميزان</button><button type="button" data-s="moon">🌙 القمر</button></div>
   <div class="tsb-pill" id="tsb-pill"></div>
   <div class="tsb-steps" id="tsb-steps"></div>
   <div class="tsb-ringw" id="tsb-ringw"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="bg"/><circle cx="32" cy="32" r="28" class="fg" id="tsb-ring-p"/></svg><b id="tsb-n" aria-live="polite">٠</b><small id="tsb-of">من ١٠٠</small></div>
@@ -783,44 +783,32 @@ body.mp-on .view{padding-bottom:84px}
 .tsb-ar{font-family:"Amiri Quran",Amiri,serif;font-size:clamp(30px,8vw,44px);line-height:1.5;background:linear-gradient(180deg,#fff0c2,#e2b85c 60%,#b98a35);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 18px rgba(226,184,92,.18)}
 .tsb-tr{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;color:#f3e3b6;margin-top:2px}
 .tsb-en{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;color:rgba(241,226,184,.7)}
-.tsb-3d{display:block;border-radius:16px;max-width:100%}
 
 .tsb-pill{display:none;position:relative;margin:10px auto 0;width:max-content;max-width:92%;padding:5px 16px;border-radius:999px;font-family:Amiri,serif;font-size:14px;direction:rtl}
 .tsb-pill i{display:inline-block;width:1px;height:12px;background:currentColor;opacity:.35;margin:0 8px;vertical-align:middle}
 /* full-screen look for the styles from the recording: controls tucked behind ⚙️ */
 .tsb-ctl{display:none;position:absolute;top:10px;left:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(160,130,80,.35);background:rgba(255,255,255,.18);font-size:15px;padding:0;min-height:0}
-:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-ctl{display:block}
-:is(.th-jars,.th-scale,.th-moon,.th-3d) :is(.tsb-nav,.tsb-hint,.tsb-steps){display:none!important}
-:is(.th-jars,.th-scale,.th-moon,.th-3d):not(.ctl) :is(.tsb-sty,.tsb-bar,.tsb-stats){display:none!important}
+:is(.th-jars,.th-scale,.th-moon) .tsb-ctl{display:block}
+:is(.th-jars,.th-scale,.th-moon) :is(.tsb-nav,.tsb-hint,.tsb-steps){display:none!important}
+:is(.th-jars,.th-scale,.th-moon):not(.ctl) :is(.tsb-sty,.tsb-bar,.tsb-stats){display:none!important}
 /* truly full screen, like the app in the recording */
-.tsb:is(.th-jars,.th-scale,.th-moon,.th-3d){position:fixed!important;inset:0;z-index:300;border-radius:0!important;margin:0!important;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 6px)!important;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
-.tsb:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-cv{flex:1;align-items:flex-start;min-height:0}
+.tsb:is(.th-jars,.th-scale,.th-moon){position:fixed!important;inset:0;z-index:300;border-radius:0!important;margin:0!important;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 6px)!important;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+.tsb:is(.th-jars,.th-scale,.th-moon) .tsb-cv{flex:1;align-items:flex-start;min-height:0}
 .tsb-x{display:none;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(160,130,80,.35);background:rgba(255,255,255,.18);font-size:14px;padding:0;min-height:0;color:inherit}
-:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-x{display:block}
-:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-ctl{top:calc(env(safe-area-inset-top) + 10px)}
+:is(.th-jars,.th-scale,.th-moon) .tsb-x{display:block}
+:is(.th-jars,.th-scale,.th-moon) .tsb-ctl{top:calc(env(safe-area-inset-top) + 10px)}
 /* the controls open as a panel at the bottom */
-.tsb.ctl:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-sty{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:10px;margin:0}
-.tsb.ctl:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-bar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:8px;margin:0}
-.tsb.ctl:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-stats{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;background:rgba(20,20,20,.82);color:#f1e2b8;border-radius:14px;padding:8px;margin:0}
-.tsb.ctl:is(.th-jars,.th-scale,.th-moon,.th-3d) :is(.tsb-sty,.tsb-bar) button{background:rgba(255,255,255,.08)!important;color:#f1e2b8!important;border-color:rgba(214,190,120,.35)!important}
-.tsb.ctl:is(.th-jars,.th-scale,.th-moon,.th-3d) :is(.tsb-sty,.tsb-bar) button.on{background:#d9b260!important;color:#1a1408!important}
-:is(.th-jars,.th-scale,.th-moon,.th-3d) .tsb-head{grid-template-columns:1fr;padding:0 44px}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-sty{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:10px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-bar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:8px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-stats{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;background:rgba(20,20,20,.82);color:#f1e2b8;border-radius:14px;padding:8px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) :is(.tsb-sty,.tsb-bar) button{background:rgba(255,255,255,.08)!important;color:#f1e2b8!important;border-color:rgba(214,190,120,.35)!important}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) :is(.tsb-sty,.tsb-bar) button.on{background:#d9b260!important;color:#1a1408!important}
+:is(.th-jars,.th-scale,.th-moon) .tsb-head{grid-template-columns:1fr;padding:0 44px}
 .tsb.th-moon .tsb-pill{display:none!important}
 .tsb.th-jars .tsb-en{display:block;font-family:Amiri,serif;font-style:normal;font-weight:700;font-size:13px}
 .tsb.th-jars .tsb-en b{display:block;font-size:18px;color:#3a2f22;margin-bottom:1px}.tsb.th-jars .tsb-en::before{content:"◆";display:block;width:120px;margin:4px auto 8px;font-size:7px;line-height:7px;color:#b8705a;background:linear-gradient(#cdb79a,#cdb79a) left center/44% 1px no-repeat,linear-gradient(#cdb79a,#cdb79a) right center/44% 1px no-repeat}
 .tsb.th-jars .tsb-cv{margin-top:5vh}
-/* 3D worlds full screen, the dhikr floating on top like the reel */
-.tsb.th-3d{background:#0b0712!important}
-.tsb.th-3d .tsb-cv{position:static}
-.tsb.th-3d canvas.tsb-3d{position:absolute;inset:0;z-index:0;border-radius:0;width:100%!important;height:100%!important}
-.tsb.th-3d .tsb-head,.tsb.th-3d .tsb-pill{position:relative;z-index:1}
-.tsb.th-3d .tsb-ar{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6);font-size:clamp(36px,10vw,50px)}
-.tsb.th-3d .tsb-en{display:block;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.tsb.th-3d .tsb-pill{display:block;color:#f3d98e;text-align:center;padding:0;text-shadow:0 1px 6px rgba(0,0,0,.8);font-family:system-ui,sans-serif}
-.tsb.th-3d .tsb-pill small{display:block;color:#ffe6a0;font-size:12.5px;font-family:Amiri,serif;margin-bottom:6px}
-.tsb.th-3d .tsb-pill b{display:block;font-size:24px;font-weight:600;color:#ffe7a6}
 .tsb-pb{display:block;width:210px;height:4px;border-radius:4px;background:rgba(255,255,255,.35);margin:8px auto 0;overflow:hidden}.tsb-pb i{display:block;height:100%;background:#f5c84c;border-radius:4px}
-.tsb.th-3d .tsb-ctl,.tsb.th-3d .tsb-x{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.3)}
 /* jars: warm parchment like the recording */
 .tsb.th-jars{background:linear-gradient(to bottom,transparent calc(var(--floor,80%) - 1px),rgba(140,112,74,.5) calc(var(--floor,80%) - 1px),rgba(140,112,74,.5) var(--floor,80%),rgba(208,186,146,.35) var(--floor,80%),rgba(170,140,98,.75) 100%),radial-gradient(150% 55% at 50% calc(var(--dune,70%) + 240px),rgba(214,192,150,.6) 0 50%,transparent 50.5%),radial-gradient(85% 60% at 50% 32%,#f2e7d2 0%,#e7d8bc 55%,#cdb690 100%)!important;color:#2a2016}
 .tsb.th-jars::before{background-image:none}
@@ -828,7 +816,7 @@ body.mp-on .view{padding-bottom:84px}
 .tsb.th-jars .tsb-ar{background:none;-webkit-background-clip:initial;background-clip:initial;color:#1d160f;text-shadow:none;font-size:clamp(40px,10.5vw,54px);line-height:1.3}
 .tsb.th-jars .tsb-en,.tsb.th-jars .tsb-nav,.tsb.th-jars .tsb-hint{color:rgba(60,45,25,.55)}
 .tsb.th-jars .tsb-pill{order:-1;margin:2px auto 10px!important;display:block;background:rgba(120,100,75,.08);border:1px solid rgba(120,100,75,.28);color:#6b5a44;font-family:system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.02em;padding:5px 18px}
-.tsb.th-jars .tsb-ringw,.tsb.th-scale .tsb-ringw,.tsb.th-moon .tsb-ringw,.tsb.th-3d .tsb-ringw,.tsb.th-3d .tsb-steps,.tsb.th-jars .tsb-steps{display:none}
+.tsb.th-jars .tsb-ringw,.tsb.th-scale .tsb-ringw,.tsb.th-moon .tsb-ringw,.tsb.th-jars .tsb-steps{display:none}
 .tsb.th-jars .tsb-sty button,.tsb.th-jars .tsb-bar button,.tsb.th-jars .tsb-stats button{background:rgba(255,255,255,.65);border-color:rgba(160,130,80,.4);color:#4a3a22}
 .tsb.th-jars .tsb-sty button.on,.tsb.th-jars .tsb-bar button.on{background:#7a5a2a;color:#fff;border-color:#7a5a2a}
 .tsb.th-jars .tsb-stats{color:rgba(60,45,25,.75)}.tsb.th-jars .tsb-stats b{color:#7a5a2a}.tsb.th-jars .tsb-done{color:#7a5a2a;text-shadow:none}
@@ -1047,7 +1035,8 @@ body.mp-on .view{padding-bottom:84px}
     <input id="ce-iss" placeholder="Issuer, e.g. Google" required>
     <input id="ce-date" type="date" aria-label="Date earned" required>
     <input id="ce-file" type="file" accept="application/pdf,image/*" aria-label="Certificate file" required>
-    <button class="pri">Save</button>
+    <button class="pri" style="grid-column:1/-1">Compress and save</button>
+    <p class="mute" style="margin:0;grid-column:1/-1">Files are compressed on your device before they are saved. Text stays sharp.</p>
   </form>
   <div id="ce-list"></div>
 </section>
@@ -1170,8 +1159,9 @@ body.mp-on .view{padding-bottom:84px}
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
-<script src="app.js?v=34"></script>
-<script src="certs.js?v=1"></script>
-<script src="tasbeeh.js?v=18"></script>
+<script src="app.js?v=35"></script>
+<script src="compress.js?v=1"></script>
+<script src="certs.js?v=2"></script>
+<script src="tasbeeh.js?v=19"></script>
 </body>
 </html>
