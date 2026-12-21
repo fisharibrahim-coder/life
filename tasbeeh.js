@@ -229,13 +229,19 @@
   const STY = {};
   /* 3D worlds (tsb3d.js): lake of lily pads, fire bridge to the garden, moonlit road */
   const W3D = { lake: 1, lava: 1, night: 1 };
-  let w3dLoading = null;
+  let w3dLoading = null; addEventListener('tsb3d-error', e => { try { world3dFail(e.detail); } catch (x) { } });
+  function world3dFail(e) { // show the reason on screen and save it, so it can be fixed
+    const msg = String(e && (e.stack || e.message) || e).slice(0, 600);
+    let box = $('tsb-3derr'); if (!box) { box = document.createElement('div'); box.id = 'tsb-3derr'; box.style.cssText = 'margin:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.35);color:#f1e2b8;font:13px/1.5 system-ui;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word'; cv.parentElement.appendChild(box); }
+    box.textContent = '3D could not start on this phone:\n' + msg + '\n\n' + navigator.userAgent;
+    try { window.LIFE && window.LIFE.put('tasbeeh', 'err3d', { at: new Date().toISOString(), style: st.style, msg, ua: navigator.userAgent, webgl2: !!document.createElement('canvas').getContext('webgl2') }); } catch (x) { }
+  }
   function world3d() {
     const on = !!W3D[st.style] && !$('v-tasbeeh').classList.contains('hide');
     cv.style.display = W3D[st.style] ? 'none' : '';
     if (!on) { window.TSB3D && window.TSB3D.unmount(); return; }
-    const go = () => window.TSB3D.mount(cv.parentElement, st.style, count(), target());
-    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=4').catch(() => null); w3dLoading.then(() => window.TSB3D && W3D[st.style] && go()); }
+    const go = () => { try { const bx = $('tsb-3derr'); bx && bx.remove(); window.TSB3D.mount(cv.parentElement, st.style, count(), target()); } catch (e) { world3dFail(e); } };
+    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=5').catch(e => { w3dLoading = null; world3dFail(e); return null; }); w3dLoading.then(m => m !== null && window.TSB3D && W3D[st.style] && go()); }
   }
 
   /* ---------- the three styles from the recording, drawn to match it ---------- */

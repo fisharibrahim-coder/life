@@ -10,7 +10,7 @@ import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 const A = 'tsb/';
 const TL = new THREE.TextureLoader();
 const load = (f, rep) => { const t = TL.load(A + f); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } t.colorSpace = THREE.SRGBColorSpace; return t; };
-let horseGltf = null; const horseReady = new GLTFLoader().loadAsync(A + 'horse.glb').then(g => (horseGltf = g)).catch(() => null);
+let horseGltf = null; const horseReady = new GLTFLoader().loadAsync(A + 'horse.glb').then(g => (horseGltf = g)).catch(e => { window.dispatchEvent(new CustomEvent('tsb3d-error', { detail: e })); return null; });
 
 let R = null, scene, cam, raf = 0, world = '', cur = 0, goal = 100, clock = new THREE.Clock(), landT = 0;
 let fromZ = 0, toZ = 0, fromX = 0, toX = 0, anim = 1, objs = [], upd = [], mix = 0, horse = null, mixer = null, rider = null;
@@ -163,6 +163,9 @@ function buildShoes() {
 function place(k) { return { z: -k * STEP[world], x: pathX(k) }; }
 function frame() {
   raf = requestAnimationFrame(frame);
+  try { frameInner(); } catch (e) { cancelAnimationFrame(raf); raf = 0; window.dispatchEvent(new CustomEvent('tsb3d-error', { detail: e })); }
+}
+function frameInner() {
   const now = performance.now(), dt = Math.min(.05, clock.getDelta());
   const prev = anim; anim = Math.min(1, anim + dt / (world === 'lake' ? .5 : .8)); if (world === 'lake' && prev < 1 && anim >= 1) landT = now;
   const e = world === 'lake' ? anim : 1 - Math.pow(1 - anim, 2), z = fromZ + (toZ - fromZ) * e, x = fromX + (toX - fromX) * e;
