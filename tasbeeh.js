@@ -40,6 +40,7 @@
       w = Math.min(root.clientWidth, Math.max(240, avail * W / H)); }
     scale = w / W; cv.style.width = w + 'px'; cv.style.height = (H * scale) + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(H * scale * dpr);
+    if (THEMED[st.style]) { const ct = cv.getBoundingClientRect().top - root.getBoundingClientRect().top; root.style.setProperty('--floor', Math.round(ct + 452 * scale) + 'px'); root.style.setProperty('--dune', Math.round(ct + 372 * scale) + 'px'); }
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0); drawStatic();
   }
   // static layer (arch, glass, cap, stand) drawn once per resize
@@ -266,9 +267,7 @@
       : [0, 1, 2].map(k => { const seg = Math.ceil(t / 3), cap = Math.max(0, Math.min(seg, t - k * seg)); return { id: ['subhan', 'hamd', 'akbar'][k], c: Math.min(Math.max(n - k * seg, 0), cap), cap, name: `${AN(k * seg + 1)}–${AN(k * seg + cap)}` }; });
     const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id];
     // soft dunes behind the jars and the floor line
-    ctx.fillStyle = 'rgba(220,198,160,.45)'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.quadraticCurveTo(120, 330, 230, 372); ctx.quadraticCurveTo(300, 396, 360, 362); ctx.lineTo(360, 600); ctx.lineTo(0, 600); ctx.fill();
-    ctx.fillStyle = 'rgba(205,178,135,.14)'; ctx.fillRect(0, 452, 360, 148);
-    ctx.strokeStyle = 'rgba(150,120,80,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 452); ctx.lineTo(360, 452); ctx.stroke();
+    
     // the bead string, sagging in from the left edge with a little tassel at the end
     const left = Math.max(0, Math.min(17, A.cap - A.c)), sx0 = -12, sy0 = 26, ex = 225, ey = 66, crv = u => [sx0 + (ex - sx0) * u, sy0 + (ey - sy0) * Math.pow(u, 1.25) + Math.sin(u * Math.PI) * 10];
     ctx.strokeStyle = 'rgba(150,120,70,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
@@ -286,8 +285,8 @@
       ctx.fillStyle = on ? c.tint : 'rgba(255,255,255,.22)'; ctx.fill(path);
       const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(.16, 'rgba(255,255,255,.10)'); shine.addColorStop(.82, 'rgba(255,255,255,.04)'); shine.addColorStop(1, 'rgba(255,255,255,.32)'); ctx.fillStyle = shine; ctx.fill(path);
       ctx.clip(path);
-      const per = 5, rr = 9.6, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
-      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 40 + cl * 20 + (row % 2 ? 2.5 : -2.5) + 1, by = top + h - 12 - row * 17.4; const fall = b === show - 1 && on && age < 1 && fx.from + 1 === n;
+      const per = 5, rr = 9, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
+      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 37 + cl * 18.5 + (row % 2 ? 2 : -2), by = top + h - 12 - row * 17.4; const fall = b === show - 1 && on && age < 1 && fx.from + 1 === n;
         pearl(fall ? lerp(r2[0] - 8, bx, ease(age)) : bx, fall ? lerp(top - 90, by, ease(age) * ease(age)) : by, rr, c, fall ? 1 - age : 0); }
       ctx.restore();
       ctx.strokeStyle = on ? 'rgba(130,100,60,.6)' : 'rgba(150,135,110,.5)'; ctx.lineWidth = 1.5; ctx.stroke(path);

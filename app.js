@@ -950,8 +950,9 @@ document.addEventListener('click', async e => {
   const x = e.target.closest('[data-mydx]'); if (x) { const L = [...(((S.iman || {}).duas || {}).list || [])]; L.splice(+x.dataset.mydx, 1); put('iman', 'duas', { list: L }); return; }
   const m = e.target.closest('[data-imm]'); if (m) {
     if (!user) return; m.disabled = true; $('im-msg').textContent = 'Fishoo is searching…';
-    try { const { data } = await sb.auth.getSession(); const r = await fetch(SB_URL + '/functions/v1/iman', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sheikh: m.dataset.imm }) }); const j = await r.json(); if (!j.ok) throw 0; await pull(); $('im-msg').textContent = `✓ ${j.picks} new videos added`; }
-    catch (err) { $('im-msg').textContent = "Couldn't search right now, try again in a minute."; }
+    const callIman = async () => { let { data } = await sb.auth.getSession(); if (!data.session || data.session.expires_at * 1000 < Date.now() + 60e3) ({ data } = await sb.auth.refreshSession()); return fetch(SB_URL + '/functions/v1/iman', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sheikh: m.dataset.imm }) }); };
+    try { let r = await callIman(); if (!r.ok) { await new Promise(z => setTimeout(z, 1500)); r = await callIman(); } if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'search failed'); await pull(); $('im-msg').textContent = j.picks ? `Fishoo found ${j.picks} new video${j.picks > 1 ? 's' : ''} ✓` : 'No new videos found this time, try the other sheikh.'; }
+    catch (err) { $('im-msg').textContent = "Couldn't search right now (" + (err.message || 'no connection') + "). Try again in a minute."; }
     m.disabled = false;
   }
 });
