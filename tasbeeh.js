@@ -28,10 +28,12 @@
 
   /* ---------- canvas & flask geometry (logical units) ---------- */
   const cv = $('tsb-c'), ctx = cv.getContext('2d');
-  const W = 360, H = 420, cx = 180, cy = 262, R = 122, NW = 29, CAPY = 64, r = 8.2;
+  const W = 360, cx = 180, cy = 262, R = 122, NW = 29, CAPY = 64, r = 8.2;
+  let H = 420; const THEMED = { jars: 1, scale: 1, moon: 1 };
   const joinY = cy - Math.sqrt(R * R - NW * NW);
   let scale = 1;
   function fit() {
+    H = THEMED[st.style] ? 600 : 420;
     const w = Math.min(cv.parentElement.clientWidth, 460), dpr = Math.min(3, devicePixelRatio || 1);
     scale = w / W; cv.style.width = w + 'px'; cv.style.height = (H * scale) + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(H * scale * dpr);
@@ -121,6 +123,8 @@
     $('tsb-n').textContent = AN(n); $('tsb-of').textContent = 'من ' + AN(t);
     document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
     root.classList.remove('th-jars', 'th-scale', 'th-moon'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style);
+    const MEAN = { subhan: 'تنزيه الله عن كل نقص', hamd: 'كل الثناء والشكر لله', akbar: 'الله أعظم من كل شيء', bihamdih: 'تنزيهٌ لله مع حمده', tahlil: 'لا معبود بحق إلا الله', istighfar: 'أطلب من الله المغفرة', salat: 'الصلاة على النبي ﷺ', hawqala: 'لا قوة إلا بالله', azim: 'خفيفتان على اللسان، ثقيلتان في الميزان' };
+    if (st.style === 'jars') $('tsb-en').textContent = MEAN[d.id] || '';
     const pill = $('tsb-pill');
     if (pill) { if (st.style === 'jars') { const sal = st.mode === 'salah', k = sal ? SALAH.indexOf(d.id) + 1 : 1, tot = sal ? SALAH.reduce((a, id) => a + Math.min(st.counts[id] || 0, DHIKR.find(q => q.id === id).n), 0) : n, all = sal ? 100 : t; pill.innerHTML = sal ? `الذكر ${AN(k)} من ٣ <i></i> ${AN(tot)} / ${AN(all)}` : `${AN(n)} / ${AN(t)}`; }
       else if (st.style === 'scale') pill.textContent = `قُلها معي · ${AN(t)} مرة`;
@@ -191,7 +195,8 @@
   let sx = null; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70 && st.mode === 'one') pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
   addEventListener('keydown', e => { if (!$('v-tasbeeh') || $('v-tasbeeh').classList.contains('hide')) return; if (e.code === 'Space' || e.code === 'Enter') { if (e.target.closest && e.target.closest('input,textarea,button')) return; e.preventDefault(); tap(); } if (e.key === 'ArrowRight') pick(st.i + 1); if (e.key === 'ArrowLeft') pick(st.i - 1); if (e.key === 'Backspace') undo(); });
-  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); rebuild(); ui(); tink(); });
+  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); fit(); rebuild(); ui(); tink(); });
+  $('tsb-ctl').onclick = () => { root.classList.toggle('ctl'); };
   $('tsb-prev').onclick = () => pick(st.i - 1);
   $('tsb-next').onclick = () => pick(st.i + 1);
   $('tsb-undo').onclick = undo;
@@ -244,107 +249,103 @@
     p.lineTo(x - w / 2, top + h - r); p.quadraticCurveTo(x - w / 2, top + h, x - w / 2 + r, top + h); p.lineTo(x + w / 2 - r, top + h); p.quadraticCurveTo(x + w / 2, top + h, x + w / 2, top + h - r);
     p.lineTo(x + w / 2, top + 34); p.quadraticCurveTo(x + w / 2, top + 16, x + nw / 2, top + 12); p.lineTo(x + nw / 2, top); p.closePath(); return p;
   }
-  STY.jars = now => {
-    const sal = st.mode === 'salah', n = count(), t = target(), age = Math.min(1, (now - fx.t) / 520);
+  STY.jars = now => { // the recording, full screen: big mason jars, a bead string, a wooden rod
+    const sal = st.mode === 'salah', n = count(), t = target(), age = Math.min(1, (now - fx.t) / 560);
     const segs = sal ? SAL().map(d => ({ id: d.id, c: Math.min(st.counts[d.id] || 0, d.n), cap: d.n, name: NM[d.id] }))
       : [0, 1, 2].map(k => { const seg = Math.ceil(t / 3), cap = Math.max(0, Math.min(seg, t - k * seg)); return { id: ['subhan', 'hamd', 'akbar'][k], c: Math.min(Math.max(n - k * seg, 0), cap), cap, name: `${AN(k * seg + 1)}–${AN(k * seg + cap)}` }; });
     const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id];
-    // sand dunes at the bottom
-    ctx.fillStyle = 'rgba(214,190,150,.35)'; ctx.beginPath(); ctx.moveTo(0, 330); ctx.quadraticCurveTo(110, 300, 210, 326); ctx.quadraticCurveTo(300, 344, 360, 318); ctx.lineTo(360, 420); ctx.lineTo(0, 420); ctx.fill();
-    ctx.fillStyle = 'rgba(200,170,125,.25)'; ctx.beginPath(); ctx.moveTo(0, 360); ctx.quadraticCurveTo(160, 336, 360, 366); ctx.lineTo(360, 420); ctx.lineTo(0, 420); ctx.fill();
-    // the misbaha string coming in from the left, in the colour of the current dhikr
-    const left = Math.max(0, Math.min(16, A.cap - A.c)), sx0 = -6, sy0 = 28, ex = 182, ey = 56, curve = u => [sx0 + (ex - sx0) * u, sy0 + (ey - sy0) * u + Math.sin(u * Math.PI) * 6];
-    ctx.strokeStyle = 'rgba(150,120,70,.55)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .05) { const [x, y] = curve(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    for (let k = 0; k < 16; k++) { const u = 1 - k / 15.5, [x, y] = curve(u); if (k < left) pearl(x - (age < 1 ? (1 - age) * 0 : 0), y, 7.2, col, 0); }
-    ctx.fillStyle = '#c9a24a'; ctx.beginPath(); ctx.arc(ex + 6, ey + 1, 3, 0, 7); ctx.fill();
-    // the wooden rod over the active jar, and the bead rolling down it
-    const jx = 60 + act * 120, rx1 = jx - 26, ry1 = 118, rx2 = jx + 36, ry2 = 96;
-    ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(rx1, ry1); ctx.lineTo(rx2, ry2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,220,170,.4)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(rx1 + 2, ry1 - 2); ctx.lineTo(rx2 - 2, ry2 - 2); ctx.stroke();
-    const kn = ctx.createRadialGradient(jx + 4, 105, 1, jx + 5, 107, 7); kn.addColorStop(0, '#d9a066'); kn.addColorStop(1, '#5a3418'); ctx.fillStyle = kn; ctx.beginPath(); ctx.arc(jx + 5, 107, 6.5, 0, 7); ctx.fill();
-    // the three jars
+    // soft dunes behind the jars and the floor line
+    ctx.fillStyle = 'rgba(220,198,160,.45)'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.quadraticCurveTo(120, 330, 230, 372); ctx.quadraticCurveTo(300, 396, 360, 362); ctx.lineTo(360, 600); ctx.lineTo(0, 600); ctx.fill();
+    ctx.fillStyle = 'rgba(205,178,135,.35)'; ctx.fillRect(0, 452, 360, 148);
+    ctx.strokeStyle = 'rgba(150,120,80,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 452); ctx.lineTo(360, 452); ctx.stroke();
+    // the bead string, sagging in from the left edge with a little tassel at the end
+    const left = Math.max(0, Math.min(17, A.cap - A.c)), sx0 = -12, sy0 = 26, ex = 225, ey = 66, crv = u => [sx0 + (ex - sx0) * u, sy0 + (ey - sy0) * Math.pow(u, 1.25) + Math.sin(u * Math.PI) * 10];
+    ctx.strokeStyle = 'rgba(150,120,70,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    for (let k = 16; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 16.6); pearl(x, y, 8.6, col, 0); }
+    ctx.fillStyle = '#c9a24a'; ctx.beginPath(); ctx.arc(ex + 9, ey + 2, 3.4, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex + 9, ey + 4); ctx.lineTo(ex + 9, ey + 12); ctx.stroke();
+    // the wooden rod over the active jar
+    const jx = 62 + act * 118, r1 = [jx - 30, 182], r2 = [jx + 44, 150];
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#6e4120'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(...r1); ctx.lineTo(...r2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,160,.45)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(r1[0] + 2, r1[1] - 2.5); ctx.lineTo(r2[0] - 2, r2[1] - 2.5); ctx.stroke();
+    const kx = jx + 7, ky = 167, kn = ctx.createRadialGradient(kx - 2, ky - 2, 1, kx, ky, 8.5); kn.addColorStop(0, '#e0a868'); kn.addColorStop(1, '#4e2c14'); ctx.fillStyle = kn; ctx.beginPath(); ctx.arc(kx, ky, 8, 0, 7); ctx.fill();
+    // the jars
     segs.forEach((sg, k) => {
-      const x = 60 + k * 120, top = 168, w = 96, h = 150, c = JC[sg.id], on = k === act, path = jarShape(x, top, w, h);
-      ctx.save(); ctx.fillStyle = on ? c.tint : 'rgba(255,255,255,.18)'; ctx.fill(path);
-      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.35)'); shine.addColorStop(.18, 'rgba(255,255,255,.08)'); shine.addColorStop(.8, 'rgba(255,255,255,.02)'); shine.addColorStop(1, 'rgba(255,255,255,.25)'); ctx.fillStyle = shine; ctx.fill(path);
-      // beads inside, stacked in rows of six
+      const x = 62 + k * 118, top = 262, w = 108, h = 182, c = JC[sg.id], on = k === act, path = jarShape(x, top, w, h);
+      ctx.save(); ctx.fillStyle = 'rgba(120,90,50,.10)'; ctx.beginPath(); ctx.ellipse(x, top + h + 2, w * .52, 6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = on ? c.tint : 'rgba(255,255,255,.22)'; ctx.fill(path);
+      const shine = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(.16, 'rgba(255,255,255,.10)'); shine.addColorStop(.82, 'rgba(255,255,255,.04)'); shine.addColorStop(1, 'rgba(255,255,255,.32)'); ctx.fillStyle = shine; ctx.fill(path);
       ctx.clip(path);
-      const show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 42)), rr = 7.1;
-      for (let b = 0; b < show; b++) { const row = Math.floor(b / 6), col6 = b % 6, bx = x - 36 + col6 * 14.4 + (row % 2 ? 3.6 : 0), by = top + h - 9 - row * 12.4; const fall = b === show - 1 && on && age < 1 && fx.from + 1 === n;
-        pearl(fall ? lerp(rx2 - 6, bx, ease(age)) : bx, fall ? lerp(top - 60, by, ease(age) * ease(age)) : by, rr, c, fall ? 1 - age : 0); }
+      const per = 5, rr = 9.6, show = Math.round(sg.c / Math.max(1, sg.cap) * Math.min(sg.cap, 40));
+      for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 40 + cl * 20 + (row % 2 ? 2.5 : -2.5) + 1, by = top + h - 12 - row * 17.4; const fall = b === show - 1 && on && age < 1 && fx.from + 1 === n;
+        pearl(fall ? lerp(r2[0] - 8, bx, ease(age)) : bx, fall ? lerp(top - 90, by, ease(age) * ease(age)) : by, rr, c, fall ? 1 - age : 0); }
       ctx.restore();
-      ctx.strokeStyle = on ? 'rgba(120,95,60,.6)' : 'rgba(140,125,100,.45)'; ctx.lineWidth = 1.4; ctx.stroke(path);
-      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 9, top + 40); ctx.lineTo(x - w / 2 + 9, top + h - 20); ctx.stroke();
-      // rim and twine
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = 'rgba(140,125,100,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 3, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.6; [9, 13].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37, top + dy); ctx.quadraticCurveTo(x, top + dy + 3, x + w * .37, top + dy); ctx.stroke(); });
-      // label and count under the jar
+      ctx.strokeStyle = on ? 'rgba(130,100,60,.6)' : 'rgba(150,135,110,.5)'; ctx.lineWidth = 1.5; ctx.stroke(path);
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - w / 2 + 10, top + 44); ctx.lineTo(x - w / 2 + 10, top + h - 24); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w / 2 - 9, top + 50); ctx.lineTo(x + w / 2 - 9, top + h - 40); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.strokeStyle = 'rgba(140,125,100,.65)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 4, 5, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.8; [10, 15].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, top + dy); ctx.quadraticCurveTo(x, top + dy + 4, x + w * .37 + 1, top + dy); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x - 3, top + 15); ctx.lineTo(x - 7, top + 24); ctx.moveTo(x + 3, top + 15); ctx.lineTo(x + 6, top + 23); ctx.stroke();
       const done = sg.c >= sg.cap; ctx.textAlign = 'center'; ctx.direction = 'rtl';
-      ctx.font = `${on ? 700 : 600} 15px Amiri, serif`; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.45)'; ctx.fillText(sg.name, x, top + h + 24);
-      ctx.font = '600 12.5px system-ui, sans-serif'; ctx.direction = 'ltr'; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.4)'; ctx.fillText(`${AN(sg.c)} / ${AN(sg.cap)}${done ? ' ✓' : ''}`, x, top + h + 42);
-      if (on) { ctx.fillStyle = c.b; ctx.beginPath(); ctx.arc(x, top + h + 52, 2.2, 0, 7); ctx.fill(); }
+      ctx.font = `${on ? 700 : 600} 18px Amiri, serif`; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.45)'; ctx.fillText(sg.name, x, 486);
+      ctx.font = '600 14px system-ui, sans-serif'; ctx.direction = 'ltr'; ctx.fillStyle = on ? c.lab : done ? '#5a4a36' : 'rgba(90,75,55,.4)'; ctx.fillText(`${AN(sg.c)} / ${AN(sg.cap)}${done ? ' ✓' : ''}`, x, 508);
+      if (on) { ctx.fillStyle = c.b; ctx.beginPath(); ctx.arc(x, 520, 2.6, 0, 7); ctx.fill(); }
     });
   };
 
-  // the scale: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
-  const LUMPS = Array.from({ length: 11 }, (_, k) => [((k * 37) % 9 - 4) * 6.5, -Math.floor(k / 5) * 6 - ((k * 13) % 3), 5.5 + (k % 3)]);
+  // the scale, full screen: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
+  const LUMPS = Array.from({ length: 16 }, (_, k) => { const row = k < 7 ? 0 : k < 12 ? 1 : k < 15 ? 2 : 3, inRow = [7, 5, 3, 1][row], idx = k - [0, 7, 12, 15][row]; return [(idx - (inRow - 1) / 2) * 12, -row * 9, 8 + (k % 3)]; });
   STY.scale = now => {
     const n = count(), t = target(), p = Math.min(1, n / t), age = (now - fx.t) / 700, wob = age < 1 ? Math.sin(age * 12) * (1 - age) * .025 : 0;
-    // big gold number
-    ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillStyle = '#e9cf8a'; ctx.font = '400 50px Fraunces, Georgia, serif'; ctx.fillText(AN(n), 180, 48);
-    ctx.font = '600 9px system-ui, sans-serif'; ctx.fillStyle = 'rgba(233,207,138,.7)'; ctx.fillText('من ' + AN(t), 180, 64);
-    const cx0 = 180, py = 128, L0 = 128, ang = lerp(.24, -.24, ease(p)) + wob;
-    const gold = ctx.createLinearGradient(0, 100, 0, 410); gold.addColorStop(0, '#f6dc8f'); gold.addColorStop(.5, '#c99a3e'); gold.addColorStop(1, '#8a6422');
-    // pole, finial and base
-    ctx.fillStyle = gold; ctx.fillRect(cx0 - 2.5, py, 5, 232); ctx.beginPath(); ctx.moveTo(cx0, py - 26); ctx.lineTo(cx0 + 4, py - 8); ctx.lineTo(cx0 - 4, py - 8); ctx.fill(); ctx.beginPath(); ctx.arc(cx0, py - 4, 6, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx0 - 22, 358); ctx.lineTo(cx0 + 22, 358); ctx.lineTo(cx0 + 36, 368); ctx.lineTo(cx0 - 36, 368); ctx.closePath(); ctx.fill(); ctx.fillRect(cx0 - 48, 368, 96, 5);
-    // beam
-    ctx.save(); ctx.translate(cx0, py); ctx.rotate(ang); ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-L0, -2); ctx.lineTo(L0, -2); ctx.lineTo(L0, 2); ctx.lineTo(-L0, 2); ctx.fill(); [-L0, L0].forEach(xx => { ctx.beginPath(); ctx.arc(xx, 0, 4, 0, 7); ctx.fill(); }); ctx.restore();
-    ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.arc(cx0, py, 3.5, 0, 7); ctx.fill();
+    ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillStyle = '#e9cf8a'; ctx.font = '400 58px Fraunces, Georgia, serif'; ctx.fillText(AN(n), 180, 62);
+    ctx.font = '700 9.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(233,207,138,.7)'; ctx.fillText('من ' + AN(t), 180, 80);
+    const cx0 = 180, py = 196, L0 = 152, ang = lerp(.26, -.26, ease(p)) + wob;
+    const gold = ctx.createLinearGradient(0, 160, 0, 560); gold.addColorStop(0, '#f8e3a0'); gold.addColorStop(.45, '#d1a64c'); gold.addColorStop(1, '#8a6422');
+    ctx.fillStyle = gold; ctx.fillRect(cx0 - 3.5, py, 7, 330);
+    ctx.beginPath(); ctx.moveTo(cx0, py - 38); ctx.lineTo(cx0 + 5, py - 12); ctx.lineTo(cx0 - 5, py - 12); ctx.fill(); ctx.beginPath(); ctx.arc(cx0, py - 6, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx0 - 14, 516); ctx.lineTo(cx0 + 14, 516); ctx.lineTo(cx0 + 52, 540); ctx.lineTo(cx0 - 52, 540); ctx.closePath(); ctx.fill(); ctx.fillRect(cx0 - 70, 540, 140, 7);
+    ctx.save(); ctx.translate(cx0, py); ctx.rotate(ang); ctx.fillStyle = gold; ctx.fillRect(-L0, -3, L0 * 2, 6); [-L0, L0].forEach(xx => { ctx.beginPath(); ctx.arc(xx, 0, 5.5, 0, 7); ctx.fill(); }); ctx.restore();
+    ctx.fillStyle = '#2a1d08'; ctx.beginPath(); ctx.arc(cx0, py, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff1c4'; ctx.beginPath(); ctx.arc(cx0, py, 2.4, 0, 7); ctx.fill();
     [-1, 1].forEach(sd => {
-      const ex = cx0 + Math.cos(ang) * L0 * sd, ey = py + Math.sin(ang) * L0 * sd, panY = ey + 112, pw = 46;
-      ctx.strokeStyle = 'rgba(240,215,150,.75)'; ctx.lineWidth = .9; ctx.beginPath(); [-pw, -pw * .35, pw * .35, pw].forEach(dx => { ctx.moveTo(ex, ey); ctx.lineTo(ex + dx, panY); }); ctx.stroke();
-      if (sd < 0) LUMPS.forEach(([dx, dy, rr]) => { const g = ctx.createRadialGradient(ex + dx - 2, panY - 6 + dy - 2, 1, ex + dx, panY - 6 + dy, rr); g.addColorStop(0, '#4a4038'); g.addColorStop(1, '#0d0a08'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex + dx, panY - 6 + dy, rr, 0, 7); ctx.fill(); });
-      else {
-        const m = Math.round(p * 46);
-        if (m) { const g = ctx.createRadialGradient(ex, panY - 10, 2, ex, panY - 10, 70); g.addColorStop(0, `rgba(255,214,120,${.25 + .35 * p})`); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, panY - 10, 70, 0, 7); ctx.fill(); }
-        for (let b = 0; b < m; b++) { const row = Math.floor(Math.sqrt(b * 1.9)), w = Math.max(1, 8 - row), idx = b % w, xx = ex + (idx - (w - 1) / 2) * 8.2, yy = panY - 5 - row * 6.4; pearl(xx, yy, 4.4, JC.akbar, b === m - 1 && age < 1 ? 1 - age : 0); }
-      }
-      const pg = ctx.createLinearGradient(0, panY - 4, 0, panY + 12); pg.addColorStop(0, '#f6dc8f'); pg.addColorStop(1, '#8a6422'); ctx.fillStyle = pg; ctx.beginPath(); ctx.moveTo(ex - pw - 4, panY); ctx.quadraticCurveTo(ex, panY + 24, ex + pw + 4, panY); ctx.closePath(); ctx.fill();
-      ctx.font = '700 8.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(120,80,20,.9)'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(sd < 0 ? 'الذنوب' : 'التسبيح', ex, panY + 9);
+      const ex = cx0 + Math.cos(ang) * L0 * sd, ey = py + Math.sin(ang) * L0 * sd, panY = ey + 150, pw = 62;
+      ctx.strokeStyle = 'rgba(240,215,150,.8)'; ctx.lineWidth = 1; ctx.beginPath(); [-pw, 0, pw].forEach(dx => { ctx.moveTo(ex, ey); ctx.lineTo(ex + dx, panY); }); ctx.stroke();
+      if (sd < 0) LUMPS.forEach(([dx, dy, rr]) => { const g = ctx.createRadialGradient(ex + dx - 3, panY - 8 + dy - 3, 1, ex + dx, panY - 8 + dy, rr); g.addColorStop(0, '#4c433b'); g.addColorStop(1, '#0b0907'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex + dx, panY - 8 + dy, rr, 0, 7); ctx.fill(); });
+      else { const m = Math.round(p * 36);
+        if (m) { const g = ctx.createRadialGradient(ex, panY - 14, 2, ex, panY - 14, 95); g.addColorStop(0, `rgba(255,214,120,${.25 + .4 * p})`); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, panY - 14, 95, 0, 7); ctx.fill(); }
+        let b = 0; for (let row = 0; b < m; row++) { const w = Math.max(1, 11 - row * 2); for (let i = 0; i < w && b < m; i++, b++) pearl(ex + (i - (w - 1) / 2) * 10.4, panY - 6 - row * 8.6, 5.4, JC.akbar, b === m - 1 && age < 1 ? 1 - age : 0); } }
+      const pg = ctx.createLinearGradient(0, panY - 4, 0, panY + 16); pg.addColorStop(0, '#f8e3a0'); pg.addColorStop(1, '#8a6422'); ctx.fillStyle = pg; ctx.beginPath(); ctx.moveTo(ex - pw - 6, panY); ctx.quadraticCurveTo(ex, panY + 30, ex + pw + 6, panY); ctx.closePath(); ctx.fill();
+      ctx.font = '700 9px system-ui, sans-serif'; ctx.fillStyle = 'rgba(110,72,18,.95)'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(sd < 0 ? 'الذنوب' : 'التسبيح', ex, panY + 11);
     });
-    ctx.direction = 'rtl'; ctx.font = 'italic 17px Amiri, serif'; ctx.fillStyle = 'rgba(244,228,186,.9)'; ctx.fillText('خفيفة على اللسان… شوف ثقلها في الميزان', 180, 403);
+    ctx.direction = 'rtl'; ctx.font = 'italic 19px Amiri, serif'; ctx.fillStyle = 'rgba(244,228,186,.92)'; ctx.fillText('خفيفة على اللسان', 180, 574); ctx.font = 'italic 15px Amiri, serif'; ctx.fillStyle = 'rgba(233,207,138,.75)'; ctx.fillText('شوف ثقلها في الميزان', 180, 594);
   };
 
-  // the night arch: a silver ball travels around the arch, one step for each dhikr
-  const STARS = Array.from({ length: 90 }, (_, k) => [(k * 97 + 13) % 360, (k * 53 + 7) % 420, (k % 4) * .25 + .35, k]);
-  const ARCH = (() => { const pts = [], L = 78, Rr = 282, base = 372, side = 178, top = 58;
+  // the night arch, full screen: a silver ball travels round the arch, one step per dhikr
+  const STARS = Array.from({ length: 120 }, (_, k) => [(k * 97 + 13) % 360, (k * 53 + 7) % 600, (k % 4) * .25 + .35, k]);
+  const ARCH = (() => { const pts = [], L = 54, Rr = 306, base = 520, side = 272, top = 116;
     for (let y = base; y >= side; y -= 4) pts.push([Rr, y]);
-    for (let u = 0; u <= 1; u += .02) { const x = lerp(Rr, 180, u), y = lerp(side, top, Math.pow(u, 1.6)) - Math.sin(u * Math.PI) * 0; pts.push([Rr - (Rr - 180) * u, side - (side - top) * (1 - Math.pow(1 - u, 1.9))]); }
-    for (let u = 0; u <= 1; u += .02) pts.push([180 - (180 - L) * u, top + (side - top) * Math.pow(u, 1.9)]);
+    for (let i = 0; i <= 50; i++) { const u = i / 50; pts.push([Rr - (Rr - 180) * u, side - (side - top) * (1 - Math.pow(1 - u, 2.1))]); }
+    for (let i = 0; i <= 50; i++) { const u = i / 50; pts.push([180 - (180 - L) * u, top + (side - top) * Math.pow(u, 2.1)]); }
     for (let y = side; y <= base; y += 4) pts.push([L, y]);
     const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return { pts, cum, len: cum[cum.length - 1], at(f) { const d = f * this.len; let i = this.cum.findIndex(c => c >= d); if (i <= 0) return pts[0]; const k = (d - this.cum[i - 1]) / (this.cum[i] - this.cum[i - 1]); return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; } }; })();
   function wrapAr(text, maxW) { const words = text.split(' '), lines = []; let line = ''; for (const w of words) { const tt = line ? line + ' ' + w : w; if (ctx.measureText(tt).width > maxW && line) { lines.push(line); line = w; } else line = tt; } if (line) lines.push(line); return lines; }
   STY.moon = now => {
     const n = count(), t = target(), d = cur(), age = ease((now - fx.t) / 600), f = Math.min(1, n / t), f0 = Math.min(1, Math.max(0, n - 1) / t), pos = n ? lerp(f0, f, age) : 0;
-    for (const [x, y, rr, k] of STARS) { ctx.globalAlpha = .25 + .3 * Math.sin(now / 900 + k * 1.7); ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
-    // arch outline, then the lit part the ball has travelled
-    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(201,170,104,.75)'; ctx.beginPath(); ARCH.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,232,170,.95)'; ctx.lineWidth = 2; ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 8; ctx.beginPath(); const lim = pos * ARCH.len; ARCH.pts.forEach(([x, y], i) => { if (ARCH.cum[i] <= lim) i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(201,170,104,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(60, 372); ctx.lineTo(300, 372); ctx.stroke();
-    // crescent
-    ctx.save(); ctx.fillStyle = '#e9cf8a'; ctx.shadowColor = '#e9cf8a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(180, 104, 11, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(186, 99, 10, 0, 7); ctx.fill(); ctx.restore();
-    // the dhikr inside the arch
-    ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.font = '25px "Amiri Quran", Amiri, serif'; ctx.fillStyle = '#ece3cc';
-    const lines = wrapAr(d.ar, 170); lines.slice(0, 3).forEach((ln, i) => ctx.fillText(ln, 180, 160 + i * 36 - (lines.length - 1) * 8));
-    // the count
-    ctx.direction = 'ltr'; ctx.font = '300 50px Fraunces, Georgia, serif'; ctx.fillStyle = 'rgba(236,227,204,.92)'; ctx.fillText(AN(n), 180, 296);
-    ctx.font = '12px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.6)'; ctx.direction = 'rtl'; ctx.fillText('من ' + AN(t), 180, 316);
-    // the silver ball
-    const [bx, by] = ARCH.at(pos), g = ctx.createRadialGradient(bx - 3, by - 3, 1, bx, by, 8); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#d8dbe0'); g.addColorStop(1, '#7d828c');
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(bx, by, 16, 0, 7); ctx.fill(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill();
-    ctx.font = '12.5px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.55)'; ctx.fillText('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', 180, 398); ctx.font = '10.5px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.4)'; ctx.fillText('الرعد ٢٨', 180, 414);
+    for (const [x, y, rr, k] of STARS) { ctx.globalAlpha = .2 + .3 * Math.sin(now / 900 + k * 1.7); ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    // page dots, title and subtitle above the arch
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = i === 5 ? 'rgba(236,227,204,.9)' : 'rgba(236,227,204,.28)'; ctx.beginPath(); ctx.arc(155 + i * 10, 14, i === 5 ? 2.6 : 2, 0, 7); ctx.fill(); }
+    ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.font = '700 32px Amiri, serif'; ctx.fillStyle = '#efe6cf'; ctx.fillText('ذِكرُ الطُّمأنينة', 180, 56);
+    ctx.font = '15px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.55)'; ctx.fillText(t === 1 ? 'تُقال مرة واحدة' : `تُقال ${AN(t)} ${t <= 10 ? 'مرات' : 'مرة'}`, 180, 82);
+    ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(201,170,104,.8)'; ctx.beginPath(); ARCH.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,232,170,.95)'; ctx.lineWidth = 2.2; ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 9; ctx.beginPath(); const lim = pos * ARCH.len; let started = false; ARCH.pts.forEach(([x, y], i) => { if (ARCH.cum[i] <= lim) { started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; } }); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(201,170,104,.8)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(34, 520); ctx.lineTo(326, 520); ctx.stroke();
+    ctx.save(); ctx.fillStyle = '#e9cf8a'; ctx.shadowColor = '#e9cf8a'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(180, 176, 15, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(188, 169, 13.5, 0, 7); ctx.fill(); ctx.restore();
+    ctx.font = '34px "Amiri Quran", Amiri, serif'; ctx.fillStyle = '#efe6cf'; ctx.direction = 'rtl';
+    const lines = wrapAr(d.ar, 210); lines.slice(0, 3).forEach((ln, i) => ctx.fillText(ln, 180, 262 + i * 50 - (lines.length - 1) * 14));
+    ctx.direction = 'ltr'; ctx.font = '200 70px Fraunces, Georgia, serif'; ctx.fillStyle = 'rgba(236,227,204,.95)'; ctx.fillText(AN(n), 180, 420);
+    ctx.font = '15px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.6)'; ctx.direction = 'rtl'; ctx.fillText('من ' + AN(t), 180, 446);
+    const [bx, by] = ARCH.at(pos), g = ctx.createRadialGradient(bx - 4, by - 4, 1, bx, by, 11); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#d8dbe0'); g.addColorStop(1, '#727782');
+    ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.arc(bx, by, 22, 0, 7); ctx.fill(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, 11, 0, 7); ctx.fill();
+    ctx.font = '15px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.65)'; ctx.fillText('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', 180, 556); ctx.font = '12px Amiri, serif'; ctx.fillStyle = 'rgba(236,227,204,.4)'; ctx.fillText('سورة الرعد · ٢٨', 180, 578);
   };
 
   // 4) the journey: from the dark of sins to the green garden; every dhikr is one more step
