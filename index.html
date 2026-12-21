@@ -665,3 +665,418 @@ body.mp-on .view{padding-bottom:84px}
       <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="adk-all" class="pri">🚗 استمع للكل</button><select id="adk-rec" aria-label="طريقة الاستماع" style="width:auto"></select><select id="adk-big" aria-label="الأذكار المئة" style="width:auto"><option value="listen">١٠٠ مرة: أستمع لها كلها</option><option value="tasbeeh">١٠٠ مرة: أعدّها في المسبحة 📿</option></select><button type="button" id="adk-done">تمت ✓</button><button type="button" id="adk-reset" class="ghost">إعادة العد</button></span></div>
     <div class="mute" style="font-size:12.5px">كل ذكر يُقرأ بعدد مراته، ويُعلن عدده قبله، ويُعدّ لك تلقائيًا. اترك الشاشة واسمع في السيارة أو وأنت تذاكر.</div>
     <div class="mute" style="font-size:12px">اضغط على البطاقة كل مرة تقول الذكر. «استمع للكل» يقرأ كل ذكر بعدد مراته ويعلن العدد قبله ويعدّ لك تلقائيًا، حتى والشاشة مقفولة طالما التطبيق مفتوح. ▶ على البطاقة يقرأ هذا الذكر وحده. النص والصوت من حصن المسلم، والتلاوات الكاملة من MakkahLive / archive.org.</div>
+  </div>
+  <div id="adk-list"><p class="mute">Loading…</p></div>
+</section>
+<div id="q-study" class="hide">
+  <div class="top"><span id="qs-count">WORD 1 OF 4</span><span id="qs-ref"></span><button id="qs-close" type="button">Close</button></div>
+  <div id="qs-ayah"></div>
+  <div class="qs-mid"><div><div id="qs-mean"></div><div id="qs-tl"></div></div><div id="qs-big"></div></div>
+  <canvas id="qs-art"></canvas>
+  <div id="qs-trans"></div>
+  <div class="ctl"><button id="qs-next" type="button">‹ Next word</button><button id="qs-play" type="button">▶ Listen</button><button id="qs-rep" type="button">🔁 Repeat ×5 (hifz)</button><button id="qs-prev" type="button">Previous ›</button></div>
+</div>
+<section class="view hide" id="v-taharah">
+  <div class="th-hero" id="th-hero"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="stack">
+      <div class="panel th-sos" id="th-sos"></div>
+      <div class="panel"><div class="sec"><h2>Last 30 days</h2><span class="mute" id="th-best"></span></div><div class="th-days" id="th-days"></div></div>
+    </div>
+    <div class="stack">
+      <div class="panel th-q" id="th-q"></div>
+      <div class="panel"><div class="sec"><h2>🛡️ What helps</h2></div><ul class="th-tips" id="th-tips"></ul></div>
+    </div>
+  </div>
+</section>
+<style>
+.th-hero{border-radius:22px;padding:22px 18px;color:#fff;background:radial-gradient(120% 90% at 20% 0%,#38bdf8 0%,#0284c7 45%,#075985 100%);box-shadow:0 10px 30px rgba(2,132,199,.25)}
+.th-hero .top{display:flex;align-items:center;gap:18px}
+.th-ring{position:relative;width:118px;height:118px;flex:none}.th-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.th-ring circle{fill:none;stroke-width:9}.th-ring .bg{stroke:rgba(255,255,255,.22)}.th-ring .fg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.th-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;font-weight:700;padding-bottom:12px}.th-ring small{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:12px;opacity:.85}
+.th-hero h2{margin:0;font-size:20px}.th-hero p{margin:4px 0 0;opacity:.9;font-size:14px}
+.th-bar{height:14px;border-radius:999px;background:rgba(255,255,255,.25);margin:16px 0 6px;overflow:hidden}.th-bar i{display:block;height:100%;background:linear-gradient(90deg,#fef08a,#fff);border-radius:999px}
+.th-ms{display:flex;justify-content:space-between;font-size:12px;opacity:.9}
+.th-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.th-btns button{min-height:42px;border-radius:12px;font-weight:600;border:0;padding:0 14px}
+.th-btns .sos{background:#fff;color:#0369a1}.th-btns .slip{background:rgba(255,255,255,.18);color:#fff}
+.th-days{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.th-days i{aspect-ratio:1;border-radius:6px;background:var(--soft)}.th-days i.c{background:#38bdf8}.th-days i.s{background:#f87171}.th-days i.t{outline:2px solid #0284c7;outline-offset:1px}
+.th-q blockquote{margin:0 0 12px;padding:10px 12px;border-right:4px solid #0ea5e9;background:color-mix(in srgb,#0ea5e9 8%,var(--panel));border-radius:10px}
+.th-q blockquote p{margin:0;font-family:"Amiri Quran",Amiri,serif;font-size:19px;line-height:1.9;text-align:right}.th-q blockquote small{color:var(--mute)}
+.th-tips{margin:0;padding-left:18px;line-height:1.7}
+.th-sos{border-top:4px solid #0ea5e9}.th-timer{font-size:40px;font-weight:700;color:#0284c7;font-variant-numeric:tabular-nums}
+.th-steps{display:grid;gap:6px;margin:10px 0}.th-steps label{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.fast{background:linear-gradient(135deg,color-mix(in srgb,#f59e0b 14%,var(--panel)),var(--panel))}.fast h2{font-family:Amiri,serif}
+</style>
+
+<section class="view hide" id="v-iman">
+  <div class="panel im-head">
+    <div class="sec"><h2>🤍 Videos for your iman</h2><span class="mute" id="im-date"></span></div>
+    <div class="im-note" id="im-note" dir="auto"></div>
+    <div id="im-player" class="hide"></div>
+    <div class="im-grid" id="im-list"></div>
+    <div class="row" style="margin-top:12px;gap:8px"><button type="button" data-imm="hosny">+ More from Mustafa Hosny</button><button type="button" data-imm="shaarawy">+ More from Al-Shaarawy</button><span class="mute" id="im-msg" style="font-size:12px"></span></div>
+    <p class="mute" style="font-size:12px;margin:10px 0 0">Young Fishoo picks new videos every day at 4 PM from the official channels of Mustafa Hosny and Sheikh Al-Shaarawy, based on how your week is going (prayers, adhkar, Quran).</p>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <div class="sec"><h2>أدعية · Du'as to say</h2><button type="button" class="pri" id="dua-playall" style="min-height:36px">▶ Play all</button></div>
+      <div id="dua-list"></div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <div class="sec"><h2>My du'as</h2><span class="mute">for the last hour of Friday</span></div>
+        <div id="mydua-list"></div>
+        <form class="gadd" id="mydua-add" style="grid-template-columns:minmax(0,1fr) auto"><input id="mydua-in" placeholder="What do you want to ask Allah for? (Arabic or English)" dir="auto" autocomplete="off"><button class="pri">Add</button></form>
+      </div>
+      <div class="panel"><div class="sec"><h2>Watched</h2><span class="mute" id="im-wcount"></span></div><div id="im-watched"></div></div>
+    </div>
+  </div>
+</section>
+<style>
+.im-note{font-family:Amiri,serif;font-size:18px;margin:0 0 10px;color:var(--ink)}
+.im-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.imv{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--panel)}
+.imv .th{position:relative;aspect-ratio:16/9;background:#0b2b1f center/cover no-repeat;cursor:pointer}
+.imv .th span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;padding:1px 6px;border-radius:6px}
+.imv .th i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:40px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5);opacity:.9}
+.imv .bd{padding:10px 12px;display:grid;gap:6px;flex:1}.imv b{font-family:Amiri,serif;font-size:17px;line-height:1.4}.imv .why{font-size:13px;color:var(--mute)}
+.imv .sh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--pray)}
+.imv .ft{display:flex;gap:6px;padding:0 12px 12px}.imv .ft button,.imv .ft a{min-height:34px;font-size:13px;padding:0 10px;border-radius:10px}.imv.seen{opacity:.6}.imv .ft a{display:inline-flex;align-items:center;border:1px solid var(--line);text-decoration:none;color:inherit;margin-left:auto}
+#im-player{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#000}#im-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dua{padding:10px 0;border-bottom:1px solid var(--line)}.dua:last-child{border:0}.dua p{margin:0;font-family:"Amiri Quran",Amiri,serif;font-size:20px;line-height:1.9;text-align:right}.dua small{display:block;color:var(--mute);font-size:12px}
+.mydua{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mydua span{flex:1;font-family:Amiri,serif;font-size:17px}
+.fri{background:linear-gradient(135deg,color-mix(in srgb,var(--pray) 12%,var(--panel)),var(--panel))}.fri h2{font-family:Amiri,serif}.saw{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;font-weight:400}
+:is(.fri,.fast) .fr{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}:is(.fri,.fast) .fr:last-child{border:0}:is(.fri,.fast) .fr .tt{flex:1}:is(.fri,.fast) .fr small{display:block;color:var(--mute);font-size:12px}:is(.fri,.fast) .fr button{min-height:32px;font-size:12px;padding:0 10px}
+</style>
+
+<section class="view hide" id="v-tasbeeh">
+<div class="tsb" id="tsb">
+  <div class="tsb-head">
+    <button type="button" class="tsb-nav" id="tsb-prev" aria-label="Previous dhikr">‹</button>
+    <div class="tsb-txt"><div class="tsb-ar" id="tsb-ar" lang="ar" dir="rtl"></div><div class="tsb-tr" id="tsb-tr"></div><div class="tsb-en" id="tsb-en"></div></div>
+    <button type="button" class="tsb-nav" id="tsb-next" aria-label="Next dhikr">›</button>
+  </div>
+  <div class="tsb-sty" id="tsb-sty"><button type="button" data-s="flask">🫙 القارورة</button><button type="button" data-s="jars">🏺 البرطمانات</button><button type="button" data-s="scale">⚖️ الميزان</button><button type="button" data-s="moon">🌙 القمر</button><button type="button" data-s="journey">🐎 الرحلة</button></div>
+  <div class="tsb-steps" id="tsb-steps"></div>
+  <div class="tsb-ringw" id="tsb-ringw"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="bg"/><circle cx="32" cy="32" r="28" class="fg" id="tsb-ring-p"/></svg><b id="tsb-n" aria-live="polite">٠</b><small id="tsb-of">من ١٠٠</small></div>
+  <div class="tsb-cv"><canvas id="tsb-c" aria-label="Tasbeeh flask: tap anywhere to count"></canvas><div class="tsb-done" id="tsb-done"></div></div>
+  <div class="tsb-bar">
+    <button type="button" id="tsb-mode" title="تسبيح بعد الصلاة: ٣٣ · ٣٣ · ٣٤">أذكار الصلاة ✦</button>
+    <span id="tsb-tg"><button type="button" data-t="33">٣٣</button><button type="button" data-t="100">١٠٠</button><button type="button" data-t="1000">١٠٠٠</button></span>
+    <button type="button" id="tsb-undo" aria-label="Undo one">↶</button><button type="button" id="tsb-reset" aria-label="Reset">↺</button><button type="button" id="tsb-snd" aria-label="Sound on or off">🔊</button>
+  </div>
+  <div class="tsb-stats" id="tsb-stats" dir="rtl"></div>
+  <div class="tsb-hint" dir="rtl">اضغط في أي مكان للعدّ · اسحب لتغيير الذكر</div>
+</div>
+</section>
+<style>
+.tsb{position:relative;border-radius:22px;overflow:hidden;padding:22px 14px 16px;color:#f1e2b8;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;
+  background:radial-gradient(120% 70% at 50% 0%,#1d5a43 0%,#0f3b2c 45%,#082519 100%);box-shadow:inset 0 0 0 1px rgba(214,190,120,.18)}
+.tsb::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,240,200,.07) 1px,transparent 1.4px);background-size:22px 22px;pointer-events:none}
+.tsb-head{position:relative;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:6px}
+.tsb-nav{background:transparent;border:0;color:rgba(241,226,184,.55);font-size:30px;min-height:44px;padding:0}
+.tsb-ar{font-family:"Amiri Quran",Amiri,serif;font-size:clamp(30px,8vw,44px);line-height:1.5;background:linear-gradient(180deg,#fff0c2,#e2b85c 60%,#b98a35);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 18px rgba(226,184,92,.18)}
+.tsb-tr{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;color:#f3e3b6;margin-top:2px}
+.tsb-en{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;color:rgba(241,226,184,.7)}
+.tsb-sty{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;cursor:default}.tsb-sty button{background:rgba(8,37,25,.5);border:1px solid rgba(214,190,120,.3);color:#f1e2b8;border-radius:999px;min-height:32px;padding:0 11px;font-size:13px;font-family:Amiri,serif}.tsb-sty button.on{background:#d9b260;color:#0f3b2c;border-color:#d9b260;font-weight:700}
+.tsb-hint{letter-spacing:0!important}
+.tsb-steps{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-family:Amiri,serif;font-size:13px}.tsb-steps:empty{display:none}
+.tsb-steps span{padding:1px 10px;border-radius:999px;border:1px solid rgba(214,190,120,.25);color:rgba(241,226,184,.6)}.tsb-steps .on{border-color:#e2b85c;color:#ffe9b0}.tsb-steps .ok{background:rgba(226,184,92,.18)}
+.tsb-ringw{position:relative;width:74px;height:74px;margin:14px auto -6px;z-index:1}
+.tsb-ringw svg{width:100%;height:100%;transform:rotate(-90deg)}.tsb-ringw circle{fill:rgba(8,37,25,.75);stroke-width:3}.tsb-ringw .bg{stroke:rgba(214,190,120,.22)}.tsb-ringw .fg{fill:none;stroke:#e9c46a;stroke-linecap:round;transition:stroke-dashoffset .35s ease}
+.tsb-ringw.full .fg{filter:drop-shadow(0 0 6px #ffd98a)}
+.tsb-ringw b{position:absolute;inset:0;display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:600;color:#fff3cf;padding-bottom:10px;font-variant-numeric:tabular-nums}
+.tsb-ringw small{position:absolute;left:0;right:0;bottom:15px;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:9px;color:rgba(241,226,184,.65)}
+#tsb-n.bump{animation:tsbb .25s ease}@keyframes tsbb{40%{transform:scale(1.18)}}
+.tsb-cv{position:relative;display:flex;justify-content:center}
+.tsb-done{position:absolute;left:0;right:0;top:46%;font-family:Amiri,serif;font-size:22px;color:#ffe7a6;opacity:0;transition:opacity .4s;text-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none}.tsb-done.on{opacity:1}
+.tsb-bar{position:relative;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:6px;cursor:default}#tsb-undo,#tsb-reset,#tsb-snd{width:36px;padding:0}#tsb-tg button{padding:0 10px}
+.tsb-bar button,.tsb-stats button{background:rgba(8,37,25,.5);border:1px solid rgba(214,190,120,.35);color:#f1e2b8;border-radius:999px;min-height:36px;padding:0 13px;font-size:13px}
+.tsb-bar button.on{background:#d9b260;color:#0f3b2c;border-color:#d9b260;font-weight:600}
+#tsb-tg{display:inline-flex;gap:6px}#tsb-tg.hide{display:none}
+.tsb-stats{position:relative;margin-top:12px;font-size:13px;color:rgba(241,226,184,.8);cursor:default}.tsb-stats b{color:#ffe7a6}.tsb-stats button{min-height:28px;padding:0 10px;font-size:12px;margin-left:4px}
+.fstyle{min-height:32px;border-radius:999px;padding:0 12px;font-size:12px;font-weight:600;border:1.5px solid #f59e0b;color:#b45309;background:color-mix(in srgb,#f59e0b 10%,var(--panel))}.fstyle.pro{border-color:#334155;color:#fff;background:#334155}
+.duap{min-height:26px;padding:0 8px;font-size:12px;color:var(--bc)}
+.tsb-hint{position:relative;margin-top:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(241,226,184,.4)}
+@media(max-width:700px){#v-tasbeeh{margin:-6px -4px 0}.tsb{border-radius:18px}}
+</style>
+
+<section class="view hide" id="v-uni">
+  <div class="panel" id="u-next"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="stack">
+      <div class="panel">
+        <div class="sec"><h2>Weekly timetable</h2><span class="mute">lectures · tutorials · labs</span></div>
+        <div id="u-week"></div>
+      </div>
+      <div class="panel">
+        <div class="sec"><h2>Meetings</h2><span class="mute">supervisor, group, office hours</span></div>
+        <div id="u-meet"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <form class="panel" id="u-add">
+        <div class="sec"><h2>Add</h2><span class="mute">or tell Fishoo "I have a CFD lecture every Sunday at 10"</span></div>
+        <div class="seg" id="u-kind">
+          <button type="button" data-k="class" class="on">Lecture / class</button><button type="button" data-k="meet">Meeting</button><button type="button" data-k="study">To study</button><button type="button" data-k="due">Deadline / exam</button>
+        </div>
+        <div class="uform" id="u-form"></div>
+        <button class="pri" style="width:100%;margin-top:8px">Save</button>
+      </form>
+      <div class="panel">
+        <div class="sec"><h2>What to study</h2><span class="mute" id="u-scount"></span></div>
+        <div id="u-study"></div>
+      </div>
+      <div class="panel">
+        <div class="sec"><h2>Term & holidays</h2><button type="button" class="ghost" id="u-hol-t">Edit</button></div>
+        <div id="u-hol"></div>
+        <form class="uform hide" id="u-holf" style="margin-top:8px">
+          <input id="u-h-name" placeholder="Name (Winter holiday)" class="full"><label>From<input id="u-h-from" type="date"></label><label>To<input id="u-h-to" type="date"></label>
+          <button class="full">Add holiday</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.seg button{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px}.seg button.on{background:var(--uni);border-color:var(--uni);color:#fff}
+.uform{display:grid;grid-template-columns:1fr 1fr;gap:8px}.uform .full{grid-column:1/-1}.uform label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.uweek{display:grid;gap:8px}.uday{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}.uday>b{font-size:13px;color:var(--mute);padding-top:8px}.uday.today>b{color:var(--uni)}
+.ucls{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--uc,var(--uni));border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.ucls .tt{flex:1;min-width:0}.ucls small{color:var(--mute);display:block;font-size:12px}.ucls time{font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;white-space:nowrap}
+.umod{font-size:12px;font-weight:600;color:var(--uni);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.ust{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.ust:last-child{border:0}.ust .tt{flex:1}.ust.done .tt{opacity:.45;text-decoration:line-through}
+.ubadge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}.ubadge.hot{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}.ubadge.ex{background:color-mix(in srgb,var(--uni) 14%,transparent);color:var(--uni)}
+.unext{display:flex;gap:14px;align-items:center}.unext .ic{font-size:30px}.unext b{font-size:18px;display:block}
+.wal .w{cursor:pointer}.wal .w.sel{border-color:var(--money);box-shadow:0 0 0 2px color-mix(in srgb,var(--money) 25%,transparent)}
+#w-edit{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+#w-edit h3{margin:0;font-size:15px}.we-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}.we-row.two{grid-template-columns:1fr auto}
+.we-row>span.row{flex-wrap:nowrap}.we-row>span.row button{flex:1;white-space:nowrap}.we-quick{display:flex;gap:6px;flex-wrap:wrap}.we-quick button{min-height:34px;padding:0 12px}
+.we-hist{font-size:13px}.we-hist div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}.we-hist .p{color:var(--money)}.we-hist .m{color:var(--bad)}
+@media(max-width:560px){.we-row{grid-template-columns:1fr 1fr}.we-row>button,.we-row>span.row{grid-column:1/-1}}
+</style>
+
+<section class="view hide" id="v-money">
+  <div class="kpis">
+    <div class="panel"><div class="mute">Spent today</div><b id="k-today">0</b><span class="mute">EGP</span></div>
+    <div class="panel"><div class="mute">This month</div><b id="k-month">0</b><span class="mute" id="k-monthsub">EGP</span></div>
+    <div class="panel"><div class="mute">Budget left</div><b id="k-left">—</b><span class="mute" id="k-leftsub">set a budget below</span></div>
+    <div class="panel"><div class="mute">Saved in goals</div><b id="k-saved">0</b><span class="mute">EGP</span></div>
+  </div>
+  <div class="mtabs" id="mtabs"><button type="button" data-mtab="home" class="on" style="--bc:#0e9f6e">🏠 Overview</button><button type="button" data-mtab="add" style="--bc:#f97316">➕ Add</button><button type="button" data-mtab="wal" style="--bc:#2563eb">💳 Wallets</button><button type="button" data-mtab="bills" style="--bc:#7c3aed">📅 Bills</button><button type="button" data-mtab="goals" style="--bc:#db2777">🎯 Goals</button></div>
+  <div class="mgrid" id="mgrid">
+    <div class="panel budcard" data-mt="home" id="m-budcard"></div>
+      <div class="panel" data-mt="home"><div class="sec"><h2>This month</h2><span class="mute" id="m-mname"></span></div><div id="m-list"></div></div>
+      <div class="panel" data-mt="home"><div class="sec"><h2>By category</h2></div><div id="m-cbars"></div><div id="m-forbars" style="margin-top:10px"></div>
+        
+      </div>
+      <form class="panel" data-mt="add" id="m-add">
+        <div class="sec"><h2>Add spending</h2><span class="mute">or tell Fishoo "I paid 120 for lunch"</span></div>
+        <div class="madd2">
+          <input id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="EGP" aria-label="Amount in EGP">
+          <input id="m-note" placeholder="What for? (optional)" autocomplete="off">
+          <input id="m-date" type="date" aria-label="Date">
+          <button class="pri">Add</button>
+          <select id="m-from" aria-label="Paid from" style="grid-column:1/-1"></select>
+        </div>
+        <div class="cats" id="m-cats"></div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="mute" style="font-size:12px">Paid for:</span><div class="cats" id="m-for" style="margin:0"></div></div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <label class="btnl">📷 Scan bill / receipt<input type="file" id="m-scan" accept="image/*,application/pdf" class="hide"></label>
+          <label class="btnl">📎 Attach receipt<input type="file" id="m-rcpt" accept="image/*,application/pdf" class="hide"></label>
+          <span class="mute" id="m-rmsg" style="font-size:12px"></span>
+        </div>
+      </form>
+      <form class="panel calc" data-mt="add" id="c-form">
+        <div class="sec"><h2>Can I afford it?</h2><span class="mute">calculator</span></div>
+        <div class="row"><input id="c-amt" type="number" min="0" step="0.01" placeholder="Price in EGP" style="flex:1"><input id="c-what" placeholder="What is it?" style="flex:1.4" autocomplete="off"></div>
+        <div class="res" id="c-res"><span class="mute">Type a price to see which wallets it would come from and what's left.</span></div>
+        <div class="row" style="margin-top:10px"><button class="pri" id="c-pay" disabled>Buy it: take the money now</button></div>
+      </form>
+      <div class="panel" data-mt="wal">
+        <div class="sec"><h2>My wallets</h2><button type="button" class="ghost" id="w-toggle">+ Wallet / income</button></div>
+        <p class="mute" style="margin:-4px 0 8px;font-size:12px">Tap a wallet to add, take out, move money or fix its balance.</p>
+        <div class="wal" id="w-list"></div>
+        <div id="w-edit" class="hide"></div>
+        <div id="w-forms" class="hide">
+          <form class="wform" id="w-add">
+            <input id="w-name" placeholder="Wallet name (Savings, Weekly money, Salary, Cash…)" class="full" autocomplete="off">
+            <input id="w-start" type="number" step="0.01" placeholder="Current balance EGP">
+            <select id="w-every" aria-label="Refills"><option value="">No automatic refill</option><option value="week">Refills every week</option><option value="month">Refills every month</option></select>
+            <input id="w-refill" type="number" step="0.01" placeholder="Refill amount EGP">
+            <select id="w-day" aria-label="Refill day"></select>
+            <label class="row full" style="--c:var(--money)"><input type="checkbox" id="w-protect"> <span>Protect it: only use when other wallets are empty (good for Savings)</span></label>
+            <button class="pri full">Save wallet</button>
+          </form>
+          <form class="wform" id="i-add" style="margin-top:14px">
+            <input id="i-amt" type="number" step="0.01" min="0" placeholder="Money received EGP">
+            <select id="i-to" aria-label="Into wallet"></select>
+            <input id="i-note" placeholder="From? (salary, gift, freelance…)" class="full" autocomplete="off">
+            <button class="full">Add income</button>
+          </form>
+        </div>
+      </div>
+      <div class="panel" data-mt="bills">
+        <div class="sec"><h2>Monthly payments & subscriptions</h2><span class="mute" id="s-total"></span></div>
+        <div id="s-list"></div>
+        <form class="gadd" id="s-add">
+          <input id="s-name" placeholder="e.g. Internet, Gym, Netflix, Phone, Dad's car loan" autocomplete="off">
+          <input id="s-amt" type="number" min="0" step="0.01" placeholder="EGP / month">
+          <select id="s-day" aria-label="Day of month"></select>
+          <select id="s-for" aria-label="Paid for"><option>Me</option><option>Dad</option><option>Mum</option><option>Work</option><option>Family</option></select>
+          <button class="pri">Add</button>
+        </form>
+        <p class="mute" style="margin:8px 0 0;font-size:12px">Each one is taken from your wallets automatically on its day, with a reminder the day before.</p>
+      </div>
+      <div class="panel" data-mt="bills">
+        <div class="sec"><h2>Want to subscribe</h2><span class="mute">reminder every 2 days</span></div>
+        <div id="wish-list"></div>
+        <form class="gadd" id="wish-add" style="grid-template-columns:minmax(0,1fr) 110px auto">
+          <input id="wish-name" placeholder="e.g. Coursera Plus, ChatGPT Plus, Gym" autocomplete="off">
+          <input id="wish-cost" placeholder="Price (opt.)" autocomplete="off">
+          <button class="pri">Add</button>
+        </form>
+      </div>
+      <div class="panel" data-mt="goals">
+        <div class="sec"><h2>Savings & things to pay for</h2></div>
+        <div id="g-list"></div>
+        <form class="gadd" id="g-add">
+          <input id="g-name" placeholder="e.g. Laptop, Umrah, Car service, Coursera" autocomplete="off">
+          <select id="g-kind" aria-label="Type"><option value="save">Saving goal</option><option value="pay">To pay</option></select>
+          <input id="g-target" type="number" min="0" placeholder="Target EGP">
+          <input id="g-due" type="date" aria-label="By date">
+          <button class="pri">Add</button>
+        </form>
+      </div>
+  </div>
+</section>
+<style>
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:none;min-height:40px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--bc) 40%,transparent);color:var(--bc);background:color-mix(in srgb,var(--bc) 8%,var(--panel))}
+.mtabs button.on{background:var(--bc);border-color:var(--bc);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--bc) 35%,transparent)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+#mgrid>[data-mt]{display:none}#mgrid>[data-mt].mt-on{display:block}
+.budcard{border-top:4px solid #0e9f6e;background:linear-gradient(180deg,color-mix(in srgb,#0e9f6e 7%,var(--panel)),var(--panel))}
+.budcard .bsteps{display:grid;gap:12px}.budcard .bst{display:grid;gap:6px}.budcard .bst>b{font-size:14px}.budcard .bst .row input,.budcard .bst .row select{flex:1;min-width:0}
+.budcard .num{font-size:30px;font-weight:700;letter-spacing:-.02em;color:#0e9f6e;font-variant-numeric:tabular-nums}
+.budbar{height:14px;border-radius:999px;background:color-mix(in srgb,#0e9f6e 14%,var(--soft));overflow:hidden;margin:8px 0}.budbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#0e9f6e)}
+.budbar.warn i{background:linear-gradient(90deg,#f59e0b,#f97316)}.budbar.over i{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+.budstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.budstats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.budstats small{display:block;color:var(--mute);font-size:11px}.budstats b{font-size:16px;font-variant-numeric:tabular-nums}
+</style>
+<section class="view hide" id="v-files">
+  <div class="fbar"><input id="f-search" type="search" placeholder="Search my files… (name, folder, tag)" autocomplete="off"><label class="pri" style="display:grid;place-items:center;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer">+ Add files<input type="file" id="f-input" multiple class="hide"></label></div>
+  <div class="drop" id="f-drop">Drop files here, or tap “+ Add files”. Each file is filed into a folder automatically (ID, passport, certificates, university…) and you can change it.</div>
+  <div class="mute" id="f-msg" style="margin-bottom:8px"></div>
+  <div class="fchips" id="f-chips"></div>
+  <div class="flist" id="f-list"></div>
+  <p class="mute" style="margin-top:14px">Files are stored privately in your own account; only you can open them. Opening a file needs internet.</p>
+</section>
+<section class="view hide" id="v-office">
+  <div class="office">
+    <div class="panel scene">
+      <div id="fish3d" class="fish3d" role="img" aria-label="Young Fishoo at his desk">
+<div id="fish-bubble" dir="rtl"></div>
+      <svg viewBox="0 0 400 260" role="img" aria-label="Young Fishoo at his desk">
+        <rect width="400" height="260" fill="var(--soft)"/>
+        <rect x="236" y="26" width="132" height="92" rx="8" id="win" fill="#bfe3f5" stroke="var(--line)" stroke-width="3"/>
+        <circle id="sun" cx="330" cy="54" r="13" fill="#ffd24a"/>
+        <path d="M236 98 L262 80 L282 92 L304 74 L330 94 L350 84 L368 98 L368 118 L236 118Z" fill="#d9c49a" opacity=".85"/>
+        <line x1="302" y1="26" x2="302" y2="118" stroke="var(--line)" stroke-width="3"/>
+        <text x="40" y="52" font-family="Amiri,serif" font-size="22" fill="var(--mute)">بسم الله</text>
+        <rect x="30" y="70" width="70" height="46" rx="4" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+        <rect x="38" y="80" width="40" height="4" rx="2" fill="var(--proj)"/><rect x="38" y="90" width="28" height="4" rx="2" fill="var(--learn)"/><rect x="38" y="100" width="48" height="4" rx="2" fill="var(--hifz)"/>
+        <g id="fish">
+          <rect x="164" y="96" width="72" height="62" rx="24" fill="var(--panel)" stroke="var(--fish)" stroke-width="3"/>
+          <line x1="200" y1="96" x2="200" y2="80" stroke="var(--fish)" stroke-width="3"/><circle cx="200" cy="76" r="5" fill="var(--fish)"/>
+          <g id="fish-eyes"><circle cx="186" cy="124" r="6" fill="var(--ink)"/><circle cx="214" cy="124" r="6" fill="var(--ink)"/></g>
+          <path d="M190 140 Q200 147 210 140" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <rect x="176" y="160" width="48" height="24" rx="10" fill="var(--fish)"/>
+        </g>
+        <rect x="40" y="184" width="320" height="14" rx="4" fill="#b98a5a"/>
+        <rect x="60" y="198" width="10" height="50" fill="#9c7248"/><rect x="330" y="198" width="10" height="50" fill="#9c7248"/>
+        <rect x="250" y="150" width="62" height="34" rx="4" fill="var(--ink)"/><rect x="246" y="182" width="70" height="4" rx="2" fill="var(--mute)"/>
+        <rect x="258" y="158" width="30" height="3" fill="var(--pray)"/><rect x="258" y="165" width="44" height="3" fill="var(--today)"/>
+        <rect x="96" y="166" width="22" height="18" rx="3" fill="var(--proj)"/><path d="M118 170 q8 2 0 10" stroke="var(--proj)" stroke-width="3" fill="none"/>
+        <rect x="340" y="150" width="20" height="34" rx="4" fill="#d07a4a"/><path d="M350 150 q-14 -22 -4 -34 M350 150 q12 -20 6 -32 M350 150 q-2 -26 0 -40" stroke="#2f8f4e" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </svg>
+      </div>
+      <div class="cap"><div><b>Young Fishoo</b><div class="mute">Your assistant · reads your tasks, projects, courses, hifz & prayers</div></div><span class="mute" id="fish-state">At his desk</span></div>
+    </div>
+    <div class="panel chat">
+      <div class="sec"><h2>Talk to Fishoo</h2><span class="row" style="gap:6px"><button type="button" class="fstyle" data-fstyle>😄 Friendly</button><button class="ghost" data-voice>🎙 Young Fishoo</button><button class="ghost" id="chat-clear">Clear</button></span></div>
+      <div id="chat-log"></div>
+      <div class="chips" id="chips"><button type="button">Give me a business tip for today 💼</button>
+        <button type="button">Plan my day around the prayers</button>
+        <button type="button">What's due this week?</button>
+        <button type="button">I finished today's hifz</button>
+        <button type="button">How am I doing on TIKAH?</button>
+        <button type="button">Log 1 hour of Modern Robotics</button>
+      </div>
+      <form id="chat-form"><input id="chat-in" placeholder="Ask or tell Fishoo… (Arabic or English)" autocomplete="off"><button class="pri">Send</button></form>
+    </div>
+  </div>
+  <div class="panel" id="brief" style="margin-top:14px"></div>
+<style>
+.bh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:12px 0 6px;font-weight:600}
+.bitem{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:inherit;text-decoration:none}
+.bitem:hover{border-color:var(--fish)}.bitem b{font-weight:600}.bitem span{font-size:14px}.bitem em{font-style:normal;font-size:12px;color:var(--fish)}
+.btry{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--fish) 9%,transparent);margin-top:6px}
+</style>
+</section>
+</main>
+</div>
+
+<div id="mp" class="hide"><button type="button" id="mp-p" aria-label="Previous">⏮</button><button type="button" id="mp-pp" aria-label="Play or pause">▶</button><button type="button" id="mp-n" aria-label="Next">⏭</button><div id="mp-t" role="button"></div><div id="mp-a"></div><button type="button" id="mp-x" aria-label="Close player">✕</button></div>
+<div id="bs" class="hide" role="dialog" aria-modal="true" aria-labelledby="bs-title"><div class="bs-card">
+  <div class="bs-head"><div><span class="bs-kind" id="bs-kind"></span><h3 id="bs-title"></h3><a id="bs-open" target="_blank" rel="noopener">Open original ↗</a></div><button type="button" class="ghost" id="bs-x" aria-label="Close">✕</button></div>
+  <div class="bs-tabs" id="bs-tabs"><button type="button" data-bm="explain">📖 Explain</button><button type="button" data-bm="plan">🗓️ Plan it</button><button type="button" data-bm="quiz">❓ Quiz me</button><button type="button" data-bm="wish" id="bs-wish">🔔 Remind me to subscribe</button><button type="button" data-bm="ask">💬 Ask Fishoo</button></div>
+  <div id="bs-body"></div>
+</div></div>
+<style>
+#bs{position:fixed;inset:0;z-index:30;background:rgba(10,12,20,.45);display:grid;place-items:end center}
+.bs-card{width:min(720px,100%);max-height:88vh;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+@media(min-width:760px){#bs{place-items:center}.bs-card{border-radius:18px}}
+.bs-head{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}.bs-head h3{margin:4px 0;font-size:18px;line-height:1.3}.bs-head a{font-size:13px;color:var(--fish)}
+.bs-kind{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--fish);font-weight:600}
+.bs-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.bs-tabs button{min-height:36px;padding:0 12px;border-radius:999px;font-size:13px}.bs-tabs button.on{background:var(--fish);border-color:var(--fish);color:#fff}
+#bs-body{font-size:15px;line-height:1.55}#bs-body h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}#bs-body ul{margin:0;padding-left:20px}#bs-body li{margin:3px 0}
+.bs-load{display:flex;gap:10px;align-items:center;color:var(--mute);padding:18px 0}.bs-load i{width:10px;height:10px;border-radius:50%;background:var(--fish);animation:bsp 1s infinite alternate}@keyframes bsp{to{opacity:.2;transform:scale(.6)}}
+.bs-note{font-size:12px;color:var(--mute);margin-top:10px}
+.bs-step{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}.bs-step b{font-weight:600}.bs-step small{color:var(--mute);display:block}.bs-step .d{font-size:12px;color:var(--fish);white-space:nowrap}
+.qz{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}.qz p{margin:0 0 8px;font-weight:600}.qz button{display:block;width:100%;text-align:left;margin:5px 0;min-height:40px;padding:8px 12px;border-radius:10px;font-weight:400}
+.qz button.ok{background:color-mix(in srgb,var(--money) 16%,transparent);border-color:var(--money)}.qz button.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:var(--bad)}.qz .why{font-size:13px;color:var(--mute);margin-top:6px}
+.qz-score{font-size:18px;font-weight:600;padding:10px 0}
+.bitem[data-bi]{cursor:pointer;text-align:left}.bitem .tap{font-size:11px;color:var(--mute)}
+.wishi{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.wishi .tt{flex:1}.wishi small{color:var(--mute);display:block}
+</style>
+<nav class="tabs" id="tabs">
+  <a href="#today" data-v="today" style="--k:var(--today)"><i></i>Today</a>
+  <a href="#prayer" data-v="prayer" style="--k:var(--pray)"><i></i>Prayer</a>
+  <a href="#quran" data-v="quran" style="--k:var(--quran)"><i></i>Quran</a>
+  <a href="#money" data-v="money" style="--k:var(--money)"><i></i>Money</a>
+  <a href="#office" data-v="office" style="--k:var(--fish)"><i></i>Fishoo</a>
+  <a href="#" id="more-btn" style="--k:var(--mute)"><i></i>More</a>
+</nav>
+<div id="more" class="hide"><div class="sheet">
+  <a href="#hifz" style="--k:var(--hifz)"><i></i>Hifz</a>
+  <a href="#adhkar" style="--k:var(--pray)"><i></i>Adhkar</a>
+  <a href="#tasbeeh" style="--k:var(--quran)"><i></i>Tasbeeh 📿</a>
+  <a href="#iman" style="--k:var(--pray)"><i></i>Iman 🤍</a>
+  <a href="#taharah" style="--k:#0ea5e9"><i></i>Taharah 🛡️</a>
+  <a href="#projects" style="--k:var(--proj)"><i></i>Projects</a>
+  <a href="#learn" style="--k:var(--learn)"><i></i>Learning</a>
+  <a href="#uni" style="--k:var(--uni)"><i></i>University</a>
+  <a href="#files" style="--k:var(--files)"><i></i>My files</a>
+</div></div>
+
+<script src="vendor/adhan.js?v=14"></script>
+<script src="vendor/supabase.js?v=14"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<script type="module" src="fish3d.js?v=27"></script>
+<script src="player.js?v=16" defer></script>
+<script src="quran.js?v=18" defer></script>
+<script src="adhkar.js?v=5" defer></script>
+<script src="app.js?v=30"></script>
+<script src="tasbeeh.js?v=3"></script>
+</body>
+</html>
