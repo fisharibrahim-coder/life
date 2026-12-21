@@ -527,8 +527,9 @@ async function askFishoo(text, audio) {
     try {
       await flush();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1), style: fStyle }) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1), style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }) });
       ans = await r.json();
+      if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
     } catch (e) { ans = { reply: "I'm not reachable right now. Try again in a minute." }; }
@@ -536,7 +537,7 @@ async function askFishoo(text, audio) {
   }
   chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [] }); saveChat(); renderChat();
   if (ans.done && ans.done.length) dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
-  if (location.hash === '#office') { if (speakOn) speak(ans.reply); else fishTalk(ans.reply); }
+  if (location.hash === '#office') fishTalk(ans.reply);
   return ans;
 }
 
@@ -609,7 +610,7 @@ async function speak(t, force) {
   }
   fishTalk(t); // no other voice: if his voice can't load, he just shows the text
 }
-addEventListener('fishoo-say', e => speak(e.detail));
+addEventListener('fishoo-say', e => fishTalk(e.detail));
 syncVoiceBtn();
 let fStyle = localStorage.getItem('life-fstyle') || 'friendly';
 function syncStyle() { document.querySelectorAll('[data-fstyle]').forEach(b => { b.textContent = fStyle === 'pro' ? '💼 Professional' : '😄 Friendly'; b.classList.toggle('pro', fStyle === 'pro'); b.title = 'Tap to switch how Fishoo answers'; }); }
@@ -624,7 +625,6 @@ async function askHome(text, audio) {
   if (!ans) { out.textContent = ''; return; }
   const heard = audio && ans.heard ? `<div class="heard">You said: “${esc(ans.heard)}”</div>` : '';
   out.innerHTML = heard + esc(ans.reply || '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
-  speak(ans.reply);
 }
 $('ask-form').addEventListener('submit', e => { e.preventDefault(); const v = $('ask-in').value; $('ask-in').value = ''; if (v.trim()) askHome(v); });
 
