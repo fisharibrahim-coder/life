@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <title>Princess World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Baloo+Bhaijaan+2:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff4f8,#1c1430);--card:light-dark(#ffffff,#2a1f45);--ink:light-dark(#2a1838,#f8eef6);--soft:light-dark(#7a6a86,#c2b2d0);--sky:#d6488a;--sun:#ffc23d;--pop:#7b4fd6;--leaf:#20a77a;--line:light-dark(#f6dbe8,#3a2a55)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -61,7 +61,7 @@ main{max-width:900px;margin:-40px auto 0;padding:0 16px 48px;position:relative}
 .tile:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .tile b{display:block;font-size:52px;line-height:1.2}
 .tile span{display:block;font-size:14px;font-weight:500;margin-top:4px}
-.t1{background:var(--sun)}.t2{background:#8fe0bd}.t3{background:#ffa3c4}.t4{background:#d7b8ff}.t6{background:#ffd9a0}.t5{background:#9fd8ff}
+.t1{background:var(--sun)}.t2{background:#8fe0bd}.t3{background:#ffa3c4}.t4{background:#d7b8ff}.t7{background:#ffcf9e}.t8{background:#c6f0a8}.t9{background:#f7c6ff}.t6{background:#ffd9a0}.t5{background:#9fd8ff}
 @media(max-width:560px){.jarRow{grid-template-columns:minmax(0,140px) minmax(0,1fr)}.jarRow h2{font-size:32px}.tile{font-size:18px}.tile b{font-size:40px}}
 </style>
 <main>
@@ -79,6 +79,9 @@ main{max-width:900px;margin:-40px auto 0;padding:0 16px 48px;position:relative}
     <button class="tile t6" data-go="world"><b>🏡</b>Play as me<span>Dorra's garden</span></button>
     <button class="tile t4" data-go="dress"><b>👗</b>Dress up</button>
     <button class="tile t5" data-go="draw"><b>🖍️</b>Draw &amp; colour</button>
+    <button class="tile t7" data-go="lessons"><b>🎬</b>Draw with me<span>Watch and draw on paper</span></button>
+    <button class="tile t8" data-go="crafts"><b>✂️</b>Crafts<span>Make something lovely</span></button>
+    <button class="tile t9" data-go="art"><b>🖼️</b>My art<span>Your art wall</span></button>
     <button class="tile t3" data-go="shop"><b>🎁</b>Rewards</button>
   </div>
 </section>
@@ -294,6 +297,36 @@ main{max-width:900px;margin:-40px auto 0;padding:0 16px 48px;position:relative}
 .agWrap canvas{display:block;width:100%;height:auto;touch-action:none}
 .wstar2{background:var(--sun);color:#2a1838;border-radius:99px;padding:4px 14px;font-weight:800;font-size:20px}
 </style>
+<style>
+@keyframes drawLine{to{stroke-dashoffset:0}}
+.hint2{text-align:center;font-weight:800;font-size:18px;background:var(--card);border-radius:16px;padding:10px;box-shadow:0 4px 0 var(--line)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.lcard{background:var(--card);border-radius:20px;padding:12px 8px;box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:130px;justify-content:center}
+.lcard b{font-size:52px;line-height:1.1}.lcard span{font-weight:800;font-size:18px;line-height:1.1;text-align:center}.lcard small{color:var(--soft);font-size:13px;text-align:center}
+.lplay{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 6px 0 var(--line)}
+.lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lhead b{flex:1;font-size:22px}
+.lstage{background:#fff;border-radius:18px;margin:12px auto;max-width:420px;aspect-ratio:1;border:3px solid var(--line)}
+.lstage svg{width:100%;height:100%;display:block}
+.lcap{text-align:center;font-size:24px;font-weight:800;line-height:1.2;margin:6px 0 10px}
+.sh{margin:14px 0 6px;font-size:20px;color:var(--sky)}
+.mats{display:flex;flex-wrap:wrap;gap:8px}.mats span{background:var(--bg);border:2px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:700}
+.csteps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.csteps li{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:16px;padding:10px}
+.csteps li b{font-size:40px;flex:none}.csteps li span{font-size:18px;font-weight:600;line-height:1.3}
+.csteps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sky);color:#fff;font-weight:800;margin-right:8px;font-size:15px}
+.helpbox{background:light-dark(#fff3d6,#4a3a20);border-radius:14px;padding:8px 12px;font-weight:700}
+.stepsbar{display:flex;justify-content:center;gap:8px;margin:6px 0}.stepsbar span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--line);opacity:.5}.stepsbar span.on{opacity:1;background:var(--sun)}
+.arhelp{font-family:"Baloo Bhaijaan 2","Noto Sans Arabic",sans-serif;background:light-dark(#eef7ff,#203048);border-radius:12px;padding:8px 12px;font-size:17px;font-weight:600}
+.artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.artgrid figure{margin:0;background:#fff;border-radius:6px;padding:8px 8px 4px;box-shadow:0 6px 14px rgba(0,0,0,.15);transform:rotate(-1.2deg)}
+.artgrid figure:nth-child(2n){transform:rotate(1.4deg)}
+.artgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block}
+.artgrid figcaption{color:#2a1838;font-weight:800;font-size:14px;padding-top:4px}.artgrid small{display:block;font-weight:500;color:#7a6a86}
+</style>
+<section id="v-lessons" class="hide"><div class="vh"><h2>Draw with me</h2><span class="note">Watch each step, then draw it on paper</span></div><div id="lessonBox"></div></section>
+<section id="v-crafts" class="hide"><div class="vh"><h2>Crafts</h2><span class="note">Easy things to make with Mummy</span></div><div id="craftBox"></div></section>
+<section id="v-art" class="hide"><div class="vh"><h2>My art</h2><span class="note">Everything you drew and made</span></div><div id="artBox"></div></section>
+
 <section id="v-quiz" class="hide"><div class="card" id="quizBox"></div></section>
 
 <section id="v-shop" class="hide">
@@ -866,7 +899,7 @@ const FR_NUM=["zéro","un","deux","trois","quatre","cinq","six","sept","huit","n
 const OBJ=["🍎","🐥","⚽","🌸","🚗","🍓","🐞","🎈"];
 const ANIM=[["cat","🐱"],["dog","🐶"],["frog","🐸"],["lion","🦁"],["duck","🦆"],["fish","🐟"],["bee","🐝"],["owl","🦉"],["pig","🐷"],["cow","🐮"]];
 
-let S={settings:null,days:{},redeems:{},princess:null,progress:null,pages:{},photo:null};
+let S={settings:null,days:{},redeems:{},princess:null,progress:null,pages:{},photo:null,art:{}};
 let mode="loading",db=null,dayExists={},settingsExist=false;
 const set$=()=>S.settings||DEF;
 const $=i=>document.getElementById(i);
@@ -877,7 +910,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 
 /* ---------- local fallback ---------- */
 const LK="dorra-star-world-v1";
-function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LK)||"null");if(v)S={settings:v.settings||null,days:v.days||{},redeems:v.redeems||{},princess:v.princess||null,progress:v.progress||null}}catch(e){}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LK)||"null");if(v)S={settings:v.settings||null,days:v.days||{},redeems:v.redeems||{},princess:v.princess||null,progress:v.progress||null,art:v.art||{}}}catch(e){}}
 function saveLocal(){if(mode!=="local")return;try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
 
 /* ---------- totals ---------- */
@@ -919,7 +952,7 @@ function note(m){$("sync").textContent=m}
 
 /* ---------- views ---------- */
 let view="home";
-function go(v){if(v==="world"&&!gatePass&&view!=="world"){startQuiz(()=>go("world"));return}view=v;if(v!=="home"&&v!=="dress"&&v!=="world")P3.stop();if(v==="draw")setTimeout(renderDraw,0);for(const s of ["home","day","games","play","shop","mum","dress","draw","world","quiz"])$("v-"+s).classList.toggle("hide",s!==v);if(v!=="mum")mumOpen=false;render();scrollTo({top:0,behavior:"smooth"});try{window.claude?.hot?.snapshot(()=>({view:view==="play"||view==="mum"?"home":view}))}catch(e){}}
+function go(v){if(v==="world"&&!gatePass&&view!=="world"){startQuiz(()=>go("world"));return}view=v;if(v!=="home"&&v!=="dress"&&v!=="world")P3.stop();if(v==="draw")setTimeout(renderDraw,0);for(const s of ["home","day","games","play","shop","mum","dress","draw","world","quiz","lessons","crafts","art"])$("v-"+s).classList.toggle("hide",s!==v);if(v!=="mum")mumOpen=false;render();scrollTo({top:0,behavior:"smooth"});try{window.claude?.hot?.snapshot(()=>({view:view==="play"||view==="mum"?"home":view}))}catch(e){}}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.dataset.go)});
 $("homeBtn").onclick=()=>go("home");
 
@@ -947,6 +980,9 @@ function render(){
   if(view==="games")renderGames();
   if(view==="shop")renderShop();
   if(view==="dress")renderDress();
+  if(view==="lessons"&&!LS)lessonList();
+  if(view==="crafts"&&!document.getElementById("cDone"))craftList();
+  if(view==="art")artWall();
   if(view==="world")renderWorld();
   if(view!=="home"&&view!=="dress"&&view!=="play"&&view!=="world")P3.stop();
   if(view==="mum"&&mumOpen)renderMum();
@@ -1111,6 +1147,9 @@ function renderMum(){
   <h3>Most game stars per day</h3>
   <input id="capIn" type="number" min="0" max="50" value="${+draft.gameCap||0}" style="max-width:120px" aria-label="Most game stars per day">
   <div class="row" style="justify-content:flex-start;margin-top:20px"><button class="btn" id="saveSet">Save changes</button><button class="btn alt" id="resetSet">Cancel</button></div>
+  <h3>Help for Mummy</h3>
+  <p class="note">Show short Arabic help on Mummy's screens on this phone.</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn ${mumAr()?"":"alt"}" id="arTog">${mumAr()?"✓ Arabic help is on":"Turn on Arabic help"}</button></div>
   <h3>Mummy's PIN</h3>
   <p class="note">${set$().pinHash?"A PIN is set. Mummy types it to check Dorra's quiz answers.":"No PIN yet. Set one so Mummy can check Dorra's quiz answers."} Quiz: question ${qIndex()+1} of ${QB.length}.</p>
   <div class="ed" style="grid-template-columns:minmax(0,1fr) auto"><input id="mPin" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN (4–6 numbers)" aria-label="New PIN"><button class="btn alt" id="mPinGo">Save PIN</button></div><p class="note" id="mPinMsg"></p>
@@ -1150,6 +1189,7 @@ $("mum").addEventListener("click",e=>{
     const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=`Dorra backup ${dk()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
     $("bkMsg").textContent="Backup saved ✓"}
+  else if(el.id==="arTog"){try{localStorage.setItem("dorra-mum-ar",mumAr()?"0":"1")}catch(_){}renderMum()}
   else if(el.id==="mPinGo"){const v=$("mPin").value.trim();if(!/^\d{4,6}$/.test(v)){$("mPinMsg").textContent="Use 4 to 6 numbers.";return}hashPin(v).then(h=>{writeSettings({...JSON.parse(JSON.stringify(set$())),pinHash:h});$("mPin").value="";$("mPinMsg").textContent="PIN saved ✓"})}
   else if(el.id==="famOff"){DorraCloud.forget();location.reload()}
   else if(el.id==="pwGo"){const cur=DorraCloud.getCode(),user=cur.split(":")[0],oldC=DorraCloud.makeCode(user,$("pwOld").value),nw=$("pwNew").value;
@@ -1494,13 +1534,13 @@ function startQuiz(after){QZ={after,stage:"q",tries:0};go("quiz");drawQuiz()}
 function drawQuiz(){
   const el=$("quizBox");if(!QZ)return;const i=qIndex(),[sub,q,pic,ans]=QB[i];
   if(!set$().pinHash&&QZ.stage!=="setpin"){QZ.stage="setpin"}
-  if(QZ.stage==="setpin"){el.innerHTML=`<div class="qz"><div class="pic">🔐</div><h3>Mummy's PIN</h3><p class="note">A grown-up chooses a secret PIN (4 to 6 numbers). Mummy types it to check Dorra's answers.</p><input id="pinA" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN" aria-label="New PIN"><input id="pinB" type="password" inputmode="numeric" maxlength="6" placeholder="PIN again" aria-label="PIN again"><p class="note" id="pinMsg"></p><div class="row"><button class="btn" id="pinSave">Save PIN</button><button class="btn alt" data-go="home">Later</button></div></div>`;
+  if(QZ.stage==="setpin"){el.innerHTML=`<div class="qz"><div class="pic">🔐</div><h3>Mummy's PIN</h3><p class="note">A grown-up chooses a secret PIN (4 to 6 numbers). Mummy types it to check Dorra's answers.</p>${arHelp("اختاري رقم سري من ٤ إلى ٦ أرقام. هتكتبيه كل مرة عشان تراجعي إجابات درة.")}<input id="pinA" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN" aria-label="New PIN"><input id="pinB" type="password" inputmode="numeric" maxlength="6" placeholder="PIN again" aria-label="PIN again"><p class="note" id="pinMsg"></p><div class="row"><button class="btn" id="pinSave">Save PIN</button><button class="btn alt" data-go="home">Later</button></div></div>`;
     $("pinSave").onclick=async()=>{const a=$("pinA").value.trim(),b=$("pinB").value.trim();if(!/^\d{4,6}$/.test(a)){$("pinMsg").textContent="Use 4 to 6 numbers.";return}if(a!==b){$("pinMsg").textContent="The two PINs are different.";return}writeSettings({...JSON.parse(JSON.stringify(set$())),pinHash:await hashPin(a)});QZ.stage="q";drawQuiz()};return}
-  if(QZ.stage==="q"){el.innerHTML=`<div class="qz"><span class="qchip">${sub} · Question ${i+1} of ${QB.length}</span>${pic?`<div class="qpic">${pic}</div>`:""}<h3 class="qq">${q}</h3><p class="qhint">✏️ Write your answer on paper.</p>${QZ.tries?`<p class="note">Have another go! You can do it 💪</p>`:""}<div class="row"><button class="btn big" id="qDone">I'm done! Show Mummy</button></div></div>`;$("qDone").onclick=()=>{QZ.stage="pin";drawQuiz()};return}
-  if(QZ.stage==="pin"){el.innerHTML=`<div class="qz"><div class="pic">👩</div><h3>Mummy's check</h3><p class="note">Mummy, type your PIN to see the answer.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="Mummy's PIN"><p class="note" id="pinMsg"></p><div class="row"><button class="btn" id="pinGo">Check</button><button class="btn alt" id="pinBack">Back</button></div></div>`;
+  if(QZ.stage==="q"){el.innerHTML=`<div class="qz"><span class="qchip">${sub} · Question ${i+1} of ${QB.length}</span>${pic?`<div class="qpic">${pic}</div>`:""}<h3 class="qq">${q}</h3><div class="stepsbar"><span class="on">✏️</span><span>👩</span><span>🎮</span></div><p class="qhint">✏️ Write your answer on paper.</p>${QZ.tries?`<p class="note">Have another go! You can do it 💪</p>`:""}<div class="row"><button class="btn big" id="qDone">I'm done! Show Mummy</button></div></div>`;$("qDone").onclick=()=>{QZ.stage="pin";drawQuiz()};return}
+  if(QZ.stage==="pin"){el.innerHTML=`<div class="qz"><div class="pic">👩</div><h3>Mummy's check</h3><div class="stepsbar"><span class="on">✏️</span><span class="on">👩</span><span>🎮</span></div><p class="note">Mummy, type your PIN to see the answer.</p>${arHelp("اكتبي الرقم السري عشان تشوفي الإجابة الصحيحة وتقارنيها بورقة درة.")}<input id="pinIn" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="Mummy's PIN"><p class="note" id="pinMsg"></p><div class="row"><button class="btn" id="pinGo">Check</button><button class="btn alt" id="pinBack">Back</button></div></div>`;
     const go2=async()=>{if(await hashPin($("pinIn").value.trim())===set$().pinHash){QZ.stage="ans";drawQuiz()}else{$("pinMsg").textContent="That PIN is not right.";$("pinIn").value=""}};
     $("pinGo").onclick=go2;$("pinIn").onkeydown=e=>{if(e.key==="Enter")go2()};$("pinBack").onclick=()=>{QZ.stage="q";drawQuiz()};setTimeout(()=>$("pinIn")?.focus(),50);return}
-  if(QZ.stage==="ans"){el.innerHTML=`<div class="qz"><span class="qchip">Question ${i+1}</span><h3 class="qq">${q}</h3><div class="qans">Answer: <b>${ans}</b></div><p class="note">Does Dorra's paper match?</p><div class="row"><button class="btn big" id="qYes">✓ Right!</button><button class="btn alt big" id="qNo">✗ Not yet</button></div><div class="row"><button class="btn alt" id="qSkip">Skip this question</button></div></div>`;
+  if(QZ.stage==="ans"){el.innerHTML=`<div class="qz"><span class="qchip">Question ${i+1}</span><h3 class="qq">${q}</h3><div class="qans">Answer: <b>${ans}</b></div><p class="note">Does Dorra's paper match?</p>${arHelp("لو إجابة درة على الورقة زي الإجابة دي اضغطي ✓ Right، لو لأ اضغطي ✗ Not yet.")}<div class="row"><button class="btn big" id="qYes">✓ Right!</button><button class="btn alt big" id="qNo">✗ Not yet</button></div><div class="row"><button class="btn alt" id="qSkip">Skip this question</button></div></div>`;
     $("qYes").onclick=()=>{saveProgress({...prog(),q:(prog().q|0)+1});const g=giveStar(1);burst();beep(true);toast(g?"+1 ⭐ Well done!":"Well done!");const f=QZ.after;QZ=null;setTimeout(()=>{if(f){gatePass=true;f();gatePass=false}else go("home")},700)};
     $("qNo").onclick=()=>{QZ.tries++;QZ.stage="q";beep(false);drawQuiz()};
     $("qSkip").onclick=()=>{saveProgress({...prog(),q:(prog().q|0)+1});QZ.stage="q";QZ.tries=0;drawQuiz()};return}
@@ -1568,6 +1608,164 @@ async function loadPrivate(k){if(privLoaded)return;try{
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:all.slice(0,12)},key,all.slice(12));const d=JSON.parse(new TextDecoder().decode(pt));
   S.pages={...(d.pages||{}),...(S.pages||{})};if(!S.photo&&d.photo)S.photo={img:d.photo};privLoaded=true;
   if(view==="draw"&&drMode==="colour")drawModes();if(view==="dress")renderDress()}catch(e){console.warn("private",e)}}
+/* ---------- Draw with me: animated step-by-step drawing lessons (original designs) ---------- */
+const LESSONS=[
+{id:"cat",icon:"🐱",name:"Cat",steps:[
+ ["Draw a big circle for the face.",'<circle cx="150" cy="165" r="90"/>'],
+ ["Add two pointy ears on top.",'<path d="M80 112 L72 42 L126 84"/><path d="M220 112 L228 42 L174 84"/>'],
+ ["Draw two round eyes.",'<circle cx="118" cy="150" r="13"/><circle cx="182" cy="150" r="13"/>'],
+ ["Add a little nose and a smile.",'<path d="M140 180 L160 180 L150 192 Z"/><path d="M150 192 Q140 210 126 204"/><path d="M150 192 Q160 210 174 204"/>'],
+ ["Give her whiskers!",'<path d="M112 190 L58 180"/><path d="M112 198 L60 208"/><path d="M188 190 L242 180"/><path d="M188 198 L240 208"/>']]},
+{id:"fish",icon:"🐟",name:"Fish",steps:[
+ ["Draw a long oval for the body.",'<ellipse cx="135" cy="150" rx="95" ry="60"/>'],
+ ["Add a tail like a triangle.",'<path d="M228 150 L280 110 L280 190 Z"/>'],
+ ["Draw a big eye.",'<circle cx="85" cy="135" r="14"/><circle cx="88" cy="132" r="4"/>'],
+ ["Add a smile and a fin.",'<path d="M55 165 Q70 175 85 165"/><path d="M135 92 Q160 60 185 100"/>'],
+ ["Draw scales and bubbles.",'<path d="M130 130 Q145 145 130 160"/><path d="M160 125 Q175 145 160 165"/><path d="M190 130 Q205 145 190 160"/><circle cx="40" cy="80" r="10"/><circle cx="25" cy="50" r="7"/>']]},
+{id:"flower",icon:"🌸",name:"Flower",steps:[
+ ["Draw a small circle in the middle.",'<circle cx="150" cy="110" r="25"/>'],
+ ["Add five round petals around it.",'<circle cx="150" cy="62" r="25"/><circle cx="196" cy="96" r="25"/><circle cx="178" cy="150" r="25"/><circle cx="122" cy="150" r="25"/><circle cx="104" cy="96" r="25"/>'],
+ ["Draw a long stem.",'<path d="M150 175 L150 280"/>'],
+ ["Add two leaves.",'<path d="M150 230 Q110 200 95 225 Q120 245 150 230"/><path d="M150 250 Q190 220 205 245 Q180 265 150 250"/>'],
+ ["Draw the grass.",'<path d="M40 282 L260 282"/><path d="M60 282 L65 265 L70 282 M220 282 L226 262 L232 282"/>']]},
+{id:"house",icon:"🏠",name:"House",steps:[
+ ["Draw a big square.",'<rect x="70" y="130" width="160" height="140"/>'],
+ ["Put a triangle roof on top.",'<path d="M55 132 L150 50 L245 132 Z"/>'],
+ ["Draw a door.",'<rect x="132" y="200" width="40" height="70"/><circle cx="163" cy="238" r="3"/>'],
+ ["Add two windows.",'<rect x="85" y="155" width="36" height="36"/><path d="M103 155 V191 M85 173 H121"/><rect x="180" y="155" width="36" height="36"/><path d="M198 155 V191 M180 173 H216"/>'],
+ ["Add a chimney with smoke.",'<path d="M190 90 V55 H212 V108"/><path d="M200 45 Q190 30 205 20 Q220 10 210 0"/>']]},
+{id:"sun",icon:"☀️",name:"Happy sun",steps:[
+ ["Draw a circle.",'<circle cx="150" cy="150" r="60"/>'],
+ ["Add a happy face.",'<circle cx="130" cy="138" r="7"/><circle cx="170" cy="138" r="7"/><path d="M125 165 Q150 190 175 165"/>'],
+ ["Draw sun rays all around.",'<path d="M150 70 V40 M150 230 V260 M70 150 H40 M230 150 H260 M95 95 L74 74 M205 95 L226 74 M95 205 L74 226 M205 205 L226 226"/>'],
+ ["Add a fluffy cloud.",'<path d="M190 250 Q190 225 215 228 Q225 205 250 215 Q275 210 275 235 Q295 240 285 260 Z"/>']]},
+{id:"rainbow",icon:"🌈",name:"Rainbow",steps:[
+ ["Draw a big arch.",'<path d="M40 220 A110 110 0 0 1 260 220"/>'],
+ ["Draw a smaller arch inside.",'<path d="M70 220 A80 80 0 0 1 230 220"/>'],
+ ["And one more inside.",'<path d="M100 220 A50 50 0 0 1 200 220"/>'],
+ ["Add clouds at both ends.",'<path d="M20 235 Q20 210 45 213 Q55 195 75 205 Q98 205 95 228 Q100 245 80 245 L30 245 Q15 245 20 235"/><path d="M205 235 Q205 210 230 213 Q240 195 260 205 Q283 205 280 228 Q285 245 265 245 L215 245 Q200 245 205 235"/>']]},
+{id:"butterfly",icon:"🦋",name:"Butterfly",steps:[
+ ["Draw a long body.",'<ellipse cx="150" cy="160" rx="12" ry="60"/><circle cx="150" cy="92" r="14"/>'],
+ ["Add two big top wings.",'<path d="M140 130 Q60 40 40 110 Q40 160 140 160"/><path d="M160 130 Q240 40 260 110 Q260 160 160 160"/>'],
+ ["Add two small bottom wings.",'<path d="M140 170 Q70 170 80 220 Q100 250 142 195"/><path d="M160 170 Q230 170 220 220 Q200 250 158 195"/>'],
+ ["Draw circles on the wings.",'<circle cx="85" cy="115" r="15"/><circle cx="215" cy="115" r="15"/><circle cx="105" cy="205" r="9"/><circle cx="195" cy="205" r="9"/>'],
+ ["Add antennae.",'<path d="M145 80 Q130 50 115 45"/><path d="M155 80 Q170 50 185 45"/>']]},
+{id:"princess",icon:"👸",name:"Princess",steps:[
+ ["Draw a circle for the face.",'<circle cx="150" cy="110" r="50"/>'],
+ ["Add long hair around the face.",'<path d="M100 110 Q95 50 150 52 Q205 50 200 110 L210 190 L180 180 M100 110 L90 190 L120 180"/>'],
+ ["Put a crown on top.",'<path d="M115 62 L112 30 L132 48 L150 22 L168 48 L188 30 L185 62 Z"/>'],
+ ["Draw eyes and a smile.",'<circle cx="132" cy="108" r="6"/><circle cx="168" cy="108" r="6"/><path d="M132 130 Q150 145 168 130"/>'],
+ ["Draw a big dress.",'<path d="M125 160 L175 160 L230 285 L70 285 Z"/><path d="M125 160 L110 200 M175 160 L190 200"/>']]},
+{id:"icecream",icon:"🍦",name:"Ice cream",steps:[
+ ["Draw a cone like a triangle.",'<path d="M100 150 L200 150 L150 285 Z"/>'],
+ ["Draw criss-cross lines on it.",'<path d="M118 175 L180 175 M128 205 L172 205 M138 235 L162 235 M120 150 L165 260 M180 150 L135 260"/>'],
+ ["Add two round scoops.",'<path d="M95 152 Q90 105 150 100 Q210 105 205 152"/><path d="M110 105 Q115 60 150 60 Q185 60 190 105"/>'],
+ ["Put a cherry on top.",'<circle cx="150" cy="48" r="13"/><path d="M152 35 Q160 15 175 12"/>']]},
+{id:"owl",icon:"🦉",name:"Owl",steps:[
+ ["Draw a big egg shape.",'<ellipse cx="150" cy="160" rx="80" ry="100"/>'],
+ ["Add two big eyes.",'<circle cx="120" cy="125" r="28"/><circle cx="180" cy="125" r="28"/><circle cx="120" cy="125" r="10"/><circle cx="180" cy="125" r="10"/>'],
+ ["Draw a little beak.",'<path d="M142 150 L158 150 L150 168 Z"/>'],
+ ["Add ear tufts and wings.",'<path d="M95 80 L88 50 L118 68"/><path d="M205 80 L212 50 L182 68"/><path d="M78 170 Q60 220 100 240"/><path d="M222 170 Q240 220 200 240"/>'],
+ ["Draw feet and tummy feathers.",'<path d="M125 260 L120 275 M135 260 L135 277 M175 260 L180 275 M165 260 L165 277"/><path d="M130 200 Q140 210 150 200 Q160 210 170 200 M135 222 Q145 232 155 222 Q165 232 172 222"/>']]},
+{id:"turtle",icon:"🐢",name:"Turtle",steps:[
+ ["Draw a big half circle for the shell.",'<path d="M60 200 A90 90 0 0 1 240 200 Z"/>'],
+ ["Draw shapes on the shell.",'<path d="M120 200 L120 160 L150 140 L180 160 L180 200"/><path d="M150 140 L150 112"/>'],
+ ["Add the head.",'<circle cx="262" cy="175" r="24"/><circle cx="268" cy="168" r="4"/>'],
+ ["Draw four little legs.",'<path d="M85 200 L80 230 L105 230 L105 200"/><path d="M195 200 L195 230 L220 230 L215 200"/>'],
+ ["Add a tiny tail.",'<path d="M60 195 L38 205 L60 205"/>']]},
+{id:"car",icon:"🚗",name:"Car",steps:[
+ ["Draw a long box for the car.",'<rect x="40" y="150" width="220" height="60" rx="15"/>'],
+ ["Add the top part.",'<path d="M85 150 L110 100 L195 100 L220 150"/>'],
+ ["Draw two windows.",'<path d="M100 145 L118 110 L148 110 L148 145 Z"/><path d="M158 145 L158 110 L188 110 L205 145 Z"/>'],
+ ["Draw two wheels.",'<circle cx="95" cy="212" r="25"/><circle cx="205" cy="212" r="25"/><circle cx="95" cy="212" r="8"/><circle cx="205" cy="212" r="8"/>'],
+ ["Add lights and a door.",'<circle cx="250" cy="170" r="7"/><path d="M150 155 V205"/>']]},
+{id:"castle",icon:"🏰",name:"Castle",steps:[
+ ["Draw a wide wall.",'<rect x="80" y="150" width="140" height="120"/>'],
+ ["Add two tall towers.",'<rect x="40" y="110" width="45" height="160"/><rect x="215" y="110" width="45" height="160"/>'],
+ ["Put pointy roofs on the towers.",'<path d="M34 112 L62 55 L91 112 Z"/><path d="M209 112 L237 55 L266 112 Z"/>'],
+ ["Draw the door.",'<path d="M130 270 V225 Q150 200 170 225 V270"/>'],
+ ["Add flags and windows.",'<path d="M62 55 V30 L82 37 L62 44"/><path d="M237 55 V30 L257 37 L237 44"/><rect x="55" y="140" width="15" height="22"/><rect x="230" y="140" width="15" height="22"/>']]}
+];
+let LS=null;
+function lessonList(){
+  $("lessonBox").innerHTML=`<p class="hint2">👀 Watch → ✏️ Draw on paper → 👩 Show Mummy → ⭐</p><div class="lgrid">${LESSONS.map(l=>`<button class="lcard" data-lesson="${l.id}"><b>${l.icon}</b><span>${l.name}</span><small>${l.steps.length} steps</small></button>`).join("")}</div>`;
+}
+function lessonOpen(id){const L=LESSONS.find(x=>x.id===id);if(!L)return;LS={L,step:0,playing:true,t:null};lessonDraw()}
+function lessonDraw(){
+  const{L,step}=LS;const done=L.steps.slice(0,step).map(s=>s[1]).join(""),cur=L.steps[step][1];
+  $("lessonBox").innerHTML=`<div class="lplay"><div class="lhead"><button class="btn alt" id="lBack">◀ All</button><b>${L.icon} ${L.name}</b><span class="qchip">Step ${step+1} of ${L.steps.length}</span></div>
+  <div class="lstage"><svg viewBox="0 0 300 300" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#2a1838" stroke-width="6">${done}</g><g class="anim" stroke="#d6488a" stroke-width="7">${cur}</g></svg></div>
+  <div class="lcap">${L.steps[step][0]}</div>
+  <div class="row"><button class="btn alt" id="lPrev" aria-label="Back">⏮</button><button class="btn alt" id="lAgain" aria-label="Watch again">🔁 Again</button><button class="btn" id="lNext">${step<L.steps.length-1?"Next step ▶":"I drew it! ✏️"}</button></div>
+  <p class="note" style="text-align:center">Pause the video, then copy this step on your paper.</p></div>`;
+  const g=document.querySelector(".lstage .anim");[...g.children].forEach((el,i)=>{el.setAttribute("pathLength","1");el.style.strokeDasharray="1";el.style.strokeDashoffset="1";el.style.animation=`drawLine 1.4s ease ${i*1.1}s forwards`});
+  $("lBack").onclick=()=>{LS=null;lessonList()};
+  $("lPrev").onclick=()=>{if(LS.step>0){LS.step--;lessonDraw()}};
+  $("lAgain").onclick=()=>lessonDraw();
+  $("lNext").onclick=()=>{if(LS.step<L.steps.length-1){LS.step++;lessonDraw()}else{const n=L.name;LS=null;mummyCheck({icon:L.icon,title:`Show Mummy your ${n}!`,ar:"درة رسمت الرسمة على الورق. شوفيها واكتبي الرقم السري لو حلوة.",stars:2,kind:"drawing",name:n,back:"lessons"})}};
+}
+
+/* ---------- Crafts (original simple paper crafts) ---------- */
+const CRAFTS=[
+{id:"crown",icon:"👑",name:"Paper crown",time:"15 min",help:true,mat:["📄 Coloured paper","✂️ Scissors","🧴 Glue","🖍️ Crayons","✨ Stickers"],steps:[
+ ["📏","Grown-up: cut a long strip of paper, as long as your head is round."],["✂️","Grown-up: cut zig-zag points along the top."],["🖍️","Colour it and add stickers and jewels."],["🧴","Glue the two ends together so it fits your head."],["👑","Put it on. You are a princess!"]]},
+{id:"plate-fish",icon:"🐠",name:"Paper plate fish",time:"20 min",help:true,mat:["🍽️ Paper plate","✂️ Scissors","🖍️ Paint or crayons","🧴 Glue","👁️ Paper circle for the eye"],steps:[
+ ["✂️","Grown-up: cut a triangle out of the plate. That is the mouth."],["🔺","Glue the triangle on the other side. That is the tail."],["🎨","Colour your fish with bright colours."],["👁️","Glue on a big eye."],["🐠","Draw scales and bubbles. Swim, fishy, swim!"]]},
+{id:"hand-flower",icon:"🌷",name:"Handprint flowers",time:"15 min",help:false,mat:["📄 White paper","🎨 Paint","🖌️ Brush","🧻 Wet tissue"],steps:[
+ ["🎨","Paint your hand with one colour."],["✋","Press your hand on the paper with fingers together. That is a tulip!"],["🧻","Wipe your hand clean."],["🖌️","Paint a green stem and two leaves under it."],["🌷","Make 3 flowers in different colours."]]},
+{id:"chain",icon:"🔗",name:"Paper chain",time:"15 min",help:true,mat:["📄 Coloured paper strips","🧴 Glue or tape"],steps:[
+ ["📏","Grown-up: cut paper into long thin strips."],["⭕","Make one strip into a ring and glue the ends."],["🔗","Put the next strip through the ring and glue it."],["🌈","Keep going! Use a rainbow of colours."],["🎉","Hang it up for a party."]]},
+{id:"fan",icon:"🪭",name:"Paper fan",time:"10 min",help:false,mat:["📄 A sheet of paper","🖍️ Crayons","🧷 Tape"],steps:[
+ ["🖍️","Draw patterns all over the paper."],["↔️","Fold a little bit forward."],["↩️","Turn it over and fold a little bit back."],["🔁","Keep folding forward and back to the end."],["🧷","Tape the bottom together. Fan yourself!"]]},
+{id:"roll-bunny",icon:"🐰",name:"Toilet-roll bunny",time:"20 min",help:true,mat:["🧻 Empty toilet roll","📄 White paper","✂️ Scissors","🧴 Glue","🖍️ Pens","☁️ Cotton wool"],steps:[
+ ["📄","Wrap the roll with white paper and glue it."],["✂️","Grown-up: cut two long ears from paper."],["🧴","Glue the ears inside the top of the roll."],["🖍️","Draw eyes, a pink nose and whiskers."],["☁️","Glue a cotton-wool tail on the back."]]},
+{id:"sheep",icon:"🐑",name:"Cotton-wool sheep",time:"15 min",help:false,mat:["📄 Paper","☁️ Cotton wool","🧴 Glue","🖍️ Black crayon"],steps:[
+ ["🖍️","Draw a big cloud shape for the body."],["🧴","Cover the body with glue."],["☁️","Stick cotton wool all over it."],["🖍️","Draw a black head and four legs."],["🐑","Draw green grass. Baa!"]]},
+{id:"puppet",icon:"🦁",name:"Paper bag lion",time:"20 min",help:true,mat:["🛍️ Small paper bag","📄 Yellow and orange paper","✂️ Scissors","🧴 Glue","🖍️ Crayons"],steps:[
+ ["🛍️","Lay the bag flat. The bottom flap is the face."],["✂️","Grown-up: cut many paper strips for the mane."],["🧴","Glue the strips all around the face."],["🖍️","Draw eyes, a nose and a smile."],["🦁","Put your hand inside and make it roar!"]]},
+{id:"ladybird",icon:"🐞",name:"Painted stone ladybird",time:"20 min",help:false,mat:["🪨 A smooth stone","🎨 Red and black paint","🖌️ Brush"],steps:[
+ ["🧼","Wash and dry the stone."],["🔴","Paint it red and let it dry."],["⚫","Paint a black head at one end."],["⚫","Add black spots and a line down the middle."],["🐞","Put it in the garden!"]]},
+{id:"necklace",icon:"📿",name:"Pasta necklace",time:"20 min",help:true,mat:["🍝 Tube pasta","🎨 Paint","🧵 String"],steps:[
+ ["🎨","Paint the pasta pieces in many colours."],["⏳","Let them dry."],["🧵","Grown-up: tie a knot at one end of the string."],["📿","Put the pasta on the string, one by one."],["💖","Grown-up: tie the ends. Wear it!"]]}
+];
+function craftList(){
+  $("craftBox").innerHTML=`<p class="hint2">📋 Get things ready → ✂️ Make it → 👩 Show Mummy → ⭐</p><div class="lgrid">${CRAFTS.map(c=>`<button class="lcard" data-craft="${c.id}"><b>${c.icon}</b><span>${c.name}</span><small>⏱ ${c.time}${c.help?" · 🧑 grown-up help":""}</small></button>`).join("")}</div>`;
+}
+function craftOpen(id){const c=CRAFTS.find(x=>x.id===id);if(!c)return;
+  $("craftBox").innerHTML=`<div class="lplay"><div class="lhead"><button class="btn alt" id="cBack">◀ All</button><b>${c.icon} ${c.name}</b><span class="qchip">⏱ ${c.time}</span></div>
+  ${c.help?`<p class="helpbox">🧑 A grown-up helps with scissors.</p>`:""}
+  <h3 class="sh">📋 You need</h3><div class="mats">${c.mat.map(m=>`<span>${m}</span>`).join("")}</div>
+  <h3 class="sh">✂️ Let's make it</h3><ol class="csteps">${c.steps.map(([e,t],i)=>`<li><b>${e}</b><span><i>${i+1}</i>${t}</span></li>`).join("")}</ol>
+  <div class="row"><button class="btn big" id="cDone">I made it! 🎉</button></div></div>`;
+  $("cBack").onclick=craftList;
+  $("cDone").onclick=()=>mummyCheck({icon:c.icon,title:`Show Mummy your ${c.name}!`,ar:"درة خلصت الشغل اليدوي. شوفيه واكتبي الرقم السري لو تمام.",stars:3,kind:"craft",name:c.name,back:"crafts"});
+}
+
+/* ---------- Mummy check for drawings & crafts, then a photo for My art ---------- */
+let MC=null;
+function mummyCheck(o){MC=o;go("quiz");QZ=null;mcDraw("pin")}
+function arHelp(t){return mumAr()?`<p class="arhelp" dir="rtl" lang="ar">${t}</p>`:""}
+function mcDraw(stage){
+  const el=$("quizBox"),o=MC;
+  if(!set$().pinHash){QZ={stage:"setpin",after:()=>mummyCheck(o)};drawQuiz();return}
+  if(stage==="pin"){el.innerHTML=`<div class="qz"><div class="qpic">${o.icon}</div><h3>${o.title}</h3><div class="stepsbar"><span class="on">✏️</span><span class="on">👩</span><span>⭐</span></div><p class="note">Mummy, look at it and type your PIN.</p>${arHelp(o.ar)}<input id="pinIn" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="Mummy's PIN"><p class="note" id="pinMsg"></p><div class="row"><button class="btn big" id="pinGo">✓ Well done!</button><button class="btn alt" id="mcBack">Not yet</button></div></div>`;
+    const ok=async()=>{if(await hashPin($("pinIn").value.trim())===set$().pinHash){const g=giveStar(o.stars);burst();beep(true);toast(g?`+${g} ⭐ Amazing!`:"Amazing!");mcDraw("photo")}else{$("pinMsg").textContent="That PIN is not right.";$("pinIn").value=""}};
+    $("pinGo").onclick=ok;$("pinIn").onkeydown=e=>{if(e.key==="Enter")ok()};$("mcBack").onclick=()=>{go(o.back)};setTimeout(()=>$("pinIn")?.focus(),50);return}
+  if(stage==="photo"){el.innerHTML=`<div class="qz"><div class="qpic">📸</div><h3>Put it on your art wall!</h3><p class="note">Take a photo of your ${o.kind} to keep it in My art.</p>${arHelp("صوّري الرسمة أو الشغل اليدوي عشان يتحفظ في معرض درة.")}<label class="btn big" style="display:inline-flex;align-items:center;cursor:pointer">📷 Take a photo<input type="file" id="mcPhoto" accept="image/*" capture="environment" style="display:none"></label><p class="note" id="mcMsg"></p><div class="row"><button class="btn alt" id="mcSkip">No photo</button></div></div>`;
+    $("mcSkip").onclick=()=>{MC=null;go(o.back)};
+    $("mcPhoto").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("mcMsg").textContent="Saving…";try{const img=await shrinkPhoto(f,900,.62);saveArt({t:Date.now(),kind:o.kind,name:o.name,img});$("mcMsg").textContent="Saved ✓";burst();setTimeout(()=>{MC=null;go("art")},700)}catch(_){$("mcMsg").textContent="Could not read that photo."}};return}
+}
+function shrinkPhoto(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.width,h=im.height,k=Math.min(1,max/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=c.toDataURL("image/jpeg",q);if(d.length>190000)d=c.toDataURL("image/jpeg",.45);res(d)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function saveArt(a){const id="a"+a.t.toString(36);S.art={...(S.art||{}),[id]:a};saveLocal();if(mode==="db")queue(()=>db.collection("art").doc(id).set(a));}
+function artWall(){
+  const list=Object.entries(S.art||{}).sort((a,b)=>b[1].t-a[1].t);
+  $("artBox").innerHTML=list.length?`<div class="artgrid">${list.map(([id,a])=>`<figure><img src="${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img||"")?a.img:""}" alt="${esc(a.name)}"><figcaption>${a.kind==="craft"?"✂️":"✏️"} ${esc(a.name)}<small>${new Date(a.t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</small></figcaption></figure>`).join("")}</div>`
+    :`<div class="qz"><div class="qpic">🖼️</div><h3>Your art wall is empty</h3><p class="note">Finish a drawing in 🎬 Draw with me or a craft in ✂️ Crafts, then take a photo of it.</p></div>`;
+}
+function mumAr(){try{return localStorage.getItem("dorra-mum-ar")==="1"}catch(e){return false}}
+
+$("lessonBox").addEventListener("click",e=>{const b=e.target.closest("[data-lesson]");if(b)lessonOpen(b.dataset.lesson)});
+$("craftBox").addEventListener("click",e=>{const b=e.target.closest("[data-craft]");if(b)craftOpen(b.dataset.craft)});
 /* ---------- login (outside Claude) ---------- */
 function showSetup(){$("setup").classList.remove("hide");setTimeout(()=>$("lgUser").focus(),100)}
 function loggedIn(){$("setup").classList.add("hide");$("hiName").textContent="Princess Dorra"}
@@ -1595,6 +1793,7 @@ function boot(){
     const fail=e=>{clearTimeout(slow);note(e?.code==="revoked"?"Sync stopped":"Sync problem — try reopening later")};
     db.doc("app/settings").onSnapshot(s=>{settingsExist=s.exists;S.settings=s.exists?JSON.parse(JSON.stringify(s.data())):null;ok(s.metadata);render()},fail);
     db.collection("days").onSnapshot(s=>{const d={};for(const x of s.docs){d[x.id]=JSON.parse(JSON.stringify(x.data()));dayExists[x.id]=true}S.days=d;ok(s.metadata);render()},fail);
+    db.collection("art").onSnapshot(s=>{const d={};for(const x of s.docs)d[x.id]=x.data();S.art=d;ok(s.metadata);if(view==="art")artWall()},fail);
     db.doc("app/key").onSnapshot(s=>{if(s.exists&&s.data().k)loadPrivate(s.data().k)},fail);
     db.collection("pages").onSnapshot(s=>{const d={...(S.pages||{})};for(const x of s.docs)d[x.id]=x.data();S.pages=d;ok(s.metadata);if(view==="draw"&&drMode==="colour")drawModes()},fail);
     db.doc("app/photo").onSnapshot(s=>{if(s.exists)S.photo=s.data();ok(s.metadata);if(view==="dress")renderDress()},fail);
