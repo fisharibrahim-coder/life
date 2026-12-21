@@ -751,7 +751,7 @@ body.mp-on .view{padding-bottom:84px}
 
 <section class="view hide" id="v-tasbeeh">
 <div class="tsb" id="tsb">
-  <button type="button" class="tsb-ctl" id="tsb-ctl" aria-label="الإعدادات">⚙️</button>
+  <button type="button" class="tsb-ctl" id="tsb-ctl" aria-label="الإعدادات">⚙️</button><button type="button" class="tsb-x" id="tsb-x" aria-label="خروج">✕</button>
   <div class="tsb-head">
     <button type="button" class="tsb-nav" id="tsb-prev" aria-label="Previous dhikr">‹</button>
     <div class="tsb-txt"><div class="tsb-ar" id="tsb-ar" lang="ar" dir="rtl"></div><div class="tsb-tr" id="tsb-tr"></div><div class="tsb-en" id="tsb-en"></div></div>
@@ -787,8 +787,21 @@ body.mp-on .view{padding-bottom:84px}
 /* full-screen look for the styles from the recording: controls tucked behind ⚙️ */
 .tsb-ctl{display:none;position:absolute;top:10px;left:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(160,130,80,.35);background:rgba(255,255,255,.18);font-size:15px;padding:0;min-height:0}
 :is(.th-jars,.th-scale,.th-moon) .tsb-ctl{display:block}
-:is(.th-jars,.th-scale,.th-moon):not(.ctl) :is(.tsb-sty,.tsb-nav,.tsb-bar,.tsb-stats,.tsb-hint){display:none!important}
-:is(.th-jars,.th-scale,.th-moon):not(.ctl) .tsb-head{grid-template-columns:1fr}
+:is(.th-jars,.th-scale,.th-moon) :is(.tsb-nav,.tsb-hint,.tsb-steps){display:none!important}
+:is(.th-jars,.th-scale,.th-moon):not(.ctl) :is(.tsb-sty,.tsb-bar,.tsb-stats){display:none!important}
+/* truly full screen, like the app in the recording */
+.tsb:is(.th-jars,.th-scale,.th-moon){position:fixed!important;inset:0;z-index:300;border-radius:0!important;margin:0!important;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 6px)!important;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+.tsb:is(.th-jars,.th-scale,.th-moon) .tsb-cv{flex:1;align-items:flex-start;min-height:0}
+.tsb-x{display:none;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(160,130,80,.35);background:rgba(255,255,255,.18);font-size:14px;padding:0;min-height:0;color:inherit}
+:is(.th-jars,.th-scale,.th-moon) .tsb-x{display:block}
+:is(.th-jars,.th-scale,.th-moon) .tsb-ctl{top:calc(env(safe-area-inset-top) + 10px)}
+/* the controls open as a panel at the bottom */
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-sty{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:10px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-bar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:4;background:rgba(20,20,20,.82);backdrop-filter:blur(10px);border-radius:18px;padding:8px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) .tsb-stats{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;background:rgba(20,20,20,.82);color:#f1e2b8;border-radius:14px;padding:8px;margin:0}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) :is(.tsb-sty,.tsb-bar) button{background:rgba(255,255,255,.08)!important;color:#f1e2b8!important;border-color:rgba(214,190,120,.35)!important}
+.tsb.ctl:is(.th-jars,.th-scale,.th-moon) :is(.tsb-sty,.tsb-bar) button.on{background:#d9b260!important;color:#1a1408!important}
+:is(.th-jars,.th-scale,.th-moon) .tsb-head{grid-template-columns:1fr;padding:0 44px}
 .tsb.th-moon .tsb-pill{display:none!important}
 .tsb.th-jars .tsb-en{display:block;font-family:Amiri,serif;font-style:normal}.tsb.th-jars .tsb-en::before{content:"◆";display:block;font-size:7px;color:#b89a60;margin:2px 0 4px}
 /* jars: warm parchment like the recording */
@@ -1112,6 +1125,6 @@ body.mp-on .view{padding-bottom:84px}
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
 <script src="app.js?v=30"></script>
-<script src="tasbeeh.js?v=8"></script>
+<script src="tasbeeh.js?v=10"></script>
 </body>
 </html>

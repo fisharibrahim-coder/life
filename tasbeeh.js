@@ -34,7 +34,10 @@
   let scale = 1;
   function fit() {
     H = THEMED[st.style] ? 600 : 420;
-    const w = Math.min(cv.parentElement.clientWidth, 460), dpr = Math.min(3, devicePixelRatio || 1);
+    let w = Math.min(cv.parentElement.clientWidth, 460); const dpr = Math.min(3, devicePixelRatio || 1);
+    if (THEMED[st.style]) { // full screen: fit the drawing into the space left under the title, no scrolling
+      const top = cv.parentElement.getBoundingClientRect().top - root.getBoundingClientRect().top, avail = root.clientHeight - top - 8;
+      w = Math.min(root.clientWidth, Math.max(240, avail * W / H)); }
     scale = w / W; cv.style.width = w + 'px'; cv.style.height = (H * scale) + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(H * scale * dpr);
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0); drawStatic();
@@ -188,15 +191,17 @@
   function pick(i) { flushLog(); if (st.i === -1) { custom = null; } st.i = (i + DHIKR.length) % DHIKR.length; if (st.mode === 'salah' && !SALAH.includes(cur().id)) st.mode = 'one'; saveLocal(); rebuild(); ui(); }
 
   root.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,a,input,select,.tsb-bar,.tsb-stats')) return;
+    if (e.target.closest('button,a,input,select,.tsb-bar,.tsb-stats,.tsb-sheet')) return; if (root.classList.contains('ctl')) { root.classList.remove('ctl'); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault(); tap();
   });
-  let sx = null; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-  root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70 && st.mode === 'one') pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
+  let sx = null, sy = 0, st0 = 0; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = performance.now(); }, { passive: true });
+  root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 110 && Math.abs(dy) < Math.abs(dx) * .35 && performance.now() - st0 < 600 && st.mode === 'one' && root.classList.contains('ctl') === false) pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
   addEventListener('keydown', e => { if (!$('v-tasbeeh') || $('v-tasbeeh').classList.contains('hide')) return; if (e.code === 'Space' || e.code === 'Enter') { if (e.target.closest && e.target.closest('input,textarea,button')) return; e.preventDefault(); tap(); } if (e.key === 'ArrowRight') pick(st.i + 1); if (e.key === 'ArrowLeft') pick(st.i - 1); if (e.key === 'Backspace') undo(); });
-  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); fit(); rebuild(); ui(); tink(); });
+  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); tink(); });
   $('tsb-ctl').onclick = () => { root.classList.toggle('ctl'); };
+  $('tsb-x').onclick = () => { root.classList.remove('ctl'); st.style = 'flask'; saveLocal(); ui(); requestAnimationFrame(() => { fit(); rebuild(); ui(); }); };
+  addEventListener('resize', () => { if (THEMED[st.style]) fit(); });
   $('tsb-prev').onclick = () => pick(st.i - 1);
   $('tsb-next').onclick = () => pick(st.i + 1);
   $('tsb-undo').onclick = undo;
@@ -256,7 +261,7 @@
     const act = Math.max(0, segs.findIndex(s => s.c < s.cap)), A = segs[act], col = JC[A.id];
     // soft dunes behind the jars and the floor line
     ctx.fillStyle = 'rgba(220,198,160,.45)'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.quadraticCurveTo(120, 330, 230, 372); ctx.quadraticCurveTo(300, 396, 360, 362); ctx.lineTo(360, 600); ctx.lineTo(0, 600); ctx.fill();
-    ctx.fillStyle = 'rgba(205,178,135,.35)'; ctx.fillRect(0, 452, 360, 148);
+    ctx.fillStyle = 'rgba(205,178,135,.14)'; ctx.fillRect(0, 452, 360, 148);
     ctx.strokeStyle = 'rgba(150,120,80,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 452); ctx.lineTo(360, 452); ctx.stroke();
     // the bead string, sagging in from the left edge with a little tassel at the end
     const left = Math.max(0, Math.min(17, A.cap - A.c)), sx0 = -12, sy0 = 26, ex = 225, ey = 66, crv = u => [sx0 + (ex - sx0) * u, sy0 + (ey - sy0) * Math.pow(u, 1.25) + Math.sin(u * Math.PI) * 10];
@@ -293,12 +298,12 @@
   };
 
   // the scale, full screen: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
-  const LUMPS = Array.from({ length: 16 }, (_, k) => { const row = k < 7 ? 0 : k < 12 ? 1 : k < 15 ? 2 : 3, inRow = [7, 5, 3, 1][row], idx = k - [0, 7, 12, 15][row]; return [(idx - (inRow - 1) / 2) * 12, -row * 9, 8 + (k % 3)]; });
+  const LUMPS = Array.from({ length: 13 }, (_, k) => { const row = k < 6 ? 0 : k < 10 ? 1 : k < 12 ? 2 : 3, inRow = [6, 4, 2, 1][row], idx = k - [0, 6, 10, 12][row]; return [(idx - (inRow - 1) / 2) * 12, -row * 9, 8 + (k % 3)]; });
   STY.scale = now => {
     const n = count(), t = target(), p = Math.min(1, n / t), age = (now - fx.t) / 700, wob = age < 1 ? Math.sin(age * 12) * (1 - age) * .025 : 0;
     ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillStyle = '#e9cf8a'; ctx.font = '400 58px Fraunces, Georgia, serif'; ctx.fillText(AN(n), 180, 62);
     ctx.font = '700 9.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(233,207,138,.7)'; ctx.fillText('من ' + AN(t), 180, 80);
-    const cx0 = 180, py = 196, L0 = 152, ang = lerp(.26, -.26, ease(p)) + wob;
+    const cx0 = 180, py = 196, L0 = 126, ang = lerp(.26, -.26, ease(p)) + wob;
     const gold = ctx.createLinearGradient(0, 160, 0, 560); gold.addColorStop(0, '#f8e3a0'); gold.addColorStop(.45, '#d1a64c'); gold.addColorStop(1, '#8a6422');
     ctx.fillStyle = gold; ctx.fillRect(cx0 - 3.5, py, 7, 330);
     ctx.beginPath(); ctx.moveTo(cx0, py - 38); ctx.lineTo(cx0 + 5, py - 12); ctx.lineTo(cx0 - 5, py - 12); ctx.fill(); ctx.beginPath(); ctx.arc(cx0, py - 6, 8, 0, 7); ctx.fill();
@@ -306,12 +311,12 @@
     ctx.save(); ctx.translate(cx0, py); ctx.rotate(ang); ctx.fillStyle = gold; ctx.fillRect(-L0, -3, L0 * 2, 6); [-L0, L0].forEach(xx => { ctx.beginPath(); ctx.arc(xx, 0, 5.5, 0, 7); ctx.fill(); }); ctx.restore();
     ctx.fillStyle = '#2a1d08'; ctx.beginPath(); ctx.arc(cx0, py, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff1c4'; ctx.beginPath(); ctx.arc(cx0, py, 2.4, 0, 7); ctx.fill();
     [-1, 1].forEach(sd => {
-      const ex = cx0 + Math.cos(ang) * L0 * sd, ey = py + Math.sin(ang) * L0 * sd, panY = ey + 150, pw = 62;
+      const ex = cx0 + Math.cos(ang) * L0 * sd, ey = py + Math.sin(ang) * L0 * sd, panY = ey + 150, pw = 50;
       ctx.strokeStyle = 'rgba(240,215,150,.8)'; ctx.lineWidth = 1; ctx.beginPath(); [-pw, 0, pw].forEach(dx => { ctx.moveTo(ex, ey); ctx.lineTo(ex + dx, panY); }); ctx.stroke();
       if (sd < 0) LUMPS.forEach(([dx, dy, rr]) => { const g = ctx.createRadialGradient(ex + dx - 3, panY - 8 + dy - 3, 1, ex + dx, panY - 8 + dy, rr); g.addColorStop(0, '#4c433b'); g.addColorStop(1, '#0b0907'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex + dx, panY - 8 + dy, rr, 0, 7); ctx.fill(); });
-      else { const m = Math.round(p * 36);
+      else { const m = Math.round(p * 25);
         if (m) { const g = ctx.createRadialGradient(ex, panY - 14, 2, ex, panY - 14, 95); g.addColorStop(0, `rgba(255,214,120,${.25 + .4 * p})`); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, panY - 14, 95, 0, 7); ctx.fill(); }
-        let b = 0; for (let row = 0; b < m; row++) { const w = Math.max(1, 11 - row * 2); for (let i = 0; i < w && b < m; i++, b++) pearl(ex + (i - (w - 1) / 2) * 10.4, panY - 6 - row * 8.6, 5.4, JC.akbar, b === m - 1 && age < 1 ? 1 - age : 0); } }
+        let b = 0; for (let row = 0; b < m; row++) { const w = Math.max(1, 9 - row * 2); for (let i = 0; i < w && b < m; i++, b++) pearl(ex + (i - (w - 1) / 2) * 10.4, panY - 6 - row * 8.6, 5.4, JC.akbar, b === m - 1 && age < 1 ? 1 - age : 0); } }
       const pg = ctx.createLinearGradient(0, panY - 4, 0, panY + 16); pg.addColorStop(0, '#f8e3a0'); pg.addColorStop(1, '#8a6422'); ctx.fillStyle = pg; ctx.beginPath(); ctx.moveTo(ex - pw - 6, panY); ctx.quadraticCurveTo(ex, panY + 30, ex + pw + 6, panY); ctx.closePath(); ctx.fill();
       ctx.font = '700 9px system-ui, sans-serif'; ctx.fillStyle = 'rgba(110,72,18,.95)'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(sd < 0 ? 'الذنوب' : 'التسبيح', ex, panY + 11);
     });
@@ -396,7 +401,7 @@
   function sync() { try { world3d(); } catch (e) { } if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
-  rebuild(); ui(); sync();
+  rebuild(); ui(); sync(); requestAnimationFrame(() => { if (THEMED[st.style]) fit(); });
   window.TASBEEH = { refresh: stats, tap, go: (id, n) => {
     if (id && typeof id === 'object') { // a dhikr sent from the adhkar page
       flushLog(); custom = { id: 'custom', custom: true, ar: id.ar, n: Math.max(1, id.n || 100), back: id.back, onDone: id.onDone, from: /adhkar-?m/.test(id.back || '') ? 'المساء' : 'الصباح' };
