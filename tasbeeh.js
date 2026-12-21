@@ -219,7 +219,7 @@
     cv.style.display = W3D[st.style] ? 'none' : '';
     if (!on) { window.TSB3D && window.TSB3D.unmount(); return; }
     const go = () => window.TSB3D.mount(cv.parentElement, st.style, count(), target());
-    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=3').catch(() => null); w3dLoading.then(() => window.TSB3D && W3D[st.style] && go()); }
+    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=4').catch(() => null); w3dLoading.then(() => window.TSB3D && W3D[st.style] && go()); }
   }
 
   // 1) three jars: pearl, rose and gold beads (33 · 33 · 34 after salah, or one dhikr split in three)
