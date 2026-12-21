@@ -16,12 +16,14 @@
   const root = $('tsb'); if (!root) return;
   const L = () => window.LIFE;
   const day = () => (L() ? L().today() : new Date().toISOString().slice(0, 10));
-  let st = { i: 3, mode: 'one', counts: {}, targets: {}, sound: true };
+  let st = { i: 3, mode: 'one', counts: {}, targets: {}, sound: true, style: 'flask' };
+  let custom = null; // a dhikr sent from the adhkar page (e.g. a 100-times dhikr)
   try { st = { ...st, ...JSON.parse(localStorage.getItem('tsb-state') || '{}') }; } catch (e) { }
   if (st.day !== day()) { st.counts = {}; st.day = day(); }
   const saveLocal = () => { try { localStorage.setItem('tsb-state', JSON.stringify(st)); } catch (e) { } };
-  const cur = () => DHIKR[st.i] || DHIKR[0];
-  const target = () => st.mode === 'salah' ? cur().n : (st.targets[cur().id] || cur().n);
+  const cur = () => (st.i === -1 && custom) ? custom : (DHIKR[st.i] || DHIKR[0]);
+  const AN = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const target = () => st.mode === 'salah' || cur().id === 'custom' ? cur().n : (st.targets[cur().id] || cur().n);
   const count = () => st.counts[cur().id] || 0;
 
   /* ---------- canvas & flask geometry (logical units) ---------- */
@@ -115,8 +117,9 @@
   const ring = $('tsb-ring-p'), RC = 2 * Math.PI * 28;
   function ui(bump) {
     const d = cur(), n = count(), t = target();
-    $('tsb-ar').textContent = d.ar; $('tsb-tr').textContent = d.tr; $('tsb-en').textContent = d.en;
-    $('tsb-n').textContent = n; $('tsb-of').textContent = 'of ' + t;
+    $('tsb-ar').textContent = d.ar; $('tsb-tr').textContent = ''; $('tsb-en').textContent = d.custom ? 'من أذكار ' + (d.from || 'اليوم') : '';
+    $('tsb-n').textContent = AN(n); $('tsb-of').textContent = 'من ' + AN(t);
+    document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
     ring.style.strokeDasharray = RC; ring.style.strokeDashoffset = RC * (1 - Math.min(1, n / t));
     $('tsb-ringw').classList.toggle('full', n >= t);
     if (bump) { const el = $('tsb-n'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
@@ -124,8 +127,8 @@
     $('tsb-mode').classList.toggle('on', st.mode === 'salah');
     $('tsb-snd').textContent = st.sound ? '🔊' : '🔇';
     $('tsb-tg').classList.toggle('hide', st.mode === 'salah');
-    $('tsb-steps').innerHTML = st.mode === 'salah' ? SALAH.map(id => { const x = DHIKR.find(q => q.id === id), c = st.counts[id] || 0; return `<span class="${cur().id === id ? 'on' : ''} ${c >= x.n ? 'ok' : ''}">${x.ar.replace(/[\u064B-\u065F\u0670]/g, '')} ${Math.min(c, x.n)}/${x.n}</span>`; }).join('') : '';
-    const msg = $('tsb-done'); if (n >= t) { msg.textContent = st.mode === 'salah' && cur().id !== 'akbar' ? 'تم ✓ … next' : 'تم بحمد الله ✨ tap to go again'; msg.classList.add('on'); } else msg.classList.remove('on');
+    $('tsb-steps').innerHTML = st.mode === 'salah' ? SALAH.map(id => { const x = DHIKR.find(q => q.id === id), c = st.counts[id] || 0; return `<span class="${cur().id === id ? 'on' : ''} ${c >= x.n ? 'ok' : ''}">${x.ar.replace(/[\u064B-\u065F\u0670]/g, '')} ${AN(Math.min(c, x.n))}/${AN(x.n)}</span>`; }).join('') : '';
+    const msg = $('tsb-done'); if (n >= t) { msg.textContent = st.mode === 'salah' && cur().id !== 'akbar' ? 'تم ✓ … اضغط للتالي' : cur().id === 'custom' ? 'تم بحمد الله ✨ نرجع للأذكار…' : 'تم بحمد الله ✨ اضغط لجولة جديدة'; msg.classList.add('on'); } else msg.classList.remove('on');
     stats();
   }
   function stats() {
@@ -134,7 +137,7 @@
     let wk = 0, streak = 0; const d0 = new Date(td + 'T12:00');
     for (let k = 0; k < 7; k++) { const d = new Date(d0 - k * 864e5).toISOString().slice(0, 10); wk += (T[d] || {}).total || 0; }
     for (let k = (tot ? 0 : 1); k < 400; k++) { const d = new Date(d0 - k * 864e5).toISOString().slice(0, 10); if (((T[d] || {}).total || 0) > 0) streak++; else break; }
-    $('tsb-stats').innerHTML = `Today <b>${tot}</b> / ${goal} · This week <b>${wk}</b>${streak > 1 ? ` · 🔥 ${streak} days` : ''} · <button type="button" id="tsb-goal">Daily goal</button>`;
+    $('tsb-stats').innerHTML = `اليوم <b>${AN(tot)}</b> من ${AN(goal)} · هذا الأسبوع <b>${AN(wk)}</b>${streak > 1 ? ` · 🔥 ${AN(streak)} يوم متتالي` : ''} · <button type="button" id="tsb-goal">هدف اليوم</button>`;
   }
   // log to the day's record (debounced so the server isn't hit on every tap)
   let pend = 0, tmr = null;
@@ -163,13 +166,15 @@
     const per = Math.min(t, 100);
     if (beads.filter(b => !b.out).length >= per) clearBeads();
     spawn(false); tink(); buzz(8);
-    if (n >= t) { setTimeout(() => { chime(); buzz([20, 60, 20]); }, 380); window.dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' })); }
+    fx.t = performance.now(); fx.from = n - 1;
+    if (n >= t) { setTimeout(() => { chime(); buzz([20, 60, 20]); }, 380); window.dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
+      if (d.custom) { const cb = d.onDone, back = d.back; setTimeout(() => { flushLog(); try { cb && cb(); } catch (e) { } custom = null; st.i = 3; saveLocal(); rebuild(); ui(); if (back) location.hash = back; }, 1600); } }
     saveLocal(); ui(true);
   }
   function clearBeads() { beads.forEach(b => b.out = true); }
   function undo() { const d = cur(); if (!count()) return; st.counts[d.id]--; const live = beads.filter(b => !b.out); const b = live[live.length - 1]; if (b) b.out = true; if (pend > 0) { pend--; pendBy[d.id] = Math.max(0, (pendBy[d.id] || 0) - 1); } else if (L()) { const S = L().S, td = day(), rec = (S.tasbeeh || {})[td]; if (rec && rec.total) L().put('tasbeeh', td, { ...rec, total: rec.total - 1, by: { ...rec.by, [d.id]: Math.max(0, ((rec.by || {})[d.id] || 1) - 1) } }); } saveLocal(); ui(); }
   function rebuild() { beads = []; const per = Math.min(target(), 100), n = count(), show = n >= target() ? Math.min(n, per) : n % per; for (let k = 0; k < show; k++) spawn(true); for (let k = 0; k < 120; k++) step(1 / 120); }
-  function pick(i) { flushLog(); st.i = (i + DHIKR.length) % DHIKR.length; if (st.mode === 'salah' && !SALAH.includes(cur().id)) st.mode = 'one'; saveLocal(); rebuild(); ui(); }
+  function pick(i) { flushLog(); if (st.i === -1) { custom = null; } st.i = (i + DHIKR.length) % DHIKR.length; if (st.mode === 'salah' && !SALAH.includes(cur().id)) st.mode = 'one'; saveLocal(); rebuild(); ui(); }
 
   root.addEventListener('pointerdown', e => {
     if (e.target.closest('button,a,input,select,.tsb-bar,.tsb-stats')) return;
@@ -179,14 +184,126 @@
   let sx = null; root.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   root.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70 && st.mode === 'one') pick(st.i + (dx < 0 ? 1 : -1)); }, { passive: true });
   addEventListener('keydown', e => { if (!$('v-tasbeeh') || $('v-tasbeeh').classList.contains('hide')) return; if (e.code === 'Space' || e.code === 'Enter') { if (e.target.closest && e.target.closest('input,textarea,button')) return; e.preventDefault(); tap(); } if (e.key === 'ArrowRight') pick(st.i + 1); if (e.key === 'ArrowLeft') pick(st.i - 1); if (e.key === 'Backspace') undo(); });
+  $('tsb-sty').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st.style = b.dataset.s; saveLocal(); rebuild(); ui(); tink(); });
   $('tsb-prev').onclick = () => pick(st.i - 1);
   $('tsb-next').onclick = () => pick(st.i + 1);
   $('tsb-undo').onclick = undo;
-  $('tsb-reset').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Reset?'; setTimeout(() => { delete b.dataset.sure; b.textContent = '↺'; }, 2500); return; } delete b.dataset.sure; b.textContent = '↺'; if (st.mode === 'salah') SALAH.forEach(id => st.counts[id] = 0); else st.counts[cur().id] = 0; clearBeads(); saveLocal(); ui(); };
+  $('tsb-reset').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'متأكد؟'; setTimeout(() => { delete b.dataset.sure; b.textContent = '↺'; }, 2500); return; } delete b.dataset.sure; b.textContent = '↺'; if (st.mode === 'salah') SALAH.forEach(id => st.counts[id] = 0); else st.counts[cur().id] = 0; clearBeads(); saveLocal(); ui(); };
   $('tsb-snd').onclick = () => { st.sound = !st.sound; saveLocal(); ui(); if (st.sound) tink(); };
   $('tsb-mode').onclick = () => { flushLog(); st.mode = st.mode === 'salah' ? 'one' : 'salah'; if (st.mode === 'salah') { const k = SALAH.findIndex(id => (st.counts[id] || 0) < DHIKR.find(q => q.id === id).n); st.i = DHIKR.findIndex(q => q.id === SALAH[k < 0 ? 0 : k]); if (k < 0) SALAH.forEach(id => st.counts[id] = 0); } saveLocal(); rebuild(); ui(); };
   $('tsb-tg').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; st.targets[cur().id] = +b.dataset.t; saveLocal(); rebuild(); ui(); });
-  root.addEventListener('click', e => { if (e.target.id !== 'tsb-goal' || !L()) return; const S = L().S, cur = +(((S.tasbeeh || {}).settings || {}).goal || 100); const v = prompt('Daily tasbeeh goal (Young Fishoo reminds you until you reach it):', cur); if (v && +v > 0) L().put('tasbeeh', 'settings', { ...((S.tasbeeh || {}).settings || {}), goal: Math.round(+v) }); });
+  root.addEventListener('click', e => { if (e.target.id !== 'tsb-goal' || !L()) return; const S = L().S, cur = +(((S.tasbeeh || {}).settings || {}).goal || 100); const v = prompt('هدف التسبيح اليومي (يانج فيشو هيفكرك لحد ما توصله):', cur); if (v && +v > 0) L().put('tasbeeh', 'settings', { ...((S.tasbeeh || {}).settings || {}), goal: Math.round(+v) }); });
+
+
+  /* ---------- other tasbeeh styles (ideas from Ibrahim's video) ---------- */
+  const fx = { t: -1e9, from: 0 };
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const mix = (c1, c2, k) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const a = p(c1), b = p(c2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join(',')})`; };
+  const tint = (col, rr) => { const g = ctx.createRadialGradient(-rr * .35, -rr * .4, rr * .1, 0, 0, rr); g.addColorStop(0, '#fff'); g.addColorStop(.3, col[0]); g.addColorStop(1, col[1]); return g; };
+  function bead(x, y, rr, col, glow) {
+    ctx.save(); ctx.translate(x, y);
+    if (glow) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rr * 3.2); g.addColorStop(0, `rgba(255,224,140,${.5 * glow})`); g.addColorStop(1, 'rgba(255,224,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr * 3.2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = tint(col, rr); ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.fill(); ctx.restore();
+  }
+  const GOLD = ['#f3d68a', '#8a6420'], PEARL = ['#f4efe4', '#a79f8e'], ROSE = ['#e8a58a', '#7c3a26'], JADE = ['#9be0bf', '#1f6b4c'];
+  function text(t, x, y, size, col, font = 'Amiri, serif') { ctx.fillStyle = col; ctx.font = `${size}px ${font}`; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(t, x, y); }
+  const prog = () => Math.min(1, count() / target());
+  const STY = {};
+
+  // 1) three jars: pearl, rose and gold beads (33 · 33 · 34 after salah, or one dhikr split in three)
+  STY.jars = now => {
+    const n = count(), t = target(), age = (now - fx.t) / 380;
+    const segs = st.mode === 'salah' ? SALAH.map(id => { const d = DHIKR.find(q => q.id === id); return [Math.min(st.counts[id] || 0, d.n), d.n, d.ar]; })
+      : [0, 1, 2].map(k => { const seg = Math.ceil(t / 3), a = Math.min(Math.max(n - k * seg, 0), Math.min(seg, t - k * seg)); return [a, Math.min(seg, t - k * seg), '']; });
+    const cols = [PEARL, ROSE, GOLD];
+    // string of beads across the top: counted beads slide to the right
+    const tot = segs.reduce((a, s) => a + s[0], 0), all = segs.reduce((a, s) => a + s[1], 0), N = 33, moved = Math.round(tot / all * N);
+    // a string of 33 beads on a cord: counted beads slide across to the right, like a real misbaha
+    const sx = 30, ex = 330, bw = 8.6, y0 = 78, cyv = x => y0 - Math.sin((x - sx) / (ex - sx) * Math.PI) * 18;
+    ctx.strokeStyle = 'rgba(214,190,120,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = sx; x <= ex; x += 4) x === sx ? ctx.moveTo(x, cyv(x)) : ctx.lineTo(x, cyv(x)); ctx.stroke();
+    for (let k = 0; k < N - moved; k++) { const x = sx + k * bw; bead(x, cyv(x), 4.6, PEARL, 0); }
+    for (let k = 0; k < moved; k++) { const x0 = ex - (moved - 1 - k) * bw, slide = k === 0 && age < 1 ? (1 - ease(age)) * -60 : 0, x = x0 + slide; bead(x, cyv(x), 4.6, GOLD, k === 0 && age < 1 ? 1 - age : 0); }
+    segs.forEach(([c, cap, label], k) => {
+      const x = 62 + k * 118, top = 190, w = 92, h = 150, act = c < cap && (k === 0 || segs[k - 1][0] >= segs[k - 1][1]);
+      // glass
+      ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.strokeStyle = act ? 'rgba(255,230,160,.75)' : 'rgba(230,240,235,.35)'; ctx.lineWidth = act ? 2 : 1.3;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h, [10, 10, 18, 18]); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(214,190,120,.55)'; ctx.fillRect(x - w / 2 + 6, top - 10, w - 12, 10);
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x - w / 2 + 8, top + 10, 5, h - 30);
+      // beads inside (at most 42 drawn, scaled for big counts)
+      const show = Math.round(Math.min(1, c / Math.max(1, cap)) * Math.min(cap, 42)), cols6 = 6, rr = 6.4;
+      for (let b = 0; b < show; b++) { const row = Math.floor(b / cols6), col = b % cols6, bx = x - w / 2 + 12 + col * 13.5 + (row % 2) * 4, by = top + h - 10 - row * 12; const isNew = b === show - 1 && act && age < 1; bead(bx, isNew ? lerp(top - 40, by, ease(age)) : by, rr, cols[k], isNew ? 1 - age : 0); }
+      ctx.restore();
+      text(label || ['الأول', 'الثاني', 'الثالث'][k], x, top + h + 26, 15, 'rgba(241,226,184,.85)');
+      text(`${AN(c)} / ${AN(cap)}`, x, top + h + 46, 13, c >= cap ? '#ffe7a6' : 'rgba(241,226,184,.6)');
+    });
+  };
+
+  // 2) the scale: «كلمتان خفيفتان على اللسان، ثقيلتان في الميزان»
+  STY.scale = now => {
+    const p = prog(), age = (now - fx.t) / 500, wob = age < 1 ? Math.sin(age * 14) * (1 - age) * .03 : 0;
+    const ang = lerp(.2, -.24, ease(p)) + wob, cx0 = 180, py = 138, L0 = 128;
+    // stand
+    const gold = ctx.createLinearGradient(0, 100, 0, 400); gold.addColorStop(0, '#f6dc8f'); gold.addColorStop(1, '#8f6a25');
+    ctx.fillStyle = gold; ctx.fillRect(cx0 - 4, py, 8, 250); ctx.beginPath(); ctx.moveTo(cx0 - 50, 400); ctx.lineTo(cx0 + 50, 400); ctx.lineTo(cx0 + 22, 384); ctx.lineTo(cx0 - 22, 384); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx0, py - 6, 9, 0, 7); ctx.fill();
+    // beam
+    ctx.save(); ctx.translate(cx0, py); ctx.rotate(ang); ctx.fillStyle = gold; ctx.fillRect(-L0, -3, L0 * 2, 6); ctx.beginPath(); ctx.arc(-L0, 0, 5, 0, 7); ctx.arc(L0, 0, 5, 0, 7); ctx.fill(); ctx.restore();
+    const ends = [-1, 1].map(sd => ({ x: cx0 + Math.cos(ang) * L0 * sd, y: py + Math.sin(ang) * L0 * sd }));
+    ends.forEach((e, k) => {
+      const panY = e.y + 120;
+      ctx.strokeStyle = 'rgba(241,215,140,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x - 42, panY); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + 42, panY); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x, panY); ctx.stroke();
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.ellipse(e.x, panY, 48, 9, 0, 0, Math.PI); ctx.fill();
+      if (k === 0) { ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.ellipse(e.x, panY - 2, 34, 12, 0, Math.PI, 0); ctx.fill(); } // the heap on the other side
+      else { const m = Math.round(Math.min(1, p) * 40); for (let b = 0; b < m; b++) { const row = Math.floor(Math.sqrt(b * 1.8)), off = ((b * 7) % 9 - 4) * 7.5 * (1 - row * .14); bead(e.x + off, panY - 5 - row * 7, 5, GOLD, b === m - 1 && age < 1 ? 1 - age : 0); } }
+    });
+    text('كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ', 180, 32, 15, 'rgba(255,231,166,.85)');
+    text('البخاري ومسلم', 180, 52, 11, 'rgba(241,226,184,.5)');
+  };
+
+  // 3) the night arch: a bead travels around the moon, one step for each dhikr
+  const STARS = Array.from({ length: 70 }, (_, k) => [(k * 97) % 360, (k * 53) % 420, (k % 3) * .5 + .6, k]);
+  STY.moon = now => {
+    const n = count(), t = target(), dots = Math.min(t, 100), done = Math.round(Math.min(1, n / t) * dots), age = ease((now - fx.t) / 450);
+    for (const [x, y, rr, k] of STARS) { ctx.globalAlpha = .35 + .35 * Math.sin(now / 700 + k); ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    // pointed arch
+    ctx.strokeStyle = 'rgba(214,190,120,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(60, 405); ctx.lineTo(60, 170); ctx.quadraticCurveTo(60, 70, 180, 40); ctx.quadraticCurveTo(300, 70, 300, 170); ctx.lineTo(300, 405); ctx.stroke();
+    // crescent
+    ctx.fillStyle = '#ffe3a0'; ctx.shadowColor = '#ffd27a'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(180, 96, 17, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(188, 90, 15, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    // the orbit
+    const ox = 180, oy = 262, R0 = 104, A = k => -Math.PI / 2 + k / dots * Math.PI * 2;
+    for (let k = 0; k < dots; k++) { const a = A(k), lit = k < done; ctx.fillStyle = lit ? 'rgba(255,220,140,.95)' : 'rgba(214,190,120,.22)'; ctx.beginPath(); ctx.arc(ox + Math.cos(a) * R0, oy + Math.sin(a) * R0, lit ? 2.6 : 1.8, 0, 7); ctx.fill(); }
+    const a1 = A(done), a0 = A(Math.max(0, done - 1)), a = done ? lerp(a0, a1, age) : A(0);
+    bead(ox + Math.cos(a) * R0, oy + Math.sin(a) * R0, 8, GOLD, .7 + .3 * Math.sin(now / 300));
+    text(AN(n), ox, oy + 14, 46, '#ffe7a6', 'Fraunces, Georgia, serif');
+    text(n >= t ? 'تقبّل الله' : 'اذكر الله يذكرك', ox, oy + 44, 15, 'rgba(241,226,184,.7)');
+  };
+
+  // 4) the journey: from the dark of sins to the green garden; every dhikr is one more step
+  STY.journey = now => {
+    const p = prog(), age = (now - fx.t) / 420, run = (fx.from + Math.min(1, Math.max(0, age))) * 26;
+    const sky = ctx.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, mix('#1a0304', '#0b2a3a', p)); sky.addColorStop(1, mix('#8a2a0a', '#9fe0b4', p));
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 200);
+    const ground = ctx.createLinearGradient(0, 170, 0, H); ground.addColorStop(0, mix('#3a0a06', '#1f5a3a', p)); ground.addColorStop(1, mix('#120204', '#0d2e1f', p)); ctx.fillStyle = ground; ctx.fillRect(0, 170, W, H - 170);
+    // the gate on the horizon grows and glows as you get closer
+    const gs = lerp(.35, 1.25, p), gy = 170; ctx.save(); ctx.translate(180, gy); ctx.scale(gs, gs);
+    const gl = ctx.createRadialGradient(0, -30, 4, 0, -30, 90); gl.addColorStop(0, `rgba(190,255,210,${.15 + .6 * p})`); gl.addColorStop(1, 'rgba(190,255,210,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -30, 90, 0, 7); ctx.fill();
+    ctx.fillStyle = mix('#2b1410', '#e9f7d8', p); ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-26, -40); ctx.quadraticCurveTo(0, -78, 26, -40); ctx.lineTo(26, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = mix('#120505', '#7be0a8', p); ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-15, -34); ctx.quadraticCurveTo(0, -58, 15, -34); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+    // road
+    ctx.fillStyle = mix('#4a2018', '#c9b98e', p); ctx.beginPath(); ctx.moveTo(166, 170); ctx.lineTo(194, 170); ctx.lineTo(330, H); ctx.lineTo(30, H); ctx.closePath(); ctx.fill();
+    for (let k = 0; k < 9; k++) { const z = ((k * 60 + run) % 540) / 540, y = 170 + Math.pow(z, 2.2) * (H - 170), w = lerp(1, 9, z), hh = lerp(2, 26, z); ctx.fillStyle = `rgba(255,240,200,${.15 + .45 * z})`; ctx.fillRect(180 - w / 2, y, w, hh); }
+    // lanterns along the road
+    for (let k = 0; k < 6; k++) { const z = ((k * 90 + run * 1.3) % 540) / 540, y = 170 + Math.pow(z, 2) * (H - 170), sp = lerp(16, 170, Math.pow(z, 1.3)); [-1, 1].forEach(sd => { const x = 180 + sd * sp, hh = lerp(6, 70, z); ctx.fillStyle = 'rgba(30,20,15,.8)'; ctx.fillRect(x - 1, y - hh, 2, hh); const lg = ctx.createRadialGradient(x, y - hh, 0, x, y - hh, 6 + 16 * z); lg.addColorStop(0, p > .6 ? 'rgba(200,255,220,.95)' : 'rgba(255,190,90,.95)'); lg.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y - hh, 6 + 16 * z, 0, 7); ctx.fill(); }); }
+    // embers turn into fireflies
+    for (let k = 0; k < 26; k++) { const x = (k * 71 + now / (p > .6 ? 60 : 25)) % 360, y = 380 - ((k * 37 + now / (p > .6 ? 30 : 12)) % 360); ctx.fillStyle = p > .6 ? `rgba(200,255,200,${.5 + .4 * Math.sin(now / 200 + k)})` : `rgba(255,${120 + (k % 5) * 20},40,.8)`; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
+    // the traveller's lantern
+    const bob = age < 1 ? -Math.sin(age * Math.PI) * 14 : Math.sin(now / 400) * 2;
+    bead(180, 372 + bob, 11, p > .6 ? JADE : GOLD, .9);
+    text(count() >= target() ? 'وصلت… غفر الله لك 🤍' : p < .5 ? 'كل ذكر خطوة نحو النور' : 'اقتربت… استمر', 180, 34, 17, 'rgba(255,240,210,.9)');
+  };
 
   /* ---------- loop (runs only while the page is visible) ---------- */
   let last = 0, acc = 0, raf = 0;
@@ -196,7 +313,9 @@
     while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; }
     beads = beads.filter(b => !b.out || (b.a -= .04) > 0);
     if (beads.some(b => b.out)) beads.forEach(b => { if (b.out) b.y -= .2; });
-    ctx.clearRect(0, 0, W, H); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(stc, 0, 0); ctx.restore();
+    ctx.clearRect(0, 0, W, H);
+    if (st.style !== 'flask' && STY[st.style]) { STY[st.style](t); return; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(stc, 0, 0); ctx.restore();
     const s = r * 2 * SP / (SP - 8);
     for (const b of beads) {
       ctx.globalAlpha = Math.max(0, b.a);
@@ -210,5 +329,9 @@
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
   rebuild(); ui(); sync();
-  window.TASBEEH = { refresh: stats, tap, go: (id, n) => { location.hash = '#tasbeeh'; const i = DHIKR.findIndex(d => d.id === id); if (i < 0) return; st.mode = 'one'; if (n) st.targets[id] = n; pick(i); } };
+  window.TASBEEH = { refresh: stats, tap, go: (id, n) => {
+    if (id && typeof id === 'object') { // a dhikr sent from the adhkar page
+      flushLog(); custom = { id: 'custom', custom: true, ar: id.ar, n: Math.max(1, id.n || 100), back: id.back, onDone: id.onDone, from: /adhkar-?m/.test(id.back || '') ? 'المساء' : 'الصباح' };
+      st.counts.custom = 0; st.mode = 'one'; st.i = -1; location.hash = '#tasbeeh'; saveLocal(); rebuild(); ui(); return; }
+    location.hash = '#tasbeeh'; const i = DHIKR.findIndex(d => d.id === id); if (i < 0) return; st.mode = 'one'; if (n) st.targets[id] = n; pick(i); } };
 })();
