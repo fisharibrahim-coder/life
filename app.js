@@ -194,17 +194,14 @@ function renderCountdowns() {
   $('countdowns').innerHTML = ps.map(p => `<div class="c" style="--col:${esc(p.color)}"><div class="n">${daysTo(p.deadline)}<small> days</small></div><div class="t">${esc(p.name)}</div><div class="m">${esc(p.milestone || 'Deadline')} · ${fmt(p.deadline)}</div><div class="bar"><b style="width:${+p.progress || 0}%"></b></div></div>`).join('') || '<div class="panel mute">Add a project with a deadline to see countdowns here.</div>';
 }
 function taskRow([id, t]) {
-  const p = S.projects[t.project], od = t.date < today() && !t.done;
-  return `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done"><div class="tt"><b dir="auto">${esc(t.title)}</b><div class="mute">${t.time ? '⏰ ' + esc(t.time) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}</div></div>${p ? `<span class="tag" style="--col:${esc(p.color)}">${esc(p.name)}</span>` : ''}<button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
+  const m = taskMeta(t), od = t.date < today() && !t.done;
+  return `<div class="task tcol ${t.done ? 'done' : ''}" style="--c:${esc(m.col)}"><input type="checkbox" data-tk="${esc(id)}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"><div class="tt"><b dir="auto">${esc(t.title)}</b><small><span class="tc-l" dir="auto">${esc(m.lab)}</span> ${t.time ? esc(t12(t.time)) + ' · ' : ''}${od ? '<span class="over">overdue ' + fmt(t.date) + '</span>' : t.date !== today() ? fmt(t.date) : 'today'}${m.link ? ` · <a href="${esc(m.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</small></div><button class="ghost" data-tx="${esc(id)}" aria-label="Delete">✕</button></div>`;
 }
 function renderTasks() {
-  const T = Object.entries(S.tasks), td = today(), wk = addDays(td, 7);
+  const T = Object.entries(S.tasks), td = today();
   const now = T.filter(([, t]) => t.date === td || (t.date < td && !t.done)).sort((a, b) => (a[1].done - b[1].done) || String(a[1].time || '99').localeCompare(String(b[1].time || '99')));
-  const up = T.filter(([, t]) => t.date > td && t.date <= wk).sort((a, b) => (a[1].date + (a[1].time || '')).localeCompare(b[1].date + (b[1].time || '')));
   $('t-list').innerHTML = now.map(taskRow).join('') || '<p class="mute">Nothing due today.</p>';
   $('t-count').textContent = now.filter(([, t]) => t.done).length + ' / ' + now.length + ' done';
-  $('up-list').innerHTML = up.map(taskRow).join('') || '<p class="mute">Clear week.</p>';
-  $('up-n').textContent = '(' + up.length + ')';
   const sel = $('t-proj'), v = sel.value;
   sel.innerHTML = '<option value="">No project</option>' + projList().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''); sel.value = v;
   if (!$('t-date').value) $('t-date').value = td;
@@ -387,13 +384,13 @@ function renderProjects() {
     <div style="text-align:right"><button class="ghost" data-pd="${esc(p.id)}">Delete project</button></div></div></div>`;
   }).join('') || '<p class="mute">No projects yet.</p>';
 }
+const CCOL = ['#2f7cf6', '#0f9d8f', '#b4481e', '#7c5cff', '#d6336c', '#1f9d55'];
 function renderCourses() {
-  $('c-list').innerHTML = Object.entries(S.courses).sort((a, b) => String(a[1].start).localeCompare(String(b[1].start))).map(([id, c]) => {
+  $('c-list').innerHTML = Object.entries(S.courses).sort((a, b) => String(a[1].start).localeCompare(String(b[1].start))).map(([id, c], ix) => {
     const pct = Math.min(100, Math.round((+c.hoursDone || 0) / (+c.hours || 1) * 100)), dl = c.end ? daysTo(c.end) : null;
-    return `<div class="panel course"><h3>${esc(c.name)}</h3><div class="mute">${esc(c.provider || '')}${c.slot ? ' · ' + esc(c.slot) : ''}</div>
-    <div class="kpi"><div><b>${pct}%</b><span class="mute">done</span></div><div><b>${+c.hoursDone || 0}</b><span class="mute">of ${+c.hours || 0} h</span></div><div><b>${dl === null ? '—' : Math.max(0, dl)}</b><span class="mute">days left</span></div></div>
-    <div class="track"><b style="width:${pct}%"></b></div><div class="mute" style="margin-top:8px">${fmt(c.start)}${c.end ? ' → ' + fmt(c.end) : ''}${c.note ? ' · ' + esc(c.note) : ''}</div>
-    <div class="row" style="margin-top:10px"><button data-ch="${esc(id)}">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div>`;
+    const col = CCOL[ix % CCOL.length], link = plUrl(c.link); return `<div class="lh" style="--c:${col}"><div class="lh-t"><span>${esc(c.provider || 'Course')}${c.slot ? ' · ' + esc(c.slot) : ''}</span><h3>${esc(c.name)}</h3><div class="lh-b"><i style="width:${pct}%"></i></div></div><div class="lh-c"><div class="kpi"><div><b>${pct}%</b><span class="mute">done</span></div><div><b>${+c.hoursDone || 0}</b><span class="mute">of ${+c.hours || 0} h</span></div><div><b>${dl === null ? '—' : Math.max(0, dl)}</b><span class="mute">days left</span></div></div>
+    <div class="mute">${fmt(c.start)}${c.end ? ' → ' + fmt(c.end) : ''}${c.note ? ' · ' + esc(c.note) : ''}</div>
+    <div class="row" style="margin-top:10px">${link ? `<a class="lh-go" href="${esc(link)}" target="_blank" rel="noopener">Open on ${esc(plHost(link))} ↗</a>` : ''}<button data-ch="${esc(id)}">+1 h</button><button data-cm="${esc(id)}">−1 h</button><button class="ghost" data-cd="${esc(id)}" style="margin-left:auto">Delete</button></div></div></div>`;
   }).join('') || '<p class="mute">No courses yet.</p>';
 }
 /* ================= حفظ: what is memorised ================= */
@@ -456,7 +453,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderWeek(); renderLearnHub(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -479,7 +476,7 @@ $('t-add').addEventListener('submit', e => { e.preventDefault(); const t = $('t-
 $('np-btn').onclick = () => $('np').classList.toggle('hide');
 $('np').addEventListener('submit', e => { e.preventDefault(); put('projects', uid(), { name: $('np-name').value.trim(), deadline: $('np-dl').value, milestone: $('np-ms').value.trim(), color: $('np-col').value, progress: 0, milestones: [] }); e.target.reset(); e.target.classList.add('hide'); });
 $('nc-btn').onclick = () => $('nc').classList.toggle('hide');
-$('nc').addEventListener('submit', e => { e.preventDefault(); put('courses', uid(), { name: $('nc-name').value.trim(), provider: $('nc-prov').value, start: $('nc-start').value, end: $('nc-end').value, hours: +$('nc-hrs').value || 10, hoursDone: 0, slot: $('nc-slot').value }); e.target.reset(); e.target.classList.add('hide'); });
+$('nc').addEventListener('submit', e => { e.preventDefault(); put('courses', uid(), { name: $('nc-name').value.trim(), provider: $('nc-prov').value, start: $('nc-start').value, end: $('nc-end').value, hours: +$('nc-hrs').value || 10, hoursDone: 0, slot: $('nc-slot').value, link: $('nc-link').value.trim() }); e.target.reset(); e.target.classList.add('hide'); });
 $('juz').addEventListener('click', e => { const d = e.target.closest('[data-juz]'); if (!d) return; const j = +d.dataset.juz, [a, b] = juzRange(j), full = d.classList.contains('full'); if (full ? confirm(`Remove juz ${j} from حفظ?`) : confirm(`Mark the whole of juz ${j} (pages ${a}–${b}) as حفظ?`)) memRange(a, b, !full); });
 $('ml-list').addEventListener('change', e => { const c = e.target.closest('[data-ms]'); if (c) memToggleSurah(+c.dataset.ms, c.checked); });
 $('ml-q').addEventListener('input', renderMemLog);
@@ -1464,6 +1461,7 @@ $('more').addEventListener('click', e => { if (e.target.id === 'more' || e.targe
 $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let p = s.currentPage || 1; if (!s.currentPage) { for (let i = 1; i <= 604; i++) if (!set.has(i)) { p = i; break; } } window.QURAN && window.QURAN.open(p); };
 
 /* ================= start ================= */
+const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
 route(); render(); loadAdhan(); initAuth();
 setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
 setInterval(() => { flush().then(pull); }, 60000);

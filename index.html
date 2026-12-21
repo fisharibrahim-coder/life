@@ -218,6 +218,7 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
   <div class="opts"><div class="row" style="gap:6px"><button type="button" id="ask-lang">Voice: عربي</button><button type="button" id="ask-speak">🔊 Read answers: on</button><button type="button" class="fstyle" data-fstyle>😄 Friendly</button><button type="button" class="ghost" data-voice>🎙 Fishoo voice</button></div><a href="#office" class="mute" style="font-size:12px;text-decoration:none">Full chat →</a></div>
 </div>
   <div class="cd" id="countdowns"></div>
+  <div class="panel" id="wk"></div>
   <div class="grid2">
     <div class="panel">
       <div class="sec"><h2>Tasks</h2><span class="mute" id="t-count"></span></div>
@@ -229,7 +230,6 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
         <input id="t-time" type="time" aria-label="Reminder time">
         <button class="pri">Add</button>
       </form>
-      <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;padding:6px 0">Next 7 days <span id="up-n"></span></summary><div id="up-list"></div></details>
     </div>
     <div class="stack">
       <div class="panel" id="meet-panel">
@@ -282,8 +282,41 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .kpi b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .track{height:4px;background:var(--soft);border-radius:4px;overflow:hidden}.track b{display:block;height:100%;background:var(--learn)}
 </style>
+<style>
+/* colourful week, tasks and learning */
+#wk{margin-bottom:14px}.wk-h{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}.wk-h h2{font-size:18px}.wk-h button{min-height:40px;min-width:40px;padding:0 12px}
+.wk-s{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk-s button{display:grid;justify-items:center;align-content:center;gap:1px;padding:8px 0;min-height:68px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--d) 35%,transparent);background:color-mix(in srgb,var(--d) 12%,var(--panel));color:color-mix(in srgb,var(--d) 72%,var(--ink));font-size:12px}
+.wk-s button b{font-size:19px;line-height:1.15}.wk-s i{display:flex;gap:3px;height:6px}.wk-s u{width:6px;height:6px;border-radius:50%}
+.wk-s button.on{background:color-mix(in srgb,var(--d) 86%,#000);color:#fff;border-color:transparent}.wk-s button.on u{outline:1.5px solid #fff}
+.wk-g{margin-top:12px}.wk-d{display:none;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--d) 7%,var(--panel))}.wk-d.on{display:block}
+.wk-t{display:flex;justify-content:space-between;align-items:baseline;padding:9px 13px;color:#fff;background:color-mix(in srgb,var(--d) 86%,#000)}.wk-t span{font-size:13px}
+.wk-l{display:grid;gap:7px;padding:10px}.wk-l p{margin:4px 3px}
+@media(min-width:900px){.wk-s{display:none}.wk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}.wk-d{display:block}}
+.wk-i,.task.tcol{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,var(--panel))}
+.wk-i .tt{flex:1}.wk-i b,.task.tcol .tt b{display:block;font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.wk-i small,.task.tcol small{display:block;margin-top:2px;font-size:12px;color:color-mix(in srgb,var(--c) 62%,var(--ink))}.wk-i a,.task.tcol a{color:inherit;font-weight:600;white-space:nowrap}
+.wk-i input,.task.tcol input{border-color:var(--c);background-color:var(--panel)}.wk-i input:checked,.task.tcol input:checked{background-color:var(--c)}.wk-dot{width:10px;height:10px;margin:6px;border-radius:50%;background:var(--c);flex:none}
+.wk-i.done,.task.tcol.done{opacity:.6}.wk-i.done b{text-decoration:line-through}
+#t-list{display:grid;gap:7px}.tc-l{display:inline-block;font-weight:600;margin-inline-end:4px}
+#lh-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}#lh-kpi div{border-radius:14px;padding:13px 15px;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}#lh-kpi b{display:block;font-size:24px;line-height:1.2}#lh-kpi span{font-size:13px}
+@media(max-width:700px){#lh-kpi{grid-template-columns:1fr 1fr}}
+.lh-sec{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:26px 0 12px}.lh-sec h2{font-size:19px}
+.lh{border-radius:16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));background:color-mix(in srgb,var(--c) 5%,var(--panel));display:flex;flex-direction:column}
+.lh-t{padding:14px 16px;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}.lh-t span{font-size:13px}.lh-t h3{font-size:17px;line-height:1.3;margin:3px 0 11px}
+.lh-b{height:6px;border-radius:6px;background:rgba(255,255,255,.3);overflow:hidden}.lh-b i{display:block;height:100%;background:#fff;border-radius:6px}
+.lh-c{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}.lh-c p{margin:0 0 8px;font-size:14px}.lh-c .kpi{margin:0 0 10px}.lh-c>.row{margin-top:auto!important;padding-top:12px}
+.lh-s{display:flex;gap:11px;align-items:flex-start;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--c) 18%,var(--line))}.lh-s .tt{flex:1}.lh-s b{display:block;font-weight:500;font-size:14px;line-height:1.35}.lh-s small{font-size:12px;color:var(--mute)}.lh-s em{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-style:normal;font-weight:600;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}.lh-s.done b{text-decoration:line-through;color:var(--mute)}
+.lh-go{display:inline-grid;place-items:center;min-height:44px;padding:0 15px;border-radius:10px;font-weight:600;text-decoration:none;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}
+#lh-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 12px;font-size:13px}#lh-key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+#lh-claude{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cc{display:flex;gap:12px;align-items:flex-start;padding:13px;border-radius:14px;background:color-mix(in srgb,var(--c) 12%,var(--panel))}.cc .tt{flex:1}.cc b{display:block;font-weight:600;line-height:1.35}.cc small{font-size:12px;color:color-mix(in srgb,var(--c) 62%,var(--ink))}
+.cc-n{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}.cc input{border-color:var(--c);background-color:var(--panel)}.cc input:checked{background-color:var(--c)}
+.cc-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}.cc-l a{display:inline-block;padding:5px 0;font-size:13px;font-weight:600;color:color-mix(in srgb,var(--c) 70%,var(--ink))}.cc-l .alt{font-weight:500}.cc.done{opacity:.65}.cc.done b{text-decoration:line-through}
+</style>
 <section class="view hide" id="v-learn">
-  <div class="sec"><span></span><button id="nc-btn" class="pri">New course</button></div>
+  <div id="lh-kpi"></div>
+  <div class="lh-sec" style="margin-top:0"><h2>My courses</h2><button id="nc-btn" class="pri">New course</button></div>
   <form class="panel form hide" id="nc">
     <input id="nc-name" placeholder="Course name" required>
     <input id="nc-prov" placeholder="Provider">
@@ -291,9 +324,15 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
     <input id="nc-end" type="date" aria-label="End">
     <input id="nc-hrs" type="number" min="1" placeholder="Total hours">
     <input id="nc-slot" placeholder="Slot, e.g. Mornings">
+    <input id="nc-link" type="url" placeholder="Coursera link (https://…)">
     <button class="pri">Save</button>
   </form>
   <div class="pgrid" id="c-list"></div>
+  <div class="lh-sec"><h2>Planned with Fishoo</h2></div>
+  <div class="pgrid" id="lh-plans"></div>
+  <div class="lh-sec"><h2>Claude courses</h2><span class="mute" id="lh-cn"></span></div>
+  <div id="lh-key"></div>
+  <div id="lh-claude"></div>
 </section>
 
 <style>
@@ -1159,7 +1198,8 @@ body.mp-on .view{padding-bottom:84px}
 <script src="player.js?v=16" defer></script>
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
-<script src="app.js?v=35"></script>
+<script src="plan.js?v=1"></script>
+<script src="app.js?v=36"></script>
 <script src="compress.js?v=1"></script>
 <script src="certs.js?v=2"></script>
 <script src="tasbeeh.js?v=19"></script>
