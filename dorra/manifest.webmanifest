@@ -1,6 +1,6 @@
 {
-  "name": "Dorra's Princess World",
-  "short_name": "Dorra",
+  "name": "Princess World",
+  "short_name": "Princess World",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

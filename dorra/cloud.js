@@ -72,5 +72,6 @@ function open(){
 window.DorraCloud={open,check,
   setCode:c=>ls.set(CK,c),getCode:()=>ls.get(CK,null),
   forget:()=>{ls.del(CK);ls.del(CACHE);ls.del(PEND);ls.del(CUR)},
-  skip:()=>ls.set("dorra-local-only","1"),skipped:()=>ls.get("dorra-local-only",null)==="1"};
+  makeCode:(u,p)=>String(u||"").trim().toLowerCase()+":"+String(p||""),
+  changePassword:(oldC,newC)=>rpc("dorra_change_password",{old_code:oldC,new_code:newC})};
 })();

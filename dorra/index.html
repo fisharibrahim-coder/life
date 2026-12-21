@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#d6488a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dorra">
+<meta name="apple-mobile-web-app-title" content="Princess World">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Dorra's Princess World</title>
+<title>Princess World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ header{background:var(--sky);color:#fff;padding:calc(14px + env(safe-area-inset-
 </style>
 <header>
   <div class="top">
-    <h1 id="hello">Princess Dorra 👑<small id="today"></small></h1>
+    <h1 id="hello"><span id="hiName">Princess World</span> 👑<small id="today"></small></h1>
     <button class="chip" id="homeBtn" aria-label="Home">🏠 Home</button>
     <button class="chip" id="mumBtn">🔒 Grown-ups</button>
   </div>
@@ -306,22 +306,25 @@ main{max-width:900px;margin:-40px auto 0;padding:0 16px 48px;position:relative}
 </main>
 
 <style>
-.setup{position:fixed;inset:0;z-index:20;background:rgba(42,24,56,.6);display:grid;place-items:center;padding:16px}
+.setup{position:fixed;inset:0;z-index:20;background:#d6488a;display:grid;place-items:center;padding:16px}
 .setup .card{max-width:380px;width:100%}
-.setup input{font:inherit;font-size:22px;text-align:center;letter-spacing:2px;width:100%;min-height:52px;border-radius:14px;border:3px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
+.setup input{font:inherit;font-size:18px;text-align:center;width:100%;min-height:52px;border-radius:14px;border:3px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) scale(.8);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:99px;font-weight:800;font-size:20px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translateX(-50%) scale(1)}
 .burst{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
 .burst i{position:absolute;font-style:normal;font-size:34px;animation:fly 1.4s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(300deg);opacity:0}}
 </style>
-<div class="setup hide" id="setup"><div class="card">
-  <div style="font-size:48px;text-align:center">👑</div>
-  <h3 style="margin:0 0 6px;font-size:26px;text-align:center">Welcome to Dorra's world</h3>
-  <p class="note" style="text-align:center">A grown-up types the family code once, so Dorra's stars are saved online and shared with the family's phones.</p>
-  <input id="famIn" autocomplete="off" autocapitalize="characters" placeholder="Family code" aria-label="Family code">
-  <p class="note" id="famMsg"></p>
-  <div class="row"><button class="btn" id="famGo">Connect</button><button class="btn alt" id="famSkip">Use this phone only</button></div>
+<div class="setup" id="setup"><div class="card">
+  <div style="font-size:48px;text-align:center">🔒</div>
+  <h3 style="margin:0 0 6px;font-size:26px;text-align:center">Princess World</h3>
+  <p class="note" style="text-align:center">Please log in.</p>
+  <form id="loginF" autocomplete="on">
+    <input id="lgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username" aria-label="Username">
+    <input id="lgPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <p class="note" id="famMsg" style="text-align:center"></p>
+    <div class="row"><button class="btn" id="famGo" type="submit">Log in</button></div>
+  </form>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="burst" id="burst"></div>
@@ -1088,7 +1091,9 @@ function renderMum(){
   <p class="note">Save all of Dorra's stars, jobs, rewards, her character and castle progress as a file. Keep it somewhere safe (Google Drive, WhatsApp to yourself).</p>
   <div class="row" style="justify-content:flex-start"><button class="btn" id="bkSave">⬇️ Download backup</button><label class="btn alt" style="display:inline-flex;align-items:center;cursor:pointer">⬆️ Restore backup<input type="file" id="bkIn" accept=".json,application/json" style="display:none"></label></div>
   <p class="note" id="bkMsg"></p>
-  ${window.DorraCloud?`<h3>Family sync</h3><p class="note">${DorraCloud.getCode()?"This phone is connected to the family code. Stars and progress are saved online.":"This phone is not connected. Stars are saved on this phone only."}</p><div class="row" style="justify-content:flex-start">${DorraCloud.getCode()?`<button class="btn alt" id="famOff">Disconnect this phone</button>`:`<button class="btn" id="famOn">Enter family code</button>`}</div>`:""}`;
+  ${window.DorraCloud?`<h3>Account</h3><p class="note">Logged in on this phone. Stars and progress are saved online.</p>
+  <div class="ed" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><input id="pwOld" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password"><input id="pwNew" type="password" autocomplete="new-password" placeholder="New password (8+ letters)" aria-label="New password"></div>
+  <div class="row" style="justify-content:flex-start"><button class="btn alt" id="pwGo">Change password</button><button class="btn alt" id="famOff">Log out</button></div><p class="note" id="pwMsg"></p>`:""}`;
 }
 $("mum").addEventListener("input",e=>{const f=e.target.dataset.f;if(f&&draft){const[a,i,k]=f.split(".");draft[a][+i][k]=(k==="stars"||k==="cost")?Math.max(1,+e.target.value||1):e.target.value}if(e.target.id==="capIn"&&draft)draft.gameCap=Math.max(0,+e.target.value||0)});
 $("mum").addEventListener("change",async e=>{
@@ -1118,8 +1123,12 @@ $("mum").addEventListener("click",e=>{
     const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=`Dorra backup ${dk()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
     $("bkMsg").textContent="Backup saved ✓"}
-  else if(el.id==="famOn"){showSetup()}
-  else if(el.id==="famOff"){DorraCloud.forget();DorraCloud.skip();location.reload()}
+  else if(el.id==="famOff"){DorraCloud.forget();location.reload()}
+  else if(el.id==="pwGo"){const cur=DorraCloud.getCode(),user=cur.split(":")[0],oldC=DorraCloud.makeCode(user,$("pwOld").value),nw=$("pwNew").value;
+    if(oldC!==cur){$("pwMsg").textContent="Current password is not right.";return}
+    if(nw.length<8){$("pwMsg").textContent="New password needs at least 8 letters.";return}
+    const newC=DorraCloud.makeCode(user,nw);$("pwMsg").textContent="Saving…";
+    DorraCloud.changePassword(oldC,newC).then(()=>{DorraCloud.setCode(newC);$("pwOld").value=$("pwNew").value="";$("pwMsg").textContent="Password changed ✓ Other phones need to log in again."}).catch(()=>{$("pwMsg").textContent="Could not change it. Check internet and try again."})}
 });
 
 /* ---------- princess ---------- */
@@ -1338,25 +1347,27 @@ function renderWorld(){
  addEventListener("keyup",e=>{if(keys[e.key]){keys[e.key]=0;upd()}});
 }
 
-/* ---------- family sync setup (outside Claude) ---------- */
-function showSetup(){$("setup").classList.remove("hide");setTimeout(()=>$("famIn").focus(),100)}
+/* ---------- login (outside Claude) ---------- */
+function showSetup(){$("setup").classList.remove("hide");setTimeout(()=>$("lgUser").focus(),100)}
+function loggedIn(){$("setup").classList.add("hide");$("hiName").textContent="Princess Dorra"}
 if(window.DorraCloud){
-  $("famGo").onclick=async()=>{const c=$("famIn").value.trim().toUpperCase();if(!c)return;$("famMsg").textContent="Checking…";
-    try{if(await DorraCloud.check(c)){DorraCloud.setCode(c);$("famMsg").textContent="Connected! ✓";setTimeout(()=>location.reload(),600)}else $("famMsg").textContent="That code is not right. Try again."}
-    catch(e){$("famMsg").textContent="No internet right now. Try again later."}};
-  $("famIn").onkeydown=e=>{if(e.key==="Enter")$("famGo").click()};
-  $("famSkip").onclick=()=>{DorraCloud.skip();$("setup").classList.add("hide")};
-  addEventListener("dorra-badcode",()=>{note("Family code is wrong – open Grown-ups to fix it")});
+  if(DorraCloud.getCode())loggedIn();else showSetup();
+  $("loginF").addEventListener("submit",async e=>{e.preventDefault();
+    const c=DorraCloud.makeCode($("lgUser").value,$("lgPass").value);if(c.length<3)return;$("famMsg").textContent="Checking…";
+    try{if(await DorraCloud.check(c)){DorraCloud.setCode(c);$("famMsg").textContent="Welcome! ✓";setTimeout(()=>location.reload(),500)}else $("famMsg").textContent="Wrong username or password."}
+    catch(_){$("famMsg").textContent="No internet right now. Try again."}});
+  addEventListener("dorra-badcode",()=>{DorraCloud.forget();location.reload()});
   addEventListener("dorra-synced",()=>{note("✓ Synced online")});
 }
 
 /* ---------- boot + sync ---------- */
 function boot(){
+  if(window.DorraCloud&&!DorraCloud.getCode())return;
   render();
   const timer=setTimeout(()=>{if(mode==="loading"){mode="local";loadLocal();note("Saved on this phone");render()}},12000);
   (async()=>{
     try{db=window.claude?.use?await window.claude.use("db"):(window.DorraCloud?DorraCloud.open():null)}catch(e){db=null}
-    if(!db){clearTimeout(timer);mode="local";loadLocal();note(window.DorraCloud&&!DorraCloud.getCode()?"Saved on this phone (not synced)":"Saved on this phone");render();if(window.DorraCloud&&!DorraCloud.getCode()&&!DorraCloud.skipped())showSetup();return}
+    if(!db){clearTimeout(timer);mode="local";loadLocal();note("Saved on this phone");render();return}
     mode="db";clearTimeout(timer);note("Syncing…");
     let slow=setTimeout(()=>note("Can't reach sync yet — showing last saved"),10000);
     const ok=m=>{if(!m.fromCache){clearTimeout(slow);note("✓ Synced online")}};
