@@ -22,6 +22,7 @@
   if (st.day !== day()) { st.counts = {}; st.day = day(); }
   const saveLocal = () => { try { localStorage.setItem('tsb-state', JSON.stringify(st)); } catch (e) { } };
   const cur = () => (st.i === -1 && custom) ? custom : (DHIKR[st.i] || DHIKR[0]);
+  const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const AN = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const target = () => st.mode === 'salah' || cur().id === 'custom' ? cur().n : (st.targets[cur().id] || cur().n);
   const count = () => st.counts[cur().id] || 0;
@@ -128,7 +129,7 @@
     document.querySelectorAll('#tsb-sty button').forEach(b => b.classList.toggle('on', b.dataset.s === st.style));
     root.classList.remove('th-jars', 'th-scale', 'th-moon', 'th-3d'); if (['jars', 'scale', 'moon'].includes(st.style)) root.classList.add('th-' + st.style); if (W3D[st.style]) root.classList.add('th-3d');
     const MEAN = { subhan: 'تنزيه الله عن كل نقص', hamd: 'كل الثناء والشكر لله', akbar: 'الله أعظم من كل شيء', bihamdih: 'تنزيهٌ لله مع حمده', tahlil: 'لا معبود بحق إلا الله', istighfar: 'أطلب من الله المغفرة', salat: 'الصلاة على النبي ﷺ', hawqala: 'لا قوة إلا بالله', azim: 'خفيفتان على اللسان، ثقيلتان في الميزان' };
-    if (st.style === 'jars' || W3D[st.style]) { $('tsb-en').textContent = MEAN[d.id] || ''; $('tsb-en').style.color = W3D[st.style] ? '#f6eedb' : d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
+    if (st.style === 'jars' || W3D[st.style]) { const nm = { subhan: 'سبحان الله', hamd: 'الحمد لله', akbar: 'الله أكبر', istighfar: 'أستغفر الله', tahlil: 'لا إله إلا الله', bihamdih: 'سبحان الله وبحمده', salat: 'الصلاة على النبي', hawqala: 'لا حول ولا قوة إلا بالله' }[d.id]; $('tsb-en').innerHTML = (st.style === 'jars' && nm ? `<b>${nm}</b>` : '') + esc(MEAN[d.id] || ''); $('tsb-en').style.color = W3D[st.style] ? '#f6eedb' : d.id === 'hamd' ? '#a2473a' : d.id === 'akbar' ? '#9a7418' : '#6b5a44'; }
     const pill = $('tsb-pill');
     if (pill) { if (st.style === 'jars') { const sal = st.mode === 'salah', k = sal ? SALAH.indexOf(d.id) + 1 : 1, tot = sal ? SALAH.reduce((a, id) => a + Math.min(st.counts[id] || 0, DHIKR.find(q => q.id === id).n), 0) : n, all = sal ? 100 : t; pill.innerHTML = sal ? `الذكر ${AN(k)} من ٣ <i></i> ${AN(tot)} / ${AN(all)}` : `${AN(n)} / ${AN(t)}`; }
       else if (st.style === 'scale') pill.textContent = `قُلها معي · ${AN(t)} مرة`;
@@ -273,7 +274,7 @@
     // the string of beads from the left edge, ending in a small gold bead
     const left = Math.max(0, Math.min(14, A.cap - A.c)), crv = u => [-8 + 198 * u, 6 + 33 * u + Math.sin(u * Math.PI) * 5];
     ctx.strokeStyle = 'rgba(150,120,70,.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u = 0; u <= 1.001; u += .04) { const [x, y] = crv(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    for (let k = 13; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 14.2); pearl(x, y, 7.4, col, 0); }
+    for (let k = 13; k >= 0; k--) { if (k >= left) continue; const [x, y] = crv(1 - k / 13.4); pearl(x, y, 8.1, col, 0); }
     ctx.fillStyle = '#d0a84c'; ctx.beginPath(); ctx.arc(194, 42, 2.8, 0, 7); ctx.fill();
     // the wooden rod, fixed above the middle jar
     ctx.lineCap = 'round'; ctx.strokeStyle = '#7a4a26'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(164, 101); ctx.lineTo(234, 72); ctx.stroke();
@@ -290,6 +291,7 @@
       for (let b = 0; b < show; b++) { const row = Math.floor(b / per), cl = b % per, bx = x - 31 + cl * 15.4 + (row % 2 ? 3.8 : 0), by = top + h - 10 - row * 13.4; pearl(bx, by, rr, c, 0); }
       ctx.restore();
       ctx.strokeStyle = 'rgba(150,130,100,.55)'; ctx.lineWidth = 1.3; ctx.stroke(path);
+      ctx.strokeStyle = 'rgba(120,95,65,.45)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - w / 2 + 12, top + h - .5); ctx.lineTo(x + w / 2 - 12, top + h - .5); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 8, top + 38); ctx.lineTo(x - w / 2 + 8, top + h - 18); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.strokeStyle = 'rgba(150,130,100,.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(x, top, w * .37 + 3, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#a27a46'; ctx.lineWidth = 1.5; [8, 12].forEach(dy => { ctx.beginPath(); ctx.moveTo(x - w * .37 - 1, top + dy); ctx.quadraticCurveTo(x, top + dy + 3, x + w * .37 + 1, top + dy); ctx.stroke(); });
