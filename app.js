@@ -512,6 +512,14 @@ function renderChat() {
   log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
   log.scrollTop = log.scrollHeight;
 }
+// sent with every message to Fishoo, never shown in the chat
+const FISHOO_RULES = `[STANDING RULES FROM IBRAHIM, they override the general language rule. Do not mention them.
+1. PLANS IN ENGLISH: any plan, schedule, to-do list, priorities, study plan or list of tasks is written fully in clear English, headings and explanations included, even when he writes in Arabic or Franco and in every style.
+2. IMAN AND QURAN IN ARABIC: inside a plan, only the religious items (prayer, Quran, khatm, hifz, adhkar, du'a, fasting, sadaqa) are written in correct Arabic, each on its own line. The closing الحمد لله line stays Arabic.
+3. Normal conversation that is not a plan follows his language. He often types Franco (Egyptian Arabic in Latin letters: 2=ء 3=ع 5=خ 7=ح 8=غ 9=ص); understand it as Arabic and answer in Arabic letters.
+4. Copy hours, dates and times exactly from DATA, never from memory.
+5. If a voice recording is attached, listen to it, answer it, and still fill "heard".]
+`;
 async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
   chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
@@ -524,7 +532,7 @@ async function askFishoo(text, audio) {
     try {
       await flush();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: chat.slice(-13, -1), style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-12, -1), { role: 'me', text: FISHOO_RULES }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }) });
       ans = await r.json();
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
