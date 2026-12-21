@@ -757,6 +757,7 @@ body.mp-on .view{padding-bottom:84px}
     <button type="button" class="tsb-nav" id="tsb-next" aria-label="Next dhikr">›</button>
   </div>
   <div class="tsb-sty" id="tsb-sty"><button type="button" data-s="flask">🫙 القارورة</button><button type="button" data-s="jars">🏺 البرطمانات</button><button type="button" data-s="scale">⚖️ الميزان</button><button type="button" data-s="moon">🌙 القمر</button><button type="button" data-s="lake">🪷 البحيرة</button><button type="button" data-s="lava">🔥 الجسر</button><button type="button" data-s="night">🐎 طريق الليل</button></div>
+  <div class="tsb-pill" id="tsb-pill"></div>
   <div class="tsb-steps" id="tsb-steps"></div>
   <div class="tsb-ringw" id="tsb-ringw"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="bg"/><circle cx="32" cy="32" r="28" class="fg" id="tsb-ring-p"/></svg><b id="tsb-n" aria-live="polite">٠</b><small id="tsb-of">من ١٠٠</small></div>
   <div class="tsb-cv"><canvas id="tsb-c" aria-label="Tasbeeh flask: tap anywhere to count"></canvas><div class="tsb-done" id="tsb-done"></div></div>
@@ -779,6 +780,31 @@ body.mp-on .view{padding-bottom:84px}
 .tsb-tr{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;color:#f3e3b6;margin-top:2px}
 .tsb-en{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;color:rgba(241,226,184,.7)}
 .tsb-3d{display:block;border-radius:16px;max-width:100%}
+
+.tsb-pill{display:none;position:relative;margin:10px auto 0;width:max-content;max-width:92%;padding:5px 16px;border-radius:999px;font-family:Amiri,serif;font-size:14px;direction:rtl}
+.tsb-pill i{display:inline-block;width:1px;height:12px;background:currentColor;opacity:.35;margin:0 8px;vertical-align:middle}
+/* jars: warm parchment like the recording */
+.tsb.th-jars{background:radial-gradient(120% 70% at 50% 10%,#fbf6ea 0%,#f1e6cf 55%,#e2d0ad 100%)!important;color:#2a2016}
+.tsb.th-jars::before{background-image:none}
+.tsb.th-jars::after{content:"";position:absolute;top:22px;right:20px;width:46px;height:46px;border-radius:50%;box-shadow:-9px 6px 0 0 rgba(214,190,140,.55);pointer-events:none}
+.tsb.th-jars .tsb-ar{background:none;-webkit-background-clip:initial;background-clip:initial;color:#1d160f;text-shadow:none;font-size:clamp(38px,10vw,54px)}
+.tsb.th-jars .tsb-en,.tsb.th-jars .tsb-nav,.tsb.th-jars .tsb-hint{color:rgba(60,45,25,.55)}
+.tsb.th-jars .tsb-pill{display:block;background:rgba(255,255,255,.7);border:1px solid rgba(160,130,80,.35);color:#5a4426;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:600}
+.tsb.th-jars .tsb-ringw,.tsb.th-scale .tsb-ringw,.tsb.th-moon .tsb-ringw,.tsb.th-jars .tsb-steps{display:none}
+.tsb.th-jars .tsb-sty button,.tsb.th-jars .tsb-bar button,.tsb.th-jars .tsb-stats button{background:rgba(255,255,255,.65);border-color:rgba(160,130,80,.4);color:#4a3a22}
+.tsb.th-jars .tsb-sty button.on,.tsb.th-jars .tsb-bar button.on{background:#7a5a2a;color:#fff;border-color:#7a5a2a}
+.tsb.th-jars .tsb-stats{color:rgba(60,45,25,.75)}.tsb.th-jars .tsb-stats b{color:#7a5a2a}.tsb.th-jars .tsb-done{color:#7a5a2a;text-shadow:none}
+/* scale: deep green with gold */
+.tsb.th-scale{background:radial-gradient(90% 60% at 50% 45%,#16583f 0%,#0c3a2a 60%,#072319 100%)!important}
+.tsb.th-scale .tsb-pill{display:block;color:#d9bd74;font-family:system-ui,sans-serif;font-size:10.5px;letter-spacing:.18em;font-weight:700;padding:0}
+.tsb.th-scale .tsb-ar{font-size:clamp(36px,9.5vw,50px)}
+/* moon: deep night blue */
+.tsb.th-moon .tsb-sty button.on,.tsb.th-moon .tsb-bar button.on{background:#c9aa68!important;color:#121a25!important;border-color:#c9aa68!important}
+.tsb.th-moon{background:radial-gradient(100% 70% at 50% 40%,#1a2433 0%,#121a25 60%,#0c121b 100%)!important;color:#e9e1cc}
+.tsb.th-moon::before{background-image:none}
+.tsb.th-moon .tsb-ar{display:none;font-size:24px;background:none;-webkit-background-clip:initial;background-clip:initial;color:#efe6cf;text-shadow:none}
+.tsb.th-moon .tsb-pill{display:block;color:rgba(233,225,204,.6);font-size:13px;padding:0}
+.tsb.th-moon .tsb-sty button,.tsb.th-moon .tsb-bar button,.tsb.th-moon .tsb-stats button{background:rgba(255,255,255,.05);border-color:rgba(201,170,104,.35)}
 .tsb-sty{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;cursor:default}.tsb-sty button{background:rgba(8,37,25,.5);border:1px solid rgba(214,190,120,.3);color:#f1e2b8;border-radius:999px;min-height:32px;padding:0 11px;font-size:13px;font-family:Amiri,serif}.tsb-sty button.on{background:#d9b260;color:#0f3b2c;border-color:#d9b260;font-weight:700}
 .tsb-hint{letter-spacing:0!important}
 .tsb-steps{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-family:Amiri,serif;font-size:13px}.tsb-steps:empty{display:none}
@@ -1078,6 +1104,6 @@ body.mp-on .view{padding-bottom:84px}
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
 <script src="app.js?v=30"></script>
-<script src="tasbeeh.js?v=6"></script>
+<script src="tasbeeh.js?v=7"></script>
 </body>
 </html>
