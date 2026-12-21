@@ -958,6 +958,7 @@ document.addEventListener('click', async e => {
 $('mydua-add').addEventListener('submit', e => { e.preventDefault(); const t = $('mydua-in').value.trim(); if (!t) return; put('iman', 'duas', { list: [...(((S.iman || {}).duas || {}).list || []), t] }); e.target.reset(); });
 
 /* du'a recitation: one calm voice, recorded once and kept forever */
+window.DUAURL = t => duaUrl(t);
 async function duaUrl(text) {
   // recorded once in one calm voice, then kept on this device forever
   const key = 'https://dua.local/' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('') + '.wav';
