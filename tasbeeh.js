@@ -129,6 +129,7 @@
     $('tsb-tg').classList.toggle('hide', st.mode === 'salah');
     $('tsb-steps').innerHTML = st.mode === 'salah' ? SALAH.map(id => { const x = DHIKR.find(q => q.id === id), c = st.counts[id] || 0; return `<span class="${cur().id === id ? 'on' : ''} ${c >= x.n ? 'ok' : ''}">${x.ar.replace(/[\u064B-\u065F\u0670]/g, '')} ${AN(Math.min(c, x.n))}/${AN(x.n)}</span>`; }).join('') : '';
     const msg = $('tsb-done'); if (n >= t) { msg.textContent = st.mode === 'salah' && cur().id !== 'akbar' ? 'تم ✓ … اضغط للتالي' : cur().id === 'custom' ? 'تم بحمد الله ✨ نرجع للأذكار…' : 'تم بحمد الله ✨ اضغط لجولة جديدة'; msg.classList.add('on'); } else msg.classList.remove('on');
+    if (W3D[st.style] && window.TSB3D) window.TSB3D.step(n, t, false);
     stats();
   }
   function stats() {
@@ -166,14 +167,14 @@
     const per = Math.min(t, 100);
     if (beads.filter(b => !b.out).length >= per) clearBeads();
     spawn(false); tink(); buzz(8);
-    fx.t = performance.now(); fx.from = n - 1;
+    fx.t = performance.now(); fx.from = n - 1; if (W3D[st.style] && window.TSB3D) window.TSB3D.step(n, t);
     if (n >= t) { setTimeout(() => { chime(); buzz([20, 60, 20]); }, 380); window.dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
       if (d.custom) { const cb = d.onDone, back = d.back; setTimeout(() => { flushLog(); try { cb && cb(); } catch (e) { } custom = null; st.i = 3; saveLocal(); rebuild(); ui(); if (back) location.hash = back; }, 1600); } }
     saveLocal(); ui(true);
   }
   function clearBeads() { beads.forEach(b => b.out = true); }
   function undo() { const d = cur(); if (!count()) return; st.counts[d.id]--; const live = beads.filter(b => !b.out); const b = live[live.length - 1]; if (b) b.out = true; if (pend > 0) { pend--; pendBy[d.id] = Math.max(0, (pendBy[d.id] || 0) - 1); } else if (L()) { const S = L().S, td = day(), rec = (S.tasbeeh || {})[td]; if (rec && rec.total) L().put('tasbeeh', td, { ...rec, total: rec.total - 1, by: { ...rec.by, [d.id]: Math.max(0, ((rec.by || {})[d.id] || 1) - 1) } }); } saveLocal(); ui(); }
-  function rebuild() { beads = []; const per = Math.min(target(), 100), n = count(), show = n >= target() ? Math.min(n, per) : n % per; for (let k = 0; k < show; k++) spawn(true); for (let k = 0; k < 120; k++) step(1 / 120); }
+  function rebuild() { try { world3d(); } catch (e) { } beads = []; const per = Math.min(target(), 100), n = count(), show = n >= target() ? Math.min(n, per) : n % per; for (let k = 0; k < show; k++) spawn(true); for (let k = 0; k < 120; k++) step(1 / 120); }
   function pick(i) { flushLog(); if (st.i === -1) { custom = null; } st.i = (i + DHIKR.length) % DHIKR.length; if (st.mode === 'salah' && !SALAH.includes(cur().id)) st.mode = 'one'; saveLocal(); rebuild(); ui(); }
 
   root.addEventListener('pointerdown', e => {
@@ -210,6 +211,16 @@
   function text(t, x, y, size, col, font = 'Amiri, serif') { ctx.fillStyle = col; ctx.font = `${size}px ${font}`; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillText(t, x, y); }
   const prog = () => Math.min(1, count() / target());
   const STY = {};
+  /* 3D worlds (tsb3d.js): lake of lily pads, fire bridge to the garden, moonlit road */
+  const W3D = { lake: 1, lava: 1, night: 1 };
+  let w3dLoading = null;
+  function world3d() {
+    const on = !!W3D[st.style] && !$('v-tasbeeh').classList.contains('hide');
+    cv.style.display = W3D[st.style] ? 'none' : '';
+    if (!on) { window.TSB3D && window.TSB3D.unmount(); return; }
+    const go = () => window.TSB3D.mount(cv.parentElement, st.style, count(), target());
+    if (window.TSB3D) go(); else { w3dLoading = w3dLoading || import('./tsb3d.js?v=2').catch(() => null); w3dLoading.then(() => window.TSB3D && W3D[st.style] && go()); }
+  }
 
   // 1) three jars: pearl, rose and gold beads (33 · 33 · 34 after salah, or one dhikr split in three)
   STY.jars = now => {
@@ -314,6 +325,7 @@
     beads = beads.filter(b => !b.out || (b.a -= .04) > 0);
     if (beads.some(b => b.out)) beads.forEach(b => { if (b.out) b.y -= .2; });
     ctx.clearRect(0, 0, W, H);
+    if (W3D[st.style]) return; // drawn by the 3D world
     if (st.style !== 'flask' && STY[st.style]) { STY[st.style](t); return; }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(stc, 0, 0); ctx.restore();
     const s = r * 2 * SP / (SP - 8);
@@ -325,7 +337,7 @@
     ctx.globalAlpha = 1;
   }
   const visible = () => !$('v-tasbeeh').classList.contains('hide') && !document.hidden;
-  function sync() { if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
+  function sync() { try { world3d(); } catch (e) { } if (visible()) { if (!raf) { fit(); last = performance.now(); raf = requestAnimationFrame(frame); } } else if (raf) { cancelAnimationFrame(raf); raf = 0; flushLog(); } }
   new MutationObserver(sync).observe($('v-tasbeeh'), { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', sync); addEventListener('resize', () => { if (raf) fit(); });
   rebuild(); ui(); sync();
