@@ -3,8 +3,8 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah'];
-const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'], taharah: ['Taharah', '--learn'] };
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah', 'certs'];
+const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], certs: ['Certificates', '--cert'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'], taharah: ['Taharah', '--learn'] };
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -456,7 +456,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -1448,7 +1448,18 @@ document.addEventListener('change', e => { const t = e.target; if (t.dataset.fmv
 
 
 /* ================= bridge for quran.js, more menu ================= */
-window.LIFE = { get S() { return S; }, put, today, render, memInfo, memTogglePage, memToggleSurah, khStats, khUpTo, SUR_S, SUR_E, SUR_N, SUR_EN, JUZ_S };
+async function addCert(f, info) {
+  if (!user) return 'Sign in first to store certificates.';
+  if (!navigator.onLine) return 'You are offline. Connect to upload.';
+  if (f.size > 25 * 1048576) return 'That file is over 25 MB.';
+  f = await shrink(f);
+  const id = uid(), path = `${user.id}/${id}-${f.name.replace(/[^\w.\-\u0600-\u06FF ]+/g, '_').slice(-80)}`;
+  const { error } = await sb.storage.from('docs').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+  if (error) return 'Could not upload: ' + error.message;
+  put('docs', id, { ...info, name: f.name, folder: 'Certificates', tags: 'certificate', size: f.size, type: f.type, path, uploaded: new Date().toISOString() });
+  return '';
+}
+window.LIFE = { get S() { return S; }, idbGet, idbPut, addCert, put, today, render, memInfo, memTogglePage, memToggleSurah, khStats, khUpTo, SUR_S, SUR_E, SUR_N, SUR_EN, JUZ_S };
 $('more-btn').addEventListener('click', e => { e.preventDefault(); $('more').classList.toggle('hide'); });
 $('more').addEventListener('click', e => { if (e.target.id === 'more' || e.target.closest('a')) $('more').classList.add('hide'); });
 $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let p = s.currentPage || 1; if (!s.currentPage) { for (let i = 1; i <= 604; i++) if (!set.has(i)) { p = i; break; } } window.QURAN && window.QURAN.open(p); };
