@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah', 'certs'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah', 'certs', 'istikhara', 'finds'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], certs: ['Certificates', '--cert'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'], taharah: ['Taharah', '--learn'] };
 
 const $ = i => document.getElementById(i);
@@ -453,7 +453,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderWeek(); renderLearnHub(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderWeek(); renderLearnHub(); renderIst(); renderFind(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -504,12 +504,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { fl
 
 
 /* ================= Young Fishoo ================= */
+let cards = () => ''; // course cards, set once extras.js is ready
 let chat = []; try { chat = JSON.parse(localStorage.getItem('life-chat') || '[]'); } catch (e) { }
 const saveChat = () => { chat = chat.slice(-40); try { localStorage.setItem('life-chat', JSON.stringify(chat)); } catch (e) { } };
 function renderChat() {
   const log = $('chat-log');
   const hello = chat.length ? '' : `<div class="msg bot">Ahlan Ibrahim 👋 I'm Young Fishoo. I can see your tasks, projects, courses, hifz and today's prayers. Ask me to plan your day, add a task, or tell me what you finished.</div>`;
-  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
+  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.picks ? `<div class="cf-g" dir="ltr">${cards(m.picks)}</div>` : ''}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
   log.scrollTop = log.scrollHeight;
 }
 // sent with every message to Fishoo, never shown in the chat
@@ -518,7 +519,10 @@ const FISHOO_RULES = `[STANDING RULES FROM IBRAHIM, they override the general la
 2. IMAN AND QURAN IN ARABIC: inside a plan, only the religious items (prayer, Quran, khatm, hifz, adhkar, du'a, fasting, sadaqa) are written in correct Arabic, each on its own line. The closing الحمد لله line stays Arabic.
 3. Normal conversation that is not a plan follows his language. He often types Franco (Egyptian Arabic in Latin letters: 2=ء 3=ع 5=خ 7=ح 8=غ 9=ص); understand it as Arabic and answer in Arabic letters.
 4. Copy hours, dates and times exactly from DATA, never from memory.
-5. If a voice recording is attached, listen to it, answer it, and still fill "heard".]
+5. If a voice recording is attached, listen to it, answer it, and still fill "heard".
+6. COURSES: when he asks you to find, search for or suggest a course or certificate, do not name courses yourself and do not add a task. Reply with one short sentence, then on the last line write exactly [[COURSES|free|what he wants to learn, in English]]. Write any instead of free unless he asked for a free certificate. The app searches and shows the results.
+7. ISTIKHARA: when he asks to be reminded of salat al-istikhara (صلاة الاستخارة), do not add a task or event. Reply with one short sentence, then on the last line write exactly [[ISTIKHARA|HH:MM|days|the matter]]. 24-hour time, 22:00 if he gave none; days 1 to 7, 1 if he gave none; leave the matter empty if he did not say it. Never tell him what the result of istikhara is.
+Use a [[ ]] line only for those two requests.]
 `;
 async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
@@ -537,10 +541,11 @@ async function askFishoo(text, audio) {
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
+      ans = await fishCmds(ans, () => think(true, 'Searching courses…'));
     } catch (e) { ans = { reply: "I'm not reachable right now. Try again in a minute." }; }
     think(false, 'At his desk');
   }
-  chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [] }); saveChat(); renderChat();
+  chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [], ...(ans.picks ? { picks: ans.picks } : {}) }); saveChat(); renderChat();
   if (ans.done && ans.done.length) dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
   if (location.hash === '#office') fishTalk(ans.reply);
   return ans;
@@ -629,7 +634,7 @@ async function askHome(text, audio) {
   const ans = await askFishoo(text, audio);
   if (!ans) { out.textContent = ''; return; }
   const heard = audio && ans.heard ? `<div class="heard">You said: “${esc(ans.heard)}”</div>` : '';
-  out.innerHTML = heard + esc(ans.reply || '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
+  out.innerHTML = heard + esc(ans.reply || '') + (ans.picks ? `<div class="cf-g" dir="ltr">${cards(ans.picks)}</div>` : '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
 }
 $('ask-form').addEventListener('submit', e => { e.preventDefault(); const v = $('ask-in').value; $('ask-in').value = ''; if (v.trim()) askHome(v); });
 
@@ -1470,6 +1475,9 @@ $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let
 
 /* ================= start ================= */
 const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
+const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body) }); return r.json(); };
+const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
+cards = cfCards; renderChat();
 route(); render(); loadAdhan(); initAuth();
 setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
 setInterval(() => { flush().then(pull); }, 60000);

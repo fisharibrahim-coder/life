@@ -314,9 +314,23 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
 .cc{display:flex;gap:12px;align-items:flex-start;padding:13px;border-radius:14px;background:color-mix(in srgb,var(--c) 12%,var(--panel))}.cc .tt{flex:1}.cc b{display:block;font-weight:600;line-height:1.35}.cc small{font-size:12px;color:color-mix(in srgb,var(--c) 62%,var(--ink))}
 .cc-n{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff;background:color-mix(in srgb,var(--c) 86%,#000)}.cc input{border-color:var(--c);background-color:var(--panel)}.cc input:checked{background-color:var(--c)}
 .cc-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}.cc-l a{display:inline-block;padding:5px 0;font-size:13px;font-weight:600;color:color-mix(in srgb,var(--c) 70%,var(--ink))}.cc-l .alt{font-weight:500}.cc.done{opacity:.65}.cc.done b{text-decoration:line-through}
+#cf{display:flex;gap:8px}#cf input{flex:1;min-width:0}.cf-o{display:flex;gap:8px;align-items:center;margin:10px 0}
+#cf-chips{display:flex;flex-wrap:wrap;gap:8px}#cf-chips button{border-radius:20px;padding:8px 14px;font-size:13px}#cf-out:not(:empty){margin-top:14px}.cf-r{margin:0 0 10px}
+.cf-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:8px;white-space:normal}
+.cf-c{display:flex;flex-direction:column;gap:4px;padding:13px;border-radius:14px;color:var(--ink);background:color-mix(in srgb,var(--c) 10%,var(--panel));text-align:left}.cf-c>b{line-height:1.35}.cf-c p{margin:4px 0;font-size:14px}.cf-c small{font-size:12px;color:color-mix(in srgb,var(--c) 45%,var(--ink))}.cf-c .row{margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.cf-t{display:flex;gap:8px;align-items:center;font-size:12px}.cf-b{background:color-mix(in srgb,var(--c) 86%,#000);color:#fff;border-radius:20px;padding:3px 10px;font-weight:600}.cf-f{color:var(--mute)}
+.ist-i{padding:12px 0;border-top:1px solid var(--line);margin-bottom:8px}.ist-h b{display:block}.ist-h small{color:var(--mute)}.ist-i .lh-b{height:6px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0}.ist-i .lh-b i{display:block;height:100%;background:var(--pray)}.ist-i .row{flex-wrap:wrap}.ist-i input[type=time]{width:auto}.ist-w{font-size:13px;color:#b4481e;margin:0 0 8px}
+.ist-how{margin-top:12px}.ist-how summary{cursor:pointer;padding:8px 0;font-weight:500}.ist-how ol{margin:4px 0;padding-left:20px;line-height:1.7}#ist-dua{font-family:Amiri,serif;font-size:21px;line-height:2.1;margin:8px 0}#ist-dua mark{background:color-mix(in srgb,var(--pray) 22%,transparent);color:inherit;border-radius:6px;padding:0 4px}
 </style>
 <section class="view hide" id="v-learn">
   <div id="lh-kpi"></div>
+  <div class="panel" id="cf-box" style="--c:var(--learn)">
+    <div class="sec"><h2>Find a course</h2></div>
+    <form id="cf"><input id="cf-q" type="search" maxlength="300" placeholder="What do you want to learn?" aria-label="What do you want to learn?" dir="auto" required><button class="pri" id="cf-go">Find</button></form>
+    <label class="cf-o"><input type="checkbox" id="cf-free"> <span>Free certificate only</span></label>
+    <div id="cf-chips"></div>
+    <div id="cf-out"></div>
+  </div>
   <div class="lh-sec" style="margin-top:0"><h2>My courses</h2><button id="nc-btn" class="pri">New course</button></div>
   <form class="panel form hide" id="nc">
     <input id="nc-name" placeholder="Course name" required>
@@ -424,6 +438,22 @@ nav.tabs a.on{color:var(--ink)}nav.tabs a.on i{opacity:1;width:18px;border-radiu
         <div class="mute">Cairo · Egyptian General Authority</div>
       </div>
       <div class="panel plist" id="pr-list"></div>
+      <div class="panel" id="ist" style="--c:var(--pray)">
+        <div class="sec"><h2>Salat al-istikhara</h2><span class="mute" id="ist-n"></span></div>
+        <p class="mute" style="margin:0 0 10px">Facing a decision? Fishoo reminds you, and again 30 minutes later if you haven't ticked it.</p>
+        <div id="ist-list"></div>
+        <button type="button" id="ist-btn">New istikhara reminder</button>
+        <form class="form hide" id="ist-f" style="margin-top:10px">
+          <input id="ist-m" maxlength="120" placeholder="The decision (optional, only you see it)" dir="auto">
+          <label class="mute">Time <input id="ist-t" type="time" value="22:00" required></label>
+          <label class="mute">Remind me <select id="ist-d"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></label>
+          <button class="pri">Save</button>
+        </form>
+        <details class="ist-how"><summary>How to pray it, and the du'a</summary>
+          <ol><li>Pray two rak‘ahs that are not one of the five prayers.</li><li>After them, say this du'a and name your matter.</li><li>Then ask people you trust and go ahead. You don't need to wait for a dream.</li></ol>
+          <p dir="rtl" lang="ar" id="ist-dua"></p><small class="mute">Sahih al-Bukhari 1166. Once is enough; repeating it is your choice.</small>
+        </details>
+      </div>
     </div>
     <div class="stack">
       <div class="panel">
@@ -1200,7 +1230,8 @@ body.mp-on .view{padding-bottom:84px}
 <script src="quran.js?v=18" defer></script>
 <script src="adhkar.js?v=5" defer></script>
 <script src="plan.js?v=1"></script>
-<script src="app.js?v=38"></script>
+<script src="extras.js?v=1"></script>
+<script src="app.js?v=39"></script>
 <script src="compress.js?v=1"></script>
 <script src="certs.js?v=2"></script>
 <script src="tasbeeh.js?v=19"></script>
