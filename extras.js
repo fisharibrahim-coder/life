@@ -53,9 +53,11 @@ function cards(picks) {
 }
 async function find(q, free) {
   if (!navigator.onLine) return { error: 'offline' };
-  try { await flush(); const j = await call('courses', { q, free: !!free }); if (j.ok) { res = j; pull(); } return j; } catch (e) { return { error: 'down' }; }
+  try { await flush(); let j = await call('courses', { q, free: !!free });
+    if (free && j.error === 'no_match') { j = await call('courses', { q, free: false }); if (j.ok) { j.reply = "I didn't find a completely free certificate that fits this. " + j.reply; } }
+    if (j.ok) { res = j; pull(); } return j; } catch (e) { return { error: 'down' }; }
 }
-const errText = j => ({ offline: 'You are offline. Connect and search again.', no_match: "I didn't find a course that really fits. Try other words, or turn off “free certificate only”.", unauthorized: 'Sign in first.' }[j.error] || "The search isn't answering right now. Try again in a minute.");
+const errText = j => ({ offline: 'You are offline. Connect and search again.', no_match: "I didn't find a course that really fits. Try other words.", unauthorized: 'Sign in first.' }[j.error] || "The search isn't answering right now. Try again in a minute.");
 async function search(q, free) {
   q = (q || '').trim(); if (!q || busy) return;
   busy = true; msg = ''; renderFind();
