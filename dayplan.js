@@ -96,12 +96,12 @@ function build(date, from = 0) {
   if (P && focus < CAP && !now.some(([, t]) => S().projects[t.project] === P)) { const m = (P.milestones || []).find(m => !m.done), n = out.length; work({ t: P.name + ' work session', sub: m ? 'Next: ' + m.t : '', k: 'task', c: P.color }, 90, lo, bed - 20); if (n < out.length) out.length = n; }
   B.push({ s: bed, e: bed, t: 'Sleep', sub: `Up at ${t12(H(tw))} tomorrow`, k: 'life' });
   const R = B.filter(b => b.e > from || b.k === 'event').sort((a, b) => a.s - b.s || a.e - b.e).map(({ s, e, ...o }) => ({ s: H(s), e: H(e), ...o }));
-  return { at: new Date().toISOString(), date, blocks: R, warn: [...new Set(warn)], out: [...new Set(out)], wake: H(wake), tick: {} };
+  return { at: new Date().toISOString(), date, blocks: R, warn: [...new Set(warn)], out: [...new Set(out)], wake: H(wake), tick: {}, sig: sig(date) };
 }
 let day = '';
 function make(date, silent) {
   const old = S().dayplan[date], now = date === today() ? M(cairo().hm) : 0, p = build(date, now);
-  if (old && date === today()) { const past = (old.blocks || []).filter(b => M(b.e) <= now && b.k !== 'event'); p.blocks = [...past, ...p.blocks.filter(b => !past.some(q => q.s === b.s && q.t === b.t))].sort((a, b) => a.s.localeCompare(b.s)); p.tick = old.tick || {}; }
+  if (old && date === today()) { const past = (old.blocks || []).filter(b => M(b.e) <= now && b.k !== 'event'); p.blocks = [...past, ...p.blocks.filter(b => !past.some(q => q.s === b.s && q.t === b.t))].sort((a, b) => a.s.localeCompare(b.s)); p.tick = old.tick || {}; } else if (old) p.tick = old.tick || {};
   put('dayplan', date, p); if (!silent) day = date; render(); return p;
 }
 const name = d => d === today() ? 'Today' : d === addDays(today(), 1) ? 'Tomorrow' : parse(d).toLocaleDateString('en-GB', { weekday: 'long' });
@@ -142,7 +142,39 @@ function changed(before, o = {}) {
   if (o.date && (o.mins || o.travel !== undefined)) { const L = Object.entries(S().events).filter(([i, e]) => e.date === o.date && !e.done), t = L.find(([i]) => !before['events|' + i]) || (L.length === 1 ? L[0] : null); if (t) { const n = { ...t[1], ...(o.mins ? { mins: o.mins } : {}), ...(o.travel !== undefined ? { travel: o.travel } : {}) }; put('events', t[0], n); remember(n); } }
   const L = [...days].filter(d => d >= td && d <= addDays(td, 14)).sort(); L.forEach(d => make(d, true)); if (L.length) { day = o.date && L.includes(o.date) ? o.date : L[0]; render(); } return L;
 }
+/* understands "I have X tomorrow at 10" in English, Arabic and Franco without any AI, for when Gemini is busy */
+function parseMsg(msg) {
+  let t = ' ' + String(msg || '').toLowerCase().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ') + ' ';
+  const has = r => r.test(t);
+  if (!has(/\bi have\b|\bi've got\b|\bgot an?\b|meeting|appointment|\bvisit|\bexam\b|\b3and[iy]\b|\bm3a[iy]a?\b|\bme3ad\b|ma3ad|عندي|معاد|موعد|اجتماع|ميتنج|مقابله|\bplan\b|خطه|رايح|\braye7\b/)) return null;
+  const D = [[/ba3d bokra|بعد بكره|after tomorr?ow/, 2], [/bokra|bukra|بكره|tomm?orr?ow|\btmrw\b/, 1], [/today|tonight|naharda|النهارده|انهارده|اليوم/, 0]], WD = [/sunday|\b7ad\b|el7ad|الاحد|يوم الحد/, /monday|etneen|itnein|الاتنين|الاثنين/, /tuesday|talat\b|taleta|التلات|الثلاثاء/, /wednesday|arba3|الاربع/, /thursday|khamis|5amis|الخميس/, /friday|gom3a|الجمعه/, /saturday|\bsabt|elsabt|السبت/];
+  let n = -1; for (const [r, k] of D) if (has(r)) { n = k; break; }
+  if (n < 0) { const w = WD.findIndex(r => r.test(t)), c = parse(today()).getDay(); if (w >= 0) n = (w - c + 7) % 7 || 7; } if (n < 0) return null;
+  const date = addDays(today(), n);
+  let mins; if (has(/sa3teen|sa3etein|sa3tein|ساعتين|two hours/)) mins = 120; else { const m = t.match(/(\d+(?:\.\d)?) ?(?:hours?|hrs?|h\b|sa3at|ساعات)/); if (m) mins = Math.round(+m[1] * 60); else { const q = t.match(/(\d{2,3}) ?(?:min|d2i2a|di2i2a|دقيقه)/); if (q) mins = +q[1]; else if (has(/an hour|one hour|sa3a wa7da|ساعه واحده/)) mins = 60; } }
+  const u = t.replace(/(\d+(?:\.\d)?) ?(?:hours?|hrs?|h\b|sa3at|ساعات|min\w*|d2i2a|di2i2a|دقيقه)/g, ' ');
+  const m = u.match(/(?:\bat|\bsa3a|\bel ?sa3a|الساعه|@) ?(\d{1,2})(?:[:.](\d{2}))?/) || u.match(/\b(\d{1,2})(?::(\d{2}))? ?(?=am\b|pm\b|a\.m|p\.m|el sob7|elsob7|sob7|الصبح|صباحا|بالليل|belel|bellel|مساء|ص |م )/) || u.match(/\b(\d{1,2}):(\d{2})\b/);
+  let time = ''; if (m && +m[1] < 24) { let h = +m[1], mi = +(m[2] || 0); if (/^\W*(w|we|و) ?(nos|noss|نص)/.test(u.slice(m.index + m[0].length))) mi = 30;
+    const am = /\bam\b|a\.m|sob7|الصبح|صباحا|morning|fagr|الفجر/.test(u), pm = /\bpm\b|p\.m|belel|bellel|بالليل|مساء|evening|night|3asr|العصر|maghrib|المغرب|do7r|dohr|الظهر|afternoon/.test(u);
+    if (h < 12 && (pm && !am || !am && h >= 1 && h <= 6)) h += 12; if (h === 12 && am && !pm) h = 0; time = H(h * 60 + mi); }
+  const meet = has(/meeting|ميتنج|اجتماع|ejtema3|egtema3/), P = [[/masna3|factory|مصنع/, 'Factory', 'مصنع التمساح'], [/dentist|asnan|اسنان/, 'Dentist', 'Dentist'], [/doctor|doktor|دكتور/, 'Doctor', 'Doctor'], [/\bbank|\bnbd|بنك/, 'Bank', 'Bank'], [/university|\buni\b|gam3a|\btkh\b|جامعه|كليه/, 'University', 'University']].find(x => has(x[0])), ex = has(/\bexam\b|emte7an|امتحان/);
+  const title = P ? P[1] + (meet ? ' meeting' : ex ? ' exam' : P[1] === 'Dentist' || P[1] === 'Doctor' ? ' appointment' : ' visit') : meet ? 'Meeting' : ex ? 'Exam' : '';
+  return { date, time, mins, title, place: P ? P[2] : '' };
+}
+function offline(msg, before) {
+  const p = parseMsg(msg); if (!p) return null; const same = Object.values(S().events).find(e => !e.done && e.date === p.date && (!p.time || e.time === p.time));
+  if (!p.time && !same && p.title) return { reply: `What time is it on ${name(p.date).toLowerCase()}? Tell me the day and the time together and I'll plan around it.`, done: [] };
+  const o = { date: p.date, mins: p.mins }; let done = [];
+  if (p.time && !same) { const id = X.uid(); put('events', id, { title: p.title || 'Appointment', date: p.date, time: p.time, place: p.place, notes: String(msg).slice(0, 300), done: false }); done = [`Meeting added: ${p.title || 'Appointment'} · ${p.date} ${p.time}`]; }
+  changed(before, o); return { reply: 'Gemini is busy, so I planned this one myself. Check the title and time.\n' + words(p.date), done, plan: p.date };
+}
+/* keeps things right on every device: joins doubles that arrive late and replans a day whose appointments changed */
+const sig = d => fixedOn(d).map(e => [e.id, e.time, e.title, e.mins, e.travel].join('~')).join('|');
+function tidy() {
+  const seen = {}; for (const [id, e] of Object.entries(S().events).sort((a, b) => a[0].localeCompare(b[0]))) { if (e.done || !isT(e.time) || e.date < today()) continue; const k = e.date + e.time, f = seen[k]; if (!f) { seen[k] = id; continue; } const x = S().events[f]; put('events', f, { ...x, place: x.place || e.place || '', notes: x.notes || e.notes || '' }); del('events', id); }
+  for (const [d, p] of Object.entries(S().dayplan)) if (d >= today() && p.blocks && p.sig !== undefined && p.sig !== sig(d)) make(d, true);
+}
 function brief() { const L = [today(), addDays(today(), 1)].filter(d => S().dayplan[d]).map(d => `${name(d)} ${d}: ` + S().dayplan[d].blocks.filter(b => b.k !== 'travel').map(b => `${b.s} ${b.t}`).join('; ')); return L.join('\n').slice(0, 1300); }
 function words(d) { const p = S().dayplan[d]; if (!p) return ''; const ev = p.blocks.filter(b => b.k === 'event' && b.ev), go = p.blocks.find(b => /^Leave for/.test(b.t)); return `${name(d)}, ${fmt(d)}, is planned${ev.length ? ' around ' + ev.map(b => `${b.t} at ${t12(b.s)}`).join(' and ') : ''}.${p.wake && d !== today() ? ` Wake up at ${t12(p.wake)}` + (go ? `, leave at ${t12(go.s)}.` : '.') : ''}`; }
-return { renderPlan: render, planList: list, planMake: make, planSnap: snap, planChanged: changed, planBrief: brief, planWords: words };
+return { renderPlan: render, planList: list, planMake: make, planSnap: snap, planChanged: changed, planBrief: brief, planWords: words, planOffline: offline, planTidy: tidy, parseMsg };
 };

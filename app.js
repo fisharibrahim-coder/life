@@ -62,7 +62,7 @@ async function pull() {
     const n = {}; COLS.forEach(c => n[c] = {});
     for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
     for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
-    S = n; save(); render(); try { applyRefills(); applySubs(); if (!S.uni.settings) put('uni', 'settings', { holidays: [{ name: 'Winter holiday', from: '2026-12-18', to: '2027-01-17' }] }); } catch (e) { }
+    S = n; save(); render(); try { planTidy(); applyRefills(); applySubs(); if (!S.uni.settings) put('uni', 'settings', { holidays: [{ name: 'Winter holiday', from: '2026-12-18', to: '2027-01-17' }] }); } catch (e) { }
   } catch (e) { }
   status();
 }
@@ -533,21 +533,22 @@ async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
   chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
   const think = (on, label) => { $('fish').classList.toggle('think', on); $('fish-state').textContent = label; dispatchEvent(new CustomEvent('fishoo', { detail: on ? 'think' : 'idle' })); };
-  let ans = null;
+  let ans = null, before = null;
   if (!user) ans = { reply: 'Sign in first so I can read and update your data.' };
-  else if (!navigator.onLine) ans = { reply: "You're offline. I need internet to think; your data is still saved on the phone." };
+  else if (!navigator.onLine) ans = planOffline(text, planSnap()) || { reply: "You're offline. I need internet to think; your data is still saved on the phone." };
   else {
     think(true, 'Thinking…');
     try {
-      await flush(); const before = planSnap();
+      before = planSnap(); await flush();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-11, -1), { role: 'me', text: FISHOO_RULES }, { role: 'me', text: fishRules2() }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }), signal: AbortSignal.timeout(75000) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-11, -1), { role: 'me', text: FISHOO_RULES }, { role: 'me', text: fishRules2() }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }), signal: AbortSignal.timeout(audio ? 75000 : 35000) });
       ans = await r.json();
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
       ans = await fishCmds(ans, () => think(true, 'Searching courses…'), before);
-    } catch (e) { ans = { reply: "I'm not reachable right now. Try again in a minute." }; }
+      if (!ans.reply || ans.debug) ans = planOffline(text, before) || ans;
+    } catch (e) { ans = planOffline(text, before) || { reply: "Gemini isn't answering right now. Try again in a minute." }; }
     think(false, 'At his desk');
   }
   chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [], ...(ans.picks ? { picks: ans.picks } : {}), ...(ans.plan ? { plan: ans.plan } : {}) }); saveChat(); renderChat();
@@ -1481,7 +1482,7 @@ $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let
 /* ================= start ================= */
 const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
 const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body), signal: AbortSignal.timeout(100000) }); return r.json(); };
-const { renderPlan, planList: dpList, planSnap, planChanged, planBrief, planWords } = window.DAYPLAN({ get S() { return S; }, $, esc, put, del, today, addDays, parse, fmt, t12, times, cairo, uAll, uHolOn, plUrl, render });
+const { renderPlan, planList: dpList, planSnap, planChanged, planBrief, planWords, planOffline, planTidy } = window.DAYPLAN({ get S() { return S; }, $, esc, put, del, today, addDays, parse, fmt, t12, times, cairo, uAll, uHolOn, plUrl, render, uid });
 planList = dpList;
 const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ planChanged, planWords, get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
 cards = cfCards; renderChat();
