@@ -139,7 +139,7 @@ function changed(before, o = {}) {
     const twin = Object.entries(S().events).find(([i, e]) => !(c === 'events' && i === id) && !e.done && e.date === n.date && e.time === n.time); if (!twin) continue;
     if (c === 'events') put('events', twin[0], { ...twin[1], title: n.title || twin[1].title, place: n.place || twin[1].place || '', notes: n.notes || twin[1].notes || '' }); del(c, id); }
   if (o.date) days.add(o.date);
-  if (o.date && (o.mins || o.travel !== undefined)) { const L = Object.entries(S().events).filter(([i, e]) => e.date === o.date && !e.done), t = L.find(([i]) => !before['events|' + i]) || (L.length === 1 ? L[0] : null); if (t) { const n = { ...t[1], ...(o.mins ? { mins: o.mins } : {}), ...(o.travel !== undefined ? { travel: o.travel } : {}) }; put('events', t[0], n); remember(n); } }
+  if (o.date && (o.mins || o.travel !== undefined)) { const L = Object.entries(S().events).filter(([i, e]) => e.date === o.date && !e.done), t = L.find(([, e]) => o.time && e.time === o.time) || L.find(([i]) => !before['events|' + i]) || (L.length === 1 ? L[0] : null); if (t) { const n = { ...t[1], ...(o.mins ? { mins: o.mins } : {}), ...(o.travel !== undefined ? { travel: o.travel } : {}) }; put('events', t[0], n); remember(n); } }
   const L = [...days].filter(d => d >= td && d <= addDays(td, 14)).sort(); L.forEach(d => make(d, true)); if (L.length) { day = o.date && L.includes(o.date) ? o.date : L[0]; render(); } return L;
 }
 /* understands "I have X tomorrow at 10" in English, Arabic and Franco without any AI, for when Gemini is busy */
@@ -161,10 +161,21 @@ function parseMsg(msg) {
   const title = P ? P[1] + (meet ? ' meeting' : ex ? ' exam' : P[1] === 'Dentist' || P[1] === 'Doctor' ? ' appointment' : ' visit') : meet ? 'Meeting' : ex ? 'Exam' : '';
   return { date, time, mins, title, place: P ? P[2] : '' };
 }
+/* the AI's save is checked against what he really said: right day, nothing missing, never as a task */
+function verify(msg, before, reply) {
+  const p = parseMsg(msg); if (!p) return {}; const done = [];
+  if (p.time) {
+    for (const c of ['events', 'tasks', 'uni']) for (const [id, e] of Object.entries(S()[c])) { if (!e || before[c + '|' + id] || e.done || e.time !== p.time || !e.date) continue;
+      if (c === 'tasks' && p.title) { del('tasks', id); put('events', id, { title: e.title, date: p.date, time: e.time, place: p.place, notes: '', done: false }); } else if (e.date !== p.date) put(c, id, { ...e, date: p.date }); }
+    const there = fixedOn(p.date).some(e => e.time === p.time) || Object.values(S().tasks).some(t => t.date === p.date && t.time === p.time);
+    if (!there && !/[?؟]/.test(reply) && !/cancel|delete|remove|الغ|امسح|شيل|\b(el8y|elghy|ems7|sheel)\b/i.test(msg)) { put('events', X.uid(), { title: p.title || 'Appointment', date: p.date, time: p.time, place: p.place, notes: String(msg).slice(0, 300), done: false }); done.push(`Meeting added: ${p.title || 'Appointment'} · ${p.date} ${p.time}`); }
+  }
+  return { date: p.time || fixedOn(p.date).length || /plan|خطه|خطة|ezabat|ezbot|zabat|ظبط|اظبط|نظم/i.test(msg) ? p.date : undefined, time: p.time, mins: p.mins, done };
+}
 function offline(msg, before) {
   const p = parseMsg(msg); if (!p) return null; const same = Object.values(S().events).find(e => !e.done && e.date === p.date && (!p.time || e.time === p.time));
   if (!p.time && !same && p.title) return { reply: `What time is it on ${name(p.date).toLowerCase()}? Tell me the day and the time together and I'll plan around it.`, done: [] };
-  const o = { date: p.date, mins: p.mins }; let done = [];
+  const o = { date: p.date, time: p.time, mins: p.mins }; let done = [];
   if (p.time && !same) { const id = X.uid(); put('events', id, { title: p.title || 'Appointment', date: p.date, time: p.time, place: p.place, notes: String(msg).slice(0, 300), done: false }); done = [`Meeting added: ${p.title || 'Appointment'} · ${p.date} ${p.time}`]; }
   changed(before, o); return { reply: 'Gemini is busy, so I planned this one myself. Check the title and time.\n' + words(p.date), done, plan: p.date };
 }
@@ -176,5 +187,5 @@ function tidy() {
 }
 function brief() { const L = [today(), addDays(today(), 1)].filter(d => S().dayplan[d]).map(d => `${name(d)} ${d}: ` + S().dayplan[d].blocks.filter(b => b.k !== 'travel').map(b => `${b.s} ${b.t}`).join('; ')); return L.join('\n').slice(0, 1300); }
 function words(d) { const p = S().dayplan[d]; if (!p) return ''; const ev = p.blocks.filter(b => b.k === 'event' && b.ev), go = p.blocks.find(b => /^Leave for/.test(b.t)); return `${name(d)}, ${fmt(d)}, is planned${ev.length ? ' around ' + ev.map(b => `${b.t} at ${t12(b.s)}`).join(' and ') : ''}.${p.wake && d !== today() ? ` Wake up at ${t12(p.wake)}` + (go ? `, leave at ${t12(go.s)}.` : '.') : ''}`; }
-return { renderPlan: render, planList: list, planMake: make, planSnap: snap, planChanged: changed, planBrief: brief, planWords: words, planOffline: offline, planTidy: tidy, parseMsg };
+return { renderPlan: render, planList: list, planMake: make, planSnap: snap, planChanged: changed, planBrief: brief, planWords: words, planOffline: offline, planVerify: verify, planTidy: tidy, parseMsg };
 };

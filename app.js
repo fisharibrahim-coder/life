@@ -546,7 +546,7 @@ async function askFishoo(text, audio) {
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
-      ans = await fishCmds(ans, () => think(true, 'Searching courses…'), before);
+      ans = await fishCmds(ans, () => think(true, 'Searching courses…'), before, text || ans.heard);
       if (!ans.reply || ans.debug) ans = planOffline(text, before) || ans;
     } catch (e) { ans = planOffline(text, before) || { reply: "Gemini isn't answering right now. Try again in a minute." }; }
     think(false, 'At his desk');
@@ -1482,9 +1482,9 @@ $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let
 /* ================= start ================= */
 const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
 const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body), signal: AbortSignal.timeout(100000) }); return r.json(); };
-const { renderPlan, planList: dpList, planSnap, planChanged, planBrief, planWords, planOffline, planTidy } = window.DAYPLAN({ get S() { return S; }, $, esc, put, del, today, addDays, parse, fmt, t12, times, cairo, uAll, uHolOn, plUrl, render, uid });
+const { renderPlan, planList: dpList, planSnap, planChanged, planBrief, planWords, planOffline, planTidy, planVerify } = window.DAYPLAN({ get S() { return S; }, $, esc, put, del, today, addDays, parse, fmt, t12, times, cairo, uAll, uHolOn, plUrl, render, uid });
 planList = dpList;
-const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ planChanged, planWords, get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
+const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ planChanged, planWords, planVerify, get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
 cards = cfCards; renderChat();
 route(); render(); loadAdhan(); initAuth();
 setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
