@@ -22,7 +22,7 @@ function fixedOn(date) {
   return L.sort((a, b) => a.time.localeCompare(b.time));
 }
 function khatm(date) {
-  const k = S().khatm[date.slice(0, 7)]; if (!k) return 0;
+  const k = S().khatm[date.slice(0, 7)]; if (!k) return 0; if (+k.wird) return Math.max(0, +k.wird - (date === today() ? +(k.log || {})[date] || 0 : 0));
   const [y, m, d] = date.split('-').map(Number), left = Math.max(1, +k.goal || 1) * 604 - Object.values(k.log || {}).reduce((a, b) => a + (+b || 0), 0) + (date === today() ? +(k.log || {})[date] || 0 : 0);
   return Math.max(0, Math.ceil(left / (new Date(y, m, 0).getDate() - d + 1)) - (date === today() ? +(k.log || {})[date] || 0 : 0));
 }
@@ -71,7 +71,8 @@ function build(date, from = 0) {
     add(s, free(s, s + 20) ? 20 : 10, { t: AR[k], sub: 'الأذان ' + t12(H(T[k])).replace('AM', 'ص').replace('PM', 'م'), k: 'pray', pr: EN[k] });
   }
   for (const e of F) if (!e.cls && e.go > lo + 20) { const s = slot(20, lo, e.go, true); if (s >= 0) add(s, 20, { t: 'Prepare for ' + e.title, sub: 'Your 3 main points, the numbers and papers you need, keys and phone charged', k: 'event' }); }
-  if (pages) { let n = 0; for (const b of B.filter(b => b.pr).sort((a, z) => a.s - z.s)) { const s = slot(rmin, b.e, b.e + 90); if (s >= 0) { add(s, rmin, { t: `ورد الختمة: ${pg(per)}`, sub: '', k: 'pray' }); n++; } } const miss = pages - n * per; if (miss > 0 && !from) { const s = slot(Math.min(60, up5(miss * 1.5)), lo, bed - 20, true); if (s >= 0) add(s, Math.min(60, up5(miss * 1.5)), { t: `ورد الختمة: ${pg(miss)}`, sub: '', k: 'pray' }); } }
+  const inRt = hasF && items.some(i => /khatm|quran|قرآن|القران|ورد/i.test(i.t)), wn = +(S().khatm[date.slice(0, 7)] || {}).wird ? 'الورد اليومي' : 'ورد الختمة'; // the Fajr portion is read inside the morning routine
+  if (pages) { let n = inRt ? 1 : 0; for (const b of B.filter(b => b.pr && n * per < pages && !(inRt && b.pr === 'Fajr')).sort((a, z) => a.s - z.s)) { if (n * per >= pages) break; const s = slot(rmin, b.e, b.e + 90); if (s >= 0) { add(s, rmin, { t: `${wn}: ${pg(Math.min(per, pages - n * per))}`, sub: '', k: 'pray' }); n++; } } const miss = pages - n * per; if (miss > 0 && !from) { const s = slot(Math.min(60, up5(miss * 1.5)), lo, bed - 20, true); if (s >= 0) add(s, Math.min(60, up5(miss * 1.5)), { t: `${wn}: ${pg(miss)}`, sub: '', k: 'pray' }); } }
   // 4. food, adhkar and hifz
   const fast = wd === 1 || wd === 4;
   if (fast) { const m = B.find(b => b.pr === 'Maghrib'), s = m ? slot(40, m.e, m.e + 90) : -1; if (s >= 0) add(s, 40, { t: 'Iftar', sub: 'If you are fasting. If not, have lunch around 2 PM', k: 'meal' }); }
@@ -180,7 +181,7 @@ function offline(msg, before) {
   changed(before, o); return { reply: 'Gemini is busy, so I planned this one myself. Check the title and time.\n' + words(p.date), done, plan: p.date };
 }
 /* keeps things right on every device: joins doubles that arrive late and replans a day whose appointments changed */
-const sig = d => fixedOn(d).map(e => [e.id, e.time, e.title, e.mins, e.travel].join('~')).join('|');
+const sig = d => fixedOn(d).map(e => [e.id, e.time, e.title, e.mins, e.travel].join('~')).join('|') + '#' + ((S().khatm[d.slice(0, 7)] || {}).wird || (S().khatm[d.slice(0, 7)] || {}).goal || 0);
 function tidy() {
   const seen = {}; for (const [id, e] of Object.entries(S().events).sort((a, b) => a[0].localeCompare(b[0]))) { if (e.done || !isT(e.time) || e.date < today()) continue; const k = e.date + e.time, f = seen[k]; if (!f) { seen[k] = id; continue; } const x = S().events[f]; put('events', f, { ...x, place: x.place || e.place || '', notes: x.notes || e.notes || '' }); del('events', id); }
   for (const [d, p] of Object.entries(S().dayplan)) if (d >= today() && p.blocks && p.sig !== undefined && p.sig !== sig(d)) make(d, true);

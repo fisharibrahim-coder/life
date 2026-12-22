@@ -62,7 +62,7 @@ async function pull() {
     const n = {}; COLS.forEach(c => n[c] = {});
     for (const r of data) if (!r.deleted && n[r.col]) n[r.col][r.id] = r.data;
     for (const p of pending) { if (!n[p.col]) continue; if (p.deleted) delete n[p.col][p.id]; else n[p.col][p.id] = p.data; }
-    S = n; save(); render(); try { planTidy(); applyRefills(); applySubs(); if (!S.uni.settings) put('uni', 'settings', { holidays: [{ name: 'Winter holiday', from: '2026-12-18', to: '2027-01-17' }] }); } catch (e) { }
+    S = n; save(); render(); try { khTidy(); planTidy(); applyRefills(); applySubs(); if (!S.uni.settings) put('uni', 'settings', { holidays: [{ name: 'Winter holiday', from: '2026-12-18', to: '2027-01-17' }] }); } catch (e) { }
   } catch (e) { }
   status();
 }
@@ -249,7 +249,7 @@ document.addEventListener('click', async e => {
   btn.disabled = false; btn.textContent = 'Research now';
 });
 /* ================= morning routine: wake time + must-do list ================= */
-const RT_SUGGEST = [['Wake up · du‘a of waking', 2], ['Wudu, brush teeth & miswak', 8], ['Fajr sunnah + Fajr', 12], ['أذكار الصباح', 10], ['Quran · khatm portion', 15], ['Drink 2 glasses of water', 2], ['Make the bed', 3], ['Shower & get dressed', 15], ['Breakfast', 15], ['Plan the day with Fishoo', 5]];
+const RT_SUGGEST = [['Wake up · du‘a of waking', 2], ['Wudu, brush teeth & miswak', 8], ['Fajr sunnah + Fajr', 12], ['أذكار الصباح', 10], ['ورد القرآن اليومي', 15], ['Drink 2 glasses of water', 2], ['Make the bed', 3], ['Shower & get dressed', 15], ['Breakfast', 15], ['Plan the day with Fishoo', 5]];
 const rtSet = () => (S.routine || {}).settings || null;
 function wakeTime(dateStr) {
   const st = rtSet(); if (!st) return null;
@@ -324,7 +324,19 @@ function khStats() {
   const readToday = Math.max(0, +log[td] || 0), total = Object.values(log).reduce((a, b) => a + Math.max(0, +b || 0), 0), before = total - readToday;
   const [y, m, d] = td.split('-').map(Number), daysLeft = new Date(y, m, 0).getDate() - d + 1;
   const target = Math.max(0, Math.ceil((req - before) / daysLeft)), left = Math.max(0, target - readToday), per = Math.ceil(target / 5);
-  return { r, goal, req, total, readToday, target, left, per, daysLeft, pos: +r.pos || 0, done: Math.min(goal, Math.floor(total / 604)) };
+  return { r, wird: +r.wird || 0, goal, req, total, readToday, target, left, per, daysLeft, pos: +r.pos || 0, done: Math.min(goal, Math.floor(total / 604)) };
+}
+/* A month is either a khatm (604 pages split over its days) or, with r.wird set, a fixed daily werd that never piles up.
+   The reminders on the server only know "pages left / days left", so log.pad fills the difference that makes that equal the werd. */
+const khPad = r => { const td = today(), [y, m, d] = td.split('-').map(Number), left = new Date(y, m, 0).getDate() - d + 1, before = Object.entries(r.log || {}).reduce((a, [k, v]) => a + (k === 'pad' || k === td ? 0 : Math.max(0, +v || 0)), 0); return Math.max(0, Math.max(1, +r.goal || 1) * 604 - before - r.wird * left); };
+function khTidy() {
+  const K = S.khatm || {}, k = khKey(), months = Object.keys(K).filter(x => /^\d{4}-\d{2}$/.test(x)).sort(), prev = months.filter(x => x < k).pop(); let r = K[k];
+  if (!r && prev) { r = { goal: K[prev].wird ? 1 : +K[prev].goal || 1, pos: 0, log: {}, started: today(), auto: true }; put('khatm', k, r); }
+  if (!r) return;
+  if (r.auto) { const { auto, ...o } = r; r = { ...o, pos: prev ? (+K[prev].pos || 0) % 604 : 0 }; put('khatm', k, r); }
+  if (+r.wird && +(r.log || {}).pad !== khPad(r)) { r = { ...r, log: { ...(r.log || {}), pad: khPad(r) } }; put('khatm', k, r); }
+  const [y, m] = k.split('-').map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; // next month is always ready, so its reminders start on day 1
+  if (!K[nx]) put('khatm', nx, { goal: r.wird ? 1 : +r.goal || 1, pos: 0, log: {}, started: nx + '-01', auto: true });
 }
 function khRead(n) {
   const st = khStats(); if (!st || !n) return;
@@ -349,11 +361,18 @@ function khHTML(dark) {
   if (!st) return `<div class="sec"><h2>Monthly khatm · <span class="ar">ختمة</span></h2></div><p class="mute" style="margin:4px 0 10px">Read the whole Quran at least once in ${mon}. I'll split it into pages per day and per prayer and remind you.</p><div class="row" style="gap:8px"><select data-khgoal-new><option value="1">1 khatm</option><option value="2">2 khatms</option><option value="3">3 khatms</option><option value="4">4 khatms</option></select><button class="pri" data-khstart>Start ${mon}'s khatm</button></div>`;
   const slots = KH_SLOTS.map((p, k) => { const need = Math.min(st.target, st.per * (k + 1)), ok = st.readToday >= need; return `<span class="khs${ok ? ' ok' : ''}">${ok ? '✓ ' : ''}${p} <b>${Math.max(0, Math.min(st.per, st.target - st.per * k))}</b></span>`; }).join('');
   const pct = Math.min(100, st.total / st.req * 100);
+  const btns = `<div class="row khbtn" style="gap:6px;flex-wrap:wrap"><button data-khr="-1">−1</button><button data-khr="1">+1</button><button data-khr="2">+2</button><button data-khr="5">+5</button><button data-khr="10">+10</button>${dark ? '' : `<button class="pri" data-khopen>📖 Continue at page ${st.pos % 604 + 1}</button>`}</div>`;
+  if (st.wird) { const [y, m] = khKey().split('-').map(Number), nx = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), pd = Math.ceil(604 / days);
+    return `<div class="sec"><h2>Daily werd · <span class="ar">الورد اليومي</span></h2><span class="mute">${st.readToday}/${st.target} pages</span></div>
+    <div class="khbar"><i style="width:${Math.min(100, st.target ? st.readToday / st.target * 100 : 100)}%"></i></div>
+    <div class="khbig">${st.left ? `<b>${st.left}</b> page${st.left > 1 ? 's' : ''} left today` : `<b>✓</b> Today's werd is done`}</div>
+    <div class="khslots">${slots}</div>${btns}
+    <div class="mute" style="font-size:12px;margin-top:8px">Werd <select data-khwird style="width:auto;min-height:28px;padding:0 6px">${[...new Set([2, 5, 10, 15, 20, st.wird])].sort((x, y) => x - y).map(g => `<option ${g === st.wird ? 'selected' : ''}>${g}</option>`).join('')}</select> pages a day · your khatm starts 1 ${nx.toLocaleDateString('en-GB', { month: 'long' })}, with a werd of ${pd} pages a day (${Math.ceil(pd / 5)} after each prayer)</div>`; }
   return `<div class="sec"><h2>Khatm · <span class="ar">ختمة</span> ${mon}</h2><span class="mute">${st.total}/${st.req} pages${st.done ? ` · ${st.done} done ✓` : ''}</span></div>
     <div class="khbar"><i style="width:${pct}%"></i></div>
-    <div class="khbig">${st.left ? `<b>${st.left}</b> pages left today` : `<b>✓</b> Today's ${st.target} pages done`}<span class="mute"> · read ${st.readToday} of ${st.target}</span></div>
+    <div class="khbig">${st.left ? `<b>${st.left}</b> pages left of today's werd` : `<b>✓</b> Today's werd of ${st.target} pages is done`}<span class="mute"> · read ${st.readToday} of ${st.target}</span></div>
     <div class="khslots">${slots}</div>
-    <div class="row khbtn" style="gap:6px;flex-wrap:wrap"><button data-khr="-1">−1</button><button data-khr="1">+1</button><button data-khr="2">+2</button><button data-khr="5">+5</button><button data-khr="10">+10</button>${dark ? '' : `<button class="pri" data-khopen>📖 Continue at page ${st.pos % 604 + 1}</button>`}</div>
+    ${btns}
     <div class="mute" style="font-size:12px;margin-top:8px">${st.per} pages after each prayer · ${st.daysLeft} day${st.daysLeft > 1 ? 's' : ''} left · goal <select data-khgoal style="width:auto;min-height:28px;padding:0 6px">${[1, 2, 3, 4].map(g => `<option ${g === st.goal ? 'selected' : ''}>${g}</option>`).join('')}</select> khatm${st.goal > 1 ? 's' : ''} this month</div>`;
 }
 function renderKhatm() { $('kh-card').innerHTML = khHTML(false); const q = $('kh-q'); if (q) q.innerHTML = khHTML(true); }
@@ -363,7 +382,7 @@ document.addEventListener('click', e => {
   const r = t.closest('[data-khr]'); if (r) khRead(+r.dataset.khr);
   if (t.closest('[data-khopen]')) { const st = khStats(); if (st && window.QURAN) window.QURAN.open(st.pos % 604 + 1); }
 });
-document.addEventListener('change', e => { const g = e.target.closest('[data-khgoal]'); if (g) { const st = khStats(); if (st) put('khatm', khKey(), { ...st.r, goal: +g.value }); } });
+document.addEventListener('change', e => { const w = e.target.closest('[data-khwird]'); if (w) { const st = khStats(); if (st) { const r = { ...st.r, wird: +w.value }; put('khatm', khKey(), { ...r, log: { ...(r.log || {}), pad: khPad(r) } }); } } const g = e.target.closest('[data-khgoal]'); if (g) { const st = khStats(); if (st) put('khatm', khKey(), { ...st.r, goal: +g.value }); } });
 function renderHifzCard() {
   const s = hz(), l = S.hifzlog[today()] || {};
   $('hz-card').innerHTML = `<div class="sec"><h2>Hifz today</h2><span class="mute">${streak()} day streak</span></div>
@@ -528,7 +547,7 @@ const fishRules2 = () => { const D = Array.from({ length: 8 }, (_, i) => addDays
   return `[STANDING RULES, continued. DATES: ${D}. Use exactly these.
 8. HE HAS SOMETHING ON A DAY (meeting, visit, appointment, trip, exam, errand with a time): save it ONCE with add_event (uni_meeting for university), never add_task. If upcomingEvents already has it, do not add it again; if he changes it, cancel_event the old one and add_event the new one. If he gave no time, ask only for the time and save nothing. "10" for a work or university meeting means 10:00 in the morning; take "3" as 15:00.
 9. DAY PLAN: after rule 8, and whenever he asks for a plan of ONE day, do not write the plan yourself. The app builds it hour by hour around prayers, travel, courses and tasks. Reply with one short sentence, then on the last line write exactly [[DAYPLAN|YYYY-MM-DD|minutes it lasts|travel minutes one way]]. Leave a number empty if he did not say it.]
-${planBrief() ? 'PLAN ALREADY MADE (answer from it when he asks what is next):\n' + planBrief().slice(0, 700) : ''}`; };
+${(k => k ? `QURAN WERD: today ${k.target} pages, read ${k.readToday}, ${k.left} left, at page ${k.pos}.${k.wird ? ' His khatm starts on the 1st of next month; ignore the khatm totals in DATA until then.' : ''}\n` : '')(khStats())}${planBrief() ? 'PLAN ALREADY MADE (answer from it when he asks what is next):\n' + planBrief().slice(0, 700) : ''}`; };
 async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
   chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
