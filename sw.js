@@ -1,4 +1,4 @@
-const CACHE = 'life-v52';
+const CACHE = 'life-v53';
 const SHELL = ['./', './index.html', './app.js', './plan.js', './extras.js', './certs.js', './compress.js', './vendor/pdf/pdf-lib.min.js', './vendor/pdf/fflate.js', './manifest.webmanifest', './vendor/adhan.js', './vendor/supabase.js', './player.js', './quran.js', './adhkar.js', './fish3d.js', './tasbeeh.js', './vendor/three/three.module.min.js', './vendor/three/RoomEnvironment.js', './vendor/three/RoundedBoxGeometry.js', './icons/fishoo.png',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 

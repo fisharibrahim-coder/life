@@ -536,7 +536,7 @@ async function askFishoo(text, audio) {
     try {
       await flush();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-12, -1), { role: 'me', text: FISHOO_RULES }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-12, -1), { role: 'me', text: FISHOO_RULES }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }), signal: AbortSignal.timeout(75000) });
       ans = await r.json();
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
@@ -1475,7 +1475,7 @@ $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let
 
 /* ================= start ================= */
 const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
-const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body) }); return r.json(); };
+const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body), signal: AbortSignal.timeout(100000) }); return r.json(); };
 const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
 cards = cfCards; renderChat();
 route(); render(); loadAdhan(); initAuth();
