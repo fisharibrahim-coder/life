@@ -82,15 +82,19 @@ document.addEventListener('click', e => {
 });
 
 /* ================= Fishoo's hidden commands: [[COURSES|free|query]] and [[ISTIKHARA|HH:MM|nights|matter]] ================= */
-async function fishCmds(ans, onSearch) {
-  const R = String(ans.reply || ''), re = /\[\[\s*(COURSES|ISTIKHARA)\s*\|([^\]]*)\]\]/gi; let m; const cmds = [];
+async function fishCmds(ans, onSearch, before) {
+  const R = String(ans.reply || ''), re = /\[\[\s*(COURSES|ISTIKHARA|DAYPLAN)\s*\|([^\]]*)\]\]/gi; let m; const cmds = [];
   while ((m = re.exec(R))) cmds.push([m[1].toUpperCase(), m[2].split('|').map(s => s.trim())]);
-  if (!cmds.length) return ans;
+  const dp = cmds.find(c => c[0] === 'DAYPLAN'), num = v => v !== '' && v !== undefined && Number.isFinite(+v) ? Math.max(0, Math.min(720, Math.round(+v))) : undefined;
+  const o = dp && /^\d{4}-\d{2}-\d{2}$/.test(dp[1][0]) ? { date: dp[1][0], mins: num(dp[1][1]) || undefined, travel: num(dp[1][2]) } : {};
+  const days = before ? X.planChanged(before, o) : [];
+  if (!cmds.length && !days.length) return ans;
   let reply = R.replace(re, '').trim(); const done = [...(ans.done || [])]; let picks = null;
   const i = cmds.find(c => c[0] === 'ISTIKHARA'), c = cmds.find(c => c[0] === 'COURSES');
   if (i) { const [time, n, ...w] = i[1], x = addIst({ time, nights: n, matter: w.join(' ') }), bad = badTime(x.time); done.push(`Istikhara reminder: ${x.start === today() ? 'today' : 'tomorrow'} ${t12(x.time)}${x.nights > 1 ? `, ${x.nights} days` : ''}`); if (bad) reply += `\n${t12(x.time)} is ${bad}, when voluntary prayer is avoided. You can change the time on the Prayer page.`; if (!reply) reply = 'تم، هفكرك بصلاة الاستخارة إن شاء الله.'; }
   if (c) { onSearch && onSearch(); const j = await find(c[1].slice(1).join(' ') || c[1][0], /^free$/i.test(c[1][0])); if (j.ok) { picks = j.picks; reply = j.reply || reply; } else reply = errText(j); renderFind(); }
-  return { ...ans, reply, done, picks };
+  let plan = ''; if (days.length) { plan = days.includes(o.date) ? o.date : days[0]; reply = [reply, X.planWords(plan)].filter(Boolean).join('\n'); }
+  return { ...ans, reply, done, picks, plan };
 }
 return { renderIst, renderFind, cards, fishCmds };
 };

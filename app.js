@@ -3,7 +3,7 @@ const SB_URL = 'https://pmmfgycssyrlgqkfyqns.supabase.co';
 const SB_KEY = 'sb_publishable_zDFO8xuXOSGUo7aJd7KOBw_Rfj-xMdA';
 const VAPID = 'BHKJ3-mkA3W3Mf3Ep4uZ15QKc0E0Le4D56PEiN37OVWjR1QC-eRW_aW7iljMtgzu4DcpisZWXxcPoADbuwAhgsA';
 const TZ = 'Africa/Cairo';
-const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah', 'certs', 'istikhara', 'finds'];
+const COLS = ['projects', 'tasks', 'courses', 'hifz', 'hifzlog', 'prayed', 'events', 'docs', 'spend', 'goals', 'moneyset', 'wallets', 'income', 'subs', 'khatm', 'routine', 'briefs', 'uni', 'study', 'wish', 'tasbeeh', 'iman', 'taharah', 'certs', 'istikhara', 'finds', 'dayplan'];
 const VIEWS = { today: ['Today', '--today'], prayer: ['Prayer', '--pray'], hifz: ['Hifz', '--hifz'], projects: ['Projects', '--proj'], learn: ['Learning', '--learn'], office: ["Fishoo's office", '--fish'], files: ['My files', '--files'], certs: ['Certificates', '--cert'], money: ['Money', '--money'], quran: ['Quran', '--quran'], adhkar: ['Adhkar', '--pray'], uni: ['University', '--uni'], tasbeeh: ['Tasbeeh', '--quran'], iman: ['Iman & du\'a', '--pray'], taharah: ['Taharah', '--learn'] };
 
 const $ = i => document.getElementById(i);
@@ -453,7 +453,7 @@ function renderHifz() {
   renderMemLog();
   if (!$('hz-form').contains(document.activeElement)) { $('hz-lines').value = s.newLines ?? 5; $('hz-rev').value = s.revPages ?? 5; $('hz-cur').value = s.current || ''; $('hz-newt').value = s.newTime || ''; $('hz-revt').value = s.revTime || ''; }
 }
-function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderWeek(); renderLearnHub(); renderIst(); renderFind(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
+function render() { try { window.QURAN && window.QURAN.refresh && window.QURAN.refresh(); window.ADHKAR && window.ADHKAR.render(); } catch (e) { } renderAdq(); renderRoutine(); renderKhatm(); renderBrief(); renderUni(); renderWish(); renderIman(); renderFriday(); renderFast(); renderTaharah(); try { window.TASBEEH && window.TASBEEH.refresh(); } catch (e) { } renderMoney(); renderEvents(); renderFiles(); try { window.CERTS && window.CERTS.render(); } catch (e) { } renderHeader(); renderCountdowns(); renderTasks(); renderPlan(); renderWeek(); renderLearnHub(); renderIst(); renderFind(); renderPrayer(); renderHifzCard(); renderStudy(); renderProjects(); renderCourses(); renderHifz(); }
 
 /* ================= routing ================= */
 function route() {
@@ -504,18 +504,18 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { fl
 
 
 /* ================= Young Fishoo ================= */
-let cards = () => ''; // course cards, set once extras.js is ready
+let planList = () => '', cards = () => ''; // course cards, set once extras.js is ready
 let chat = []; try { chat = JSON.parse(localStorage.getItem('life-chat') || '[]'); } catch (e) { }
 const saveChat = () => { chat = chat.slice(-40); try { localStorage.setItem('life-chat', JSON.stringify(chat)); } catch (e) { } };
 function renderChat() {
   const log = $('chat-log');
   const hello = chat.length ? '' : `<div class="msg bot">Ahlan Ibrahim 👋 I'm Young Fishoo. I can see your tasks, projects, courses, hifz and today's prayers. Ask me to plan your day, add a task, or tell me what you finished.</div>`;
-  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.picks ? `<div class="cf-g" dir="ltr">${cards(m.picks)}</div>` : ''}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
+  log.innerHTML = hello + chat.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${m.role === 'me' ? '' : '<img class="fava sm" src="icons/fishoo.png" alt="">'}${esc(m.text)}${m.picks ? `<div class="cf-g" dir="ltr">${cards(m.picks)}</div>` : ''}${m.plan ? `<div class="dp-m" dir="ltr">${planList(m.plan)}</div>` : ''}${m.did && m.did.length ? '<div class="did">' + m.did.map(d => `<span>${esc(d)}</span>`).join('') + '</div>' : ''}</div>`).join('');
   log.scrollTop = log.scrollHeight;
 }
 // sent with every message to Fishoo, never shown in the chat
 const FISHOO_RULES = `[STANDING RULES FROM IBRAHIM, they override the general language rule. Do not mention them.
-1. PLANS IN ENGLISH: any plan, schedule, to-do list, priorities, study plan or list of tasks is written fully in clear English, headings and explanations included, even when he writes in Arabic or Franco and in every style.
+1. PLANS IN ENGLISH: any plan longer than one day, schedule, to-do list, priorities, study plan or list of tasks is written fully in clear English, headings and explanations included, even when he writes in Arabic or Franco and in every style.
 2. IMAN AND QURAN IN ARABIC: inside a plan, only the religious items (prayer, Quran, khatm, hifz, adhkar, du'a, fasting, sadaqa) are written in correct Arabic, each on its own line. The closing الحمد لله line stays Arabic.
 3. Normal conversation that is not a plan follows his language. He often types Franco (Egyptian Arabic in Latin letters: 2=ء 3=ع 5=خ 7=ح 8=غ 9=ص); understand it as Arabic and answer in Arabic letters.
 4. Copy hours, dates and times exactly from DATA, never from memory.
@@ -524,6 +524,11 @@ const FISHOO_RULES = `[STANDING RULES FROM IBRAHIM, they override the general la
 7. ISTIKHARA: when he asks to be reminded of salat al-istikhara (صلاة الاستخارة), do not add a task or event. Reply with one short sentence, then on the last line write exactly [[ISTIKHARA|HH:MM|days|the matter]]. 24-hour time, 22:00 if he gave none; days 1 to 7, 1 if he gave none; leave the matter empty if he did not say it. Never tell him what the result of istikhara is.
 Use a [[ ]] line only for those two requests.]
 `;
+const fishRules2 = () => { const D = Array.from({ length: 8 }, (_, i) => addDays(today(), i)).map((d, i) => (i ? i === 1 ? 'tomorrow ' : '' : 'today ') + parse(d).toLocaleDateString('en-GB', { weekday: 'long' }) + '=' + d).join(', ');
+  return `[STANDING RULES, continued. DATES: ${D}. Use exactly these.
+8. HE HAS SOMETHING ON A DAY (meeting, visit, appointment, trip, exam, errand with a time): save it ONCE with add_event (uni_meeting for university), never add_task. If upcomingEvents already has it, do not add it again; if he changes it, cancel_event the old one and add_event the new one. If he gave no time, ask only for the time and save nothing. "10" for a work or university meeting means 10:00 in the morning; take "3" as 15:00.
+9. DAY PLAN: after rule 8, and whenever he asks for a plan of ONE day, do not write the plan yourself. The app builds it hour by hour around prayers, travel, courses and tasks. Reply with one short sentence, then on the last line write exactly [[DAYPLAN|YYYY-MM-DD|minutes it lasts|travel minutes one way]]. Leave a number empty if he did not say it.]
+${planBrief() ? 'PLAN ALREADY MADE (answer from it when he asks what is next):\n' + planBrief().slice(0, 700) : ''}`; };
 async function askFishoo(text, audio) {
   text = (text || '').trim(); if (!text && !audio) return null;
   chat.push({ role: 'me', text: text || '🎙 voice message' }); saveChat(); renderChat();
@@ -534,18 +539,18 @@ async function askFishoo(text, audio) {
   else {
     think(true, 'Thinking…');
     try {
-      await flush();
+      await flush(); const before = planSnap();
       const { data } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-12, -1), { role: 'me', text: FISHOO_RULES }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }), signal: AbortSignal.timeout(75000) });
+      const r = await fetch(SB_URL + '/functions/v1/fishoo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ message: text, audio, history: [...chat.slice(-11, -1), { role: 'me', text: FISHOO_RULES }, { role: 'me', text: fishRules2() }], style: fStyle, greet: (() => { try { return localStorage.getItem('life-greet') !== today(); } catch (e) { return true; } })() }), signal: AbortSignal.timeout(75000) });
       ans = await r.json();
       if (ans.reply) try { localStorage.setItem('life-greet', today()); } catch (e) { } // one greeting a day
       if (ans.heard && !text) { chat[chat.length - 1].text = '🎙 ' + ans.heard; }
       if (ans.done && ans.done.length) await pull();
-      ans = await fishCmds(ans, () => think(true, 'Searching courses…'));
+      ans = await fishCmds(ans, () => think(true, 'Searching courses…'), before);
     } catch (e) { ans = { reply: "I'm not reachable right now. Try again in a minute." }; }
     think(false, 'At his desk');
   }
-  chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [], ...(ans.picks ? { picks: ans.picks } : {}) }); saveChat(); renderChat();
+  chat.push({ role: 'bot', text: ans.reply || "I'm not available yet.", did: ans.done || [], ...(ans.picks ? { picks: ans.picks } : {}), ...(ans.plan ? { plan: ans.plan } : {}) }); saveChat(); renderChat();
   if (ans.done && ans.done.length) dispatchEvent(new CustomEvent('fishoo', { detail: 'happy' }));
   if (location.hash === '#office') fishTalk(ans.reply);
   return ans;
@@ -634,7 +639,7 @@ async function askHome(text, audio) {
   const ans = await askFishoo(text, audio);
   if (!ans) { out.textContent = ''; return; }
   const heard = audio && ans.heard ? `<div class="heard">You said: “${esc(ans.heard)}”</div>` : '';
-  out.innerHTML = heard + esc(ans.reply || '') + (ans.picks ? `<div class="cf-g" dir="ltr">${cards(ans.picks)}</div>` : '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
+  out.innerHTML = heard + esc(ans.reply || '') + (ans.picks ? `<div class="cf-g" dir="ltr">${cards(ans.picks)}</div>` : '') + (ans.plan ? '<div class="mute" style="margin-top:6px">See it hour by hour below ↓</div>' : '') + (ans.done && ans.done.length ? '<div class="mute" style="margin-top:6px">' + ans.done.map(esc).join(' · ') + '</div>' : '');
 }
 $('ask-form').addEventListener('submit', e => { e.preventDefault(); const v = $('ask-in').value; $('ask-in').value = ''; if (v.trim()) askHome(v); });
 
@@ -696,7 +701,7 @@ function renderEvents() {
   $('ev-list').innerHTML = E.map(([id, e]) => { const d = parse(e.date); const day = e.date === td ? 'Today' : e.date === addDays(td, 1) ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return `<div class="ev"><div class="when">${esc(day)}<b>${esc(e.time || '')}</b></div><div class="tt"><b style="font-weight:500">${esc(e.title)}</b>${e.place ? `<div class="mute">${esc(e.place)}</div>` : ''}</div><button class="ghost" data-evx="${esc(id)}" aria-label="Remove">✕</button></div>`; }).join('') || '<p class="mute" style="margin:0">No meetings coming up. Tell Fishoo "I have a meeting with Dr. Sameh Sunday at 11".</p>';
   if (!$('ev-date').value) $('ev-date').value = td;
 }
-$('ev-add').addEventListener('submit', e => { e.preventDefault(); const t = $('ev-title').value.trim(), d = $('ev-date').value, tm = $('ev-time').value; if (!t || !d || !tm) { $('ev-title').placeholder = 'Title, date and time are needed'; return; } put('events', uid(), { title: t, date: d, time: tm, place: $('ev-place').value.trim(), notes: '', done: false }); $('ev-title').value = ''; $('ev-time').value = ''; $('ev-place').value = ''; });
+$('ev-add').addEventListener('submit', e => { e.preventDefault(); const t = $('ev-title').value.trim(), d = $('ev-date').value, tm = $('ev-time').value; if (!t || !d || !tm) { $('ev-title').placeholder = 'Title, date and time are needed'; return; } const before = planSnap(); setTimeout(() => planChanged(before)); put('events', uid(), { title: t, date: d, time: tm, place: $('ev-place').value.trim(), notes: '', done: false }); $('ev-title').value = ''; $('ev-time').value = ''; $('ev-place').value = ''; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-evx]'); if (b) { const x = S.events[b.dataset.evx]; if (x) put('events', b.dataset.evx, { ...x, done: true }); } });
 
 
@@ -1476,7 +1481,9 @@ $('hz-open').onclick = () => { const s = hz(), set = new Set(s.pages || []); let
 /* ================= start ================= */
 const { taskMeta, plUrl, plHost, renderWeek, renderLearnHub } = window.PLAN({ get S() { return S; }, $, esc, today, addDays, parse, fmt, t12, uAll, uHolOn, bsOpen, bsShow });
 const call = async (fn, body) => { const { data } = await sb.auth.getSession(); if (!data.session) return { error: 'unauthorized' }; const r = await fetch(SB_URL + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(body), signal: AbortSignal.timeout(100000) }); return r.json(); };
-const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
+const { renderPlan, planList: dpList, planSnap, planChanged, planBrief, planWords } = window.DAYPLAN({ get S() { return S; }, $, esc, put, del, today, addDays, parse, fmt, t12, times, cairo, uAll, uHolOn, plUrl, render });
+planList = dpList;
+const { renderIst, renderFind, cards: cfCards, fishCmds } = window.EXTRAS({ planChanged, planWords, get S() { return S; }, $, esc, put, del, uid, today, addDays, fmt, t12, times, cairo, bsOpen, hashId, call, flush, pull, render });
 cards = cfCards; renderChat();
 route(); render(); loadAdhan(); initAuth();
 setInterval(() => { renderPrayer(); autoAdhan(); renderHeader(); }, 1000);
